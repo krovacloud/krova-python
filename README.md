@@ -10,16 +10,16 @@ Also in Node: [`@krovacloud/sdk`](https://www.npmjs.com/package/@krovacloud/sdk)
 
 ## Install
 
-Python 3.11 or newer. The current release is `v0.1.1`.
+Python 3.11 or newer. The current release is `v0.1.2`.
 
 ```bash
-pip install "krova @ git+https://github.com/krovacloud/krova-python@v0.1.1"
+pip install "krova @ git+https://github.com/krovacloud/krova-python@v0.1.2"
 ```
 
 Or install the wheel attached to the release:
 
 ```bash
-pip install "https://github.com/krovacloud/krova-python/releases/download/v0.1.1/krova-0.1.1-py3-none-any.whl"
+pip install "https://github.com/krovacloud/krova-python/releases/download/v0.1.2/krova-0.1.2-py3-none-any.whl"
 ```
 
 Every release lists the SHA256 of its wheel and sdist in `SHA256SUMS`. The agent framework extras are in [Agent framework tools](#agent-framework-tools).
@@ -74,6 +74,8 @@ with Krova() as krova:
 
 A `Cube` has `id`, `name`, `state`, `public_ipv4`, `ssh_user`, `idle_timeout_minutes` and `last_active_at`, and the same actions as methods: `cube.refresh()`, `cube.rename(name)`, `cube.resize(...)`, `cube.set_idle_timeout(minutes)`, `cube.ssh()`, `cube.connect(...)`, `cube.power_off()`, `cube.delete()` and `cube.wait_until_running(timeout=300)`.
 
+The SDK covers Cubes, the SSH session into them and the agent tools built on it. It has no calls for waking or restarting a Cube, domains, snapshots, TCP mappings, backups, webhooks, imports, the images and regions catalogs, or turning termination protection on or off after create. Use the [REST API](https://krova.cloud/docs/api) or the `@krovacloud/cli` for those.
+
 Idle auto-stop powers a Cube off after the number of idle minutes you set, and keeps its disk. Set it when you create the Cube (`idle_timeout_minutes=30`) or any time after with `set_idle_timeout`. A resize only changes the sizes you pass; the Cube keeps its current size until the queued job finishes, and disk can only grow.
 
 ## Run commands and move files
@@ -103,7 +105,7 @@ Give an agent three tools bound to one open `CubeShell`: `krova_run(command, cwd
 
 Each framework is an optional extra. `krova[crewai]` and `krova[openai-agents]` need different `openai` majors, so install only one of those two in an environment.
 
-LangChain (`pip install "krova[langchain] @ git+https://github.com/krovacloud/krova-python@v0.1.1"`):
+LangChain (`pip install "krova[langchain] @ git+https://github.com/krovacloud/krova-python@v0.1.2"`):
 
 ```python
 from krova.integrations.langchain import krova_tools
@@ -112,7 +114,7 @@ with krova.cubes.connect(cube.id, private_key=key) as shell:
     tools = krova_tools(shell)  # list of BaseTool, for example model.bind_tools(tools)
 ```
 
-CrewAI (`pip install "krova[crewai] @ git+https://github.com/krovacloud/krova-python@v0.1.1"`):
+CrewAI (`pip install "krova[crewai] @ git+https://github.com/krovacloud/krova-python@v0.1.2"`):
 
 ```python
 from crewai import Agent
@@ -122,7 +124,7 @@ with krova.cubes.connect(cube.id, private_key=key) as shell:
     coder = Agent(role="Engineer", goal="Fix the build", backstory="...", tools=krova_tools(shell))
 ```
 
-OpenAI Agents SDK (`pip install "krova[openai-agents] @ git+https://github.com/krovacloud/krova-python@v0.1.1"`):
+OpenAI Agents SDK (`pip install "krova[openai-agents] @ git+https://github.com/krovacloud/krova-python@v0.1.2"`):
 
 ```python
 from agents import Agent, Runner
@@ -135,7 +137,9 @@ with krova.cubes.connect(cube.id, private_key=key) as shell:
 
 ## Errors
 
-A failed call raises `krova.KrovaError` with `status`, `code`, `message` and `request_id`. Quote the request id when you contact [support](https://krova.cloud/contact). Deleting a Cube with termination protection raises it with status 409 and code `termination_protected`.
+A failed call raises `krova.KrovaError` with `status`, `code`, `message`, `request_id` and `body` (the parsed JSON response, or `None`). `code` is set only when the API sends one, in an `X-Error-Code` header or in an `{"error": {"code": ...}}` body; most errors have no code. `request_id` is read from an `X-Request-Id` response header. The Krova API does not send that header today, so `request_id` is `None`. When you contact [support](https://krova.cloud/contact), give the `message`, `status`, the Cube id and the time of the call. Deleting a Cube with termination protection raises the error with status 409 and code `termination_protected`.
+
+Status 429 means you hit a limit. The API rate limits requests per API key, and a Space's plan caps how many Cubes it can create per hour. The Cube cap counts Cubes created in the last 60 minutes, deleted ones included, so deleting a Cube does not free a slot. The response carries a `Retry-After` header, but `KrovaError` does not keep response headers. For the Cube cap, `message` names the plan and says how long to wait, except on a plan that allows no new Cubes, where waiting does not help. The SDK does not retry for you, so back off before you call again.
 
 `wait_until_running` raises `WaitTimeoutError` on timeout and `CubeFailedError` if the Cube ends up in `error`, `deleted`, `stopped` or `stopping`. Both are `KrovaError` subclasses, as are `HostKeyMismatchError`, `PrivateKeyError` and `RunTimeoutError`.
 
@@ -160,7 +164,7 @@ The hand-written API is `krova/client.py`, `krova/cubes.py`, `krova/shell.py` an
 
 ## Releasing
 
-Bump `version` in `pyproject.toml`, merge, then push a tag that matches it, for example `v0.1.2`. The `Release` workflow builds the wheel and sdist, checks the tag against `pyproject.toml`, and attaches both to a GitHub Release with a `SHA256SUMS` file.
+Bump `version` in `pyproject.toml`, merge, then push a tag that matches it, for example `v0.1.3`. The `Release` workflow builds the wheel and sdist, checks the tag against `pyproject.toml`, and attaches both to a GitHub Release with a `SHA256SUMS` file.
 
 ## License
 
