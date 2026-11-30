@@ -1,4 +1,5 @@
-"""Cubes: create, read, list, rename, resize, idle auto-stop, delete, power off, SSH info, connect.
+"""Cubes: create, read, list, rename, resize, idle auto-stop, sandbox options, delete, power off,
+SSH info, connect.
 
 Running commands and moving files live in ``shell.py``; ``connect`` here opens that connection.
 """
@@ -7,8 +8,9 @@ from __future__ import annotations
 
 import datetime
 import time
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from typing import Literal
 
 import paramiko
 
@@ -48,10 +50,19 @@ from ._generated.models.get_spaces_space_id_cubes_response_200 import (
 from ._generated.models.patch_spaces_space_id_cubes_cube_id_body import (
     PatchSpacesSpaceIdCubesCubeIdBody,
 )
+from ._generated.models.patch_spaces_space_id_cubes_cube_id_body_labels import (
+    PatchSpacesSpaceIdCubesCubeIdBodyLabels,
+)
 from ._generated.models.patch_spaces_space_id_cubes_cube_id_response_200 import (
     PatchSpacesSpaceIdCubesCubeIdResponse200,
 )
 from ._generated.models.post_spaces_space_id_cubes_body import PostSpacesSpaceIdCubesBody
+from ._generated.models.post_spaces_space_id_cubes_body_idle_action import (
+    PostSpacesSpaceIdCubesBodyIdleAction,
+)
+from ._generated.models.post_spaces_space_id_cubes_body_labels import (
+    PostSpacesSpaceIdCubesBodyLabels,
+)
 from ._generated.models.post_spaces_space_id_cubes_body_resources import (
     PostSpacesSpaceIdCubesBodyResources,
 )
@@ -76,6 +87,18 @@ from .shell import CubeShell, open_shell
 _DEAD_STATES = frozenset(
     {CubeState.ERROR, CubeState.DELETED, CubeState.STOPPED, CubeState.STOPPING}
 )
+
+
+def _create_labels(labels: Mapping[str, str]) -> PostSpacesSpaceIdCubesBodyLabels:
+    model = PostSpacesSpaceIdCubesBodyLabels()
+    model.additional_properties = dict(labels)
+    return model
+
+
+def _patch_labels(labels: Mapping[str, str]) -> PatchSpacesSpaceIdCubesCubeIdBodyLabels:
+    model = PatchSpacesSpaceIdCubesCubeIdBodyLabels()
+    model.additional_properties = dict(labels)
+    return model
 
 
 @dataclass(frozen=True)
@@ -185,6 +208,53 @@ class Cube:
         """The last time Krova saw the Cube active; ``None`` until the idle check records one."""
         return self.data.last_active_at
 
+    @property
+    def sandbox(self) -> bool:
+        """``True`` when the Cube will delete itself: it has a deadline (``delete_at``),
+        ``delete_when_stopped`` is true, or ``idle_action`` is ``"delete"``. It is worked out from
+        those fields. It does not say whether ``auto_snapshots`` or ``backup_on_delete`` are on.
+        """
+        return self.data.sandbox
+
+    @property
+    def delete_after(self) -> int | None:
+        """The minutes the deadline was set to, counted from when it was set. It does not count
+        down: read ``delete_at`` for the deadline. ``None`` when the Cube has no deadline.
+        """
+        return self.data.delete_after
+
+    @property
+    def delete_at(self) -> datetime.datetime | None:
+        """When Krova deletes the Cube; ``None`` when it has no deadline. A Cube that is resizing,
+        moving or taking a snapshot at that moment is deleted once it finishes.
+        """
+        return self.data.delete_at
+
+    @property
+    def delete_when_stopped(self) -> bool:
+        """``True`` when Krova deletes the Cube when it stops, instead of keeping it stopped."""
+        return self.data.delete_when_stopped
+
+    @property
+    def idle_action(self) -> str:
+        """What Krova does at ``idle_timeout_minutes`` of idleness: ``"stop"`` or ``"delete"``."""
+        return self.data.idle_action.value
+
+    @property
+    def auto_snapshots(self) -> bool:
+        """``True`` when Krova takes automatic snapshots on your plan's schedule."""
+        return self.data.auto_snapshots
+
+    @property
+    def backup_on_delete(self) -> bool:
+        """``True`` when Krova keeps a backup of the Cube when it deletes it for you."""
+        return self.data.backup_on_delete
+
+    @property
+    def labels(self) -> dict[str, str]:
+        """The Cube's labels; an empty dict when it has none. A copy: editing it changes nothing."""
+        return dict(self.data.labels.additional_properties)
+
     def refresh(self) -> Cube:
         """Reload this Cube from the API and return it."""
         self.data = self._cubes.get(self.id).data
@@ -235,6 +305,25 @@ class Cube:
     def set_idle_timeout(self, minutes: int | None) -> Cube:
         """Set or clear the idle auto-stop timeout and return this Cube, updated."""
         self.data = self._cubes.set_idle_timeout(self.id, minutes).data
+        return self
+
+    def set_delete_after(self, minutes: int | None) -> Cube:
+        """Set or clear the deletion deadline and return this Cube, updated.
+
+        Calling it again with a new value is the keep-alive. See ``Cubes.set_delete_after``.
+        """
+        self.data = self._cubes.set_delete_after(self.id, minutes).data
+        return self
+
+    def set_sandbox(self, on: bool) -> Cube:
+        """Turn the sandbox shortcut on or off and return this Cube, updated.
+        See ``Cubes.set_sandbox``."""
+        self.data = self._cubes.set_sandbox(self.id, on).data
+        return self
+
+    def set_labels(self, labels: Mapping[str, str]) -> Cube:
+        """Replace this Cube's labels and return it, updated. See ``Cubes.set_labels``."""
+        self.data = self._cubes.set_labels(self.id, labels).data
         return self
 
     def power_off(self) -> None:
@@ -300,6 +389,13 @@ class Cubes:
         user_data: str | None = None,
         termination_protection: bool = False,
         idle_timeout_minutes: int | None = None,
+        sandbox: bool | None = None,
+        delete_after: int | None = None,
+        delete_when_stopped: bool | None = None,
+        idle_action: Literal["stop", "delete"] | None = None,
+        auto_snapshots: bool | None = None,
+        backup_on_delete: bool | None = None,
+        labels: Mapping[str, str] | None = None,
         idempotency_key: str | None = None,
     ) -> Cube:
         """Create a Cube. It starts out ``pending``; use ``cube.wait_until_running()``.
@@ -309,6 +405,23 @@ class Cubes:
         ``idle_timeout_minutes`` powers the Cube off after that many idle minutes (10 to 10080);
         the disk is kept. Leave it out to keep auto-stop off. An ``idempotency_key`` makes a
         retried create return the original Cube.
+
+        The sandbox options make a disposable Cube; each one you leave out takes the API's default.
+        ``sandbox=True`` is the shortcut: the Cube deletes itself after 24 hours, with automatic
+        snapshots and the backup kept on delete off. Anything else you pass wins over the
+        shortcut, but a sandbox must still delete itself: keep the 24-hour deadline, or pass
+        ``delete_when_stopped=True`` or ``idle_action="delete"`` in its place.
+
+        - ``delete_after``: delete the Cube this many whole minutes from now, 5 to 43200
+          (30 days). The response returns the deadline as ``cube.delete_at``.
+        - ``delete_when_stopped``: delete the Cube when it stops, instead of keeping it stopped.
+        - ``idle_action``: ``"stop"`` (the default) or ``"delete"`` at ``idle_timeout_minutes``
+          of idleness. ``"delete"`` needs ``idle_timeout_minutes``.
+        - ``auto_snapshots`` and ``backup_on_delete``: both default to true. A delete backup is
+          billed by stored size.
+        - ``labels``: key/value pairs, up to 32 per Cube.
+
+        A Cube with ``termination_protection`` cannot have an auto-delete: the API answers 400.
         """
         body = PostSpacesSpaceIdCubesBody(
             name=name,
@@ -321,11 +434,15 @@ class Cubes:
             user_data=UNSET if user_data is None else user_data,
             termination_protection=termination_protection,
             idle_timeout_minutes=UNSET if idle_timeout_minutes is None else idle_timeout_minutes,
-            # The generated model defaults these three to a value on the wire. Send them unset so
-            # the create body keeps its documented shape and the API's own defaults apply.
-            idle_action=UNSET,
-            auto_snapshots=UNSET,
-            backup_on_delete=UNSET,
+            sandbox=UNSET if sandbox is None else sandbox,
+            delete_after=UNSET if delete_after is None else delete_after,
+            delete_when_stopped=UNSET if delete_when_stopped is None else delete_when_stopped,
+            idle_action=UNSET
+            if idle_action is None
+            else PostSpacesSpaceIdCubesBodyIdleAction(idle_action),
+            auto_snapshots=UNSET if auto_snapshots is None else auto_snapshots,
+            backup_on_delete=UNSET if backup_on_delete is None else backup_on_delete,
+            labels=UNSET if labels is None else _create_labels(labels),
         )
         response = self._transport.call(
             _create_cube,
@@ -347,8 +464,15 @@ class Cubes:
         parsed = GetSpacesSpaceIdCubesCubeIdResponse200.from_dict(response.json())
         return Cube(self, parsed.cube)
 
-    def list(self) -> list[Cube]:
-        response = self._transport.call(_list_cubes, self._space_id)
+    def list(self, *, labels: Mapping[str, str] | None = None) -> list[Cube]:
+        """List the Space's Cubes.
+
+        ``labels`` keeps only Cubes that carry every pair, matched exactly (up to 10 pairs). Without
+        it, every Cube comes back. The API answers 503 to a label filter while Krova is still
+        applying an update that adds labels, and never returns the list unfiltered: try again.
+        """
+        terms = UNSET if not labels else [f"{key}={value}" for key, value in labels.items()]
+        response = self._transport.call(_list_cubes, self._space_id, label=terms)
         parsed = GetSpacesSpaceIdCubesResponse200.from_dict(response.json())
         return [Cube(self, c) for c in parsed.cubes]
 
@@ -367,6 +491,35 @@ class Cubes:
         rejects anything else); the disk is kept. Pass ``None`` to turn auto-stop off.
         """
         body = PatchSpacesSpaceIdCubesCubeIdBody(idle_timeout_minutes=minutes)
+        return self._update(cube_id, body)
+
+    def set_delete_after(self, cube_id: str, minutes: int | None) -> Cube:
+        """Set the deletion deadline and return the Cube, updated. ``None`` removes the deadline.
+
+        Krova deletes the Cube ``minutes`` from now (5 to 43200; the API rejects anything else).
+        The new deadline counts from this request: it is not added to the old one, so calling this
+        again is the keep-alive. The deadline is ``cube.delete_at``.
+        """
+        body = PatchSpacesSpaceIdCubesCubeIdBody(delete_after=minutes)
+        return self._update(cube_id, body)
+
+    def set_sandbox(self, cube_id: str, on: bool) -> Cube:
+        """Turn the sandbox shortcut on or off and return the Cube, updated.
+
+        ``True`` sets a new 24-hour deadline from now and turns automatic snapshots and the backup
+        kept on delete off again, so repeating it keeps the Cube alive. ``False`` makes the Cube
+        permanent: the auto-delete is removed and snapshots and the delete backup come back on.
+        """
+        body = PatchSpacesSpaceIdCubesCubeIdBody(sandbox=on)
+        return self._update(cube_id, body)
+
+    def set_labels(self, cube_id: str, labels: Mapping[str, str]) -> Cube:
+        """Replace the Cube's labels and return it, updated. An empty mapping clears them.
+
+        Sending labels replaces all existing ones, so include the pairs you want to keep. Keys use
+        lowercase letters, digits, dots, underscores and hyphens, and can't start with ``krova.``.
+        """
+        body = PatchSpacesSpaceIdCubesCubeIdBody(labels=_patch_labels(labels))
         return self._update(cube_id, body)
 
     def _update(self, cube_id: str, body: PatchSpacesSpaceIdCubesCubeIdBody) -> Cube:

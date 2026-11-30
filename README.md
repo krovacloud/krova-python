@@ -3,6 +3,7 @@
 The Python SDK for [Krova Cloud](https://krova.cloud). Create and manage Cubes, run commands in them and move files, from your own code or from an AI agent.
 
 - Cubes: create, get, list, rename, resize, set idle auto-stop, delete, power off, read SSH details and wait until running.
+- Sandboxes: Cubes that delete themselves after a deadline, when stopped or when idle, with labels to find them again.
 - Run commands and move files over the Cube's own SSH, with host keys checked on every connection.
 - Tools for LangChain, CrewAI and the OpenAI Agents SDK, so an agent gets a Linux machine to work in.
 
@@ -55,7 +56,7 @@ with Krova() as krova:
 
 `Krova(api_key=None, space_id=None, base_url=None)` falls back to `KROVA_API_KEY` and `KROVA_SPACE_ID`. `base_url` is optional: it falls back to `KROVA_BASE_URL`, then to `https://krova.cloud`, and the resolved value is `krova.base_url`.
 
-`image` is an id from the images catalog (`GET /api/v1/images`), for example `ubuntu-24.04` or `ubuntu-24.04-docker`. `create` also takes `region`, `user_data` (a cloud-init script), `termination_protection`, `idle_timeout_minutes` and `idempotency_key`.
+`image` is an id from the images catalog (`GET /api/v1/images`), for example `ubuntu-24.04` or `ubuntu-24.04-docker`. `create` also takes `region`, `user_data` (a cloud-init script), `termination_protection`, `idle_timeout_minutes`, the [sandbox options](#sandboxes) and `idempotency_key`.
 
 ## Cubes
 
@@ -63,20 +64,67 @@ with Krova() as krova:
 | --- | --- |
 | `krova.cubes.create(...)` | Create a Cube; it starts out `pending`. |
 | `krova.cubes.get(id)` | Get one Cube. |
-| `krova.cubes.list()` | List the Space's Cubes. |
+| `krova.cubes.list(labels=None)` | List the Space's Cubes; `labels={"team": "ml"}` keeps only the Cubes that carry every pair. |
 | `krova.cubes.rename(id, name)` | Rename the Cube and return it. |
 | `krova.cubes.resize(id, vcpu=..., ram_gb=..., disk_gb=...)` | Queue a resize of the sizes you pass. Returns the queued job: `job_id`, `is_live`, `requires_restart`, `previous` and `requested`. |
 | `krova.cubes.set_idle_timeout(id, minutes)` | Set the idle auto-stop timeout (10 to 10080 minutes), or pass `None` to turn it off. |
+| `krova.cubes.set_delete_after(id, minutes)` | Set the deletion deadline (5 to 43200 minutes from now), or pass `None` to remove it. Calling it again is the keep-alive. |
+| `krova.cubes.set_sandbox(id, on)` | Turn the sandbox shortcut on or off. |
+| `krova.cubes.set_labels(id, labels)` | Replace the Cube's labels; `{}` clears them. |
 | `krova.cubes.ssh(id)` | Read the Cube's SSH host, port, user and host keys. |
 | `krova.cubes.connect(id, private_key=...)` | Open an SSH connection to run commands and move files. |
 | `krova.cubes.power_off(id)` | Power the Cube off. |
 | `krova.cubes.delete(id)` | Delete the Cube. |
 
-A `Cube` has `id`, `name`, `state`, `public_ipv4`, `ssh_user`, `idle_timeout_minutes` and `last_active_at`, and the same actions as methods: `cube.refresh()`, `cube.rename(name)`, `cube.resize(...)`, `cube.set_idle_timeout(minutes)`, `cube.ssh()`, `cube.connect(...)`, `cube.power_off()`, `cube.delete()` and `cube.wait_until_running(timeout=300)`.
+A `Cube` has `id`, `name`, `state`, `public_ipv4`, `ssh_user`, `idle_timeout_minutes`, `last_active_at` and the sandbox fields `sandbox`, `delete_after`, `delete_at`, `delete_when_stopped`, `idle_action`, `auto_snapshots`, `backup_on_delete` and `labels`, and the same actions as methods: `cube.refresh()`, `cube.rename(name)`, `cube.resize(...)`, `cube.set_idle_timeout(minutes)`, `cube.set_delete_after(minutes)`, `cube.set_sandbox(on)`, `cube.set_labels(labels)`, `cube.ssh()`, `cube.connect(...)`, `cube.power_off()`, `cube.delete()` and `cube.wait_until_running(timeout=300)`.
 
 The SDK covers Cubes, the SSH session into them and the agent tools built on it. It has no calls for waking or restarting a Cube, domains, snapshots, TCP mappings, backups, webhooks, imports, the images and regions catalogs, or turning termination protection on or off after create. Use the [REST API](https://krova.cloud/docs/api) or the `@krovacloud/cli` for those.
 
 Idle auto-stop powers a Cube off after the number of idle minutes you set, and keeps its disk. Set it when you create the Cube (`idle_timeout_minutes=30`) or any time after with `set_idle_timeout`. A resize only changes the sizes you pass; the Cube keeps its current size until the queued job finishes, and disk can only grow.
+
+## Sandboxes
+
+A sandbox is a Cube that deletes itself, for a CI run, a code-execution step or an agent's scratch machine. Pass `sandbox=True` and the Cube deletes itself after 24 hours, with automatic snapshots and the backup kept on delete off.
+
+```python
+cube = krova.cubes.create(
+    name="ci-run-42",
+    image="ubuntu-24.04",
+    vcpu=2,
+    ram_gb=4,
+    disk_gb=20,
+    ssh_public_key=public_key,
+    sandbox=True,
+    delete_after=120,  # whole minutes, 5 to 43200: replaces the 24-hour default
+    labels={"team": "ml", "ci": "run-42"},
+)
+print(cube.delete_at)  # when Krova deletes it
+
+cube.set_delete_after(120)  # keep it alive: a new deadline 120 minutes from now
+cube.set_delete_after(None)  # remove the deadline
+cube.set_sandbox(False)  # make it permanent, with snapshots and the delete backup back on
+
+for box in krova.cubes.list(labels={"ci": "run-42"}):
+    box.delete()
+```
+
+The options on `create`. Each one you leave out takes the API's default.
+
+| Option | What it does |
+| --- | --- |
+| `sandbox` | The shortcut above. Anything else you pass wins over it, but a sandbox must still delete itself: keep the 24-hour deadline, or pass `delete_when_stopped=True` or `idle_action="delete"` in its place. |
+| `delete_after` | Delete the Cube this many whole minutes from now, 5 to 43200 (30 days). The response carries the deadline as `cube.delete_at`. |
+| `delete_when_stopped` | Delete the Cube when it stops, instead of keeping it stopped. |
+| `idle_action` | `"stop"` (the default) or `"delete"` when the Cube has been idle for `idle_timeout_minutes`. `"delete"` needs `idle_timeout_minutes`. |
+| `auto_snapshots` | Automatic snapshots on your plan's schedule. Defaults to true. |
+| `backup_on_delete` | Keep a backup of the Cube when Krova deletes it for you. Defaults to true. Backups are billed by stored size. |
+| `labels` | Key/value pairs, up to 32 per Cube. Keys use lowercase letters, digits, dots, underscores and hyphens, up to 63 characters, and can't start with `krova.`. |
+
+`cube.sandbox` is true when the Cube will delete itself in any of these ways, so it says nothing about snapshots or the delete backup: read `auto_snapshots` and `backup_on_delete`. `delete_after` is the number of minutes the deadline was set to and does not count down; `delete_at` is the deadline. A Cube that is resizing, moving or taking a snapshot at the deadline is deleted once it finishes.
+
+A Cube with `termination_protection` can't have an auto-delete: the API answers 400, and a PATCH that sets a deadline on a protected Cube fails the same way. `set_sandbox(True)` and a repeated `set_delete_after` move the deadline every time, and `set_sandbox(True)` also turns snapshots and the delete backup off again. `set_labels` replaces every label, so send the pairs you want to keep. A sandbox option on a Cube that is already being deleted raises status 409. `list(labels=...)` raises status 503 while Krova is still applying an update that adds labels; it never returns the unfiltered list, so try again in a minute.
+
+After create, the SDK changes the deadline, the sandbox shortcut and the labels. `delete_when_stopped`, `idle_action`, `auto_snapshots` and `backup_on_delete` can be changed with a PATCH to the [REST API](https://krova.cloud/docs/api). The SDK has no webhook client, so it models no webhook event types.
 
 ## Run commands and move files
 
