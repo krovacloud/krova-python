@@ -120,7 +120,7 @@ The options on `create`. Each one you leave out takes the API's default.
 | `backup_on_delete` | Keep a backup of the Cube when Krova deletes it for you. Defaults to true. Backups are billed by stored size. |
 | `labels` | Key/value pairs, up to 32 per Cube. Keys use lowercase letters, digits, dots, underscores and hyphens, up to 63 characters, and can't start with `krova.`. |
 
-`cube.sandbox` is true when the Cube will delete itself in any of these ways, so it says nothing about snapshots or the delete backup: read `auto_snapshots` and `backup_on_delete`. `delete_after` is the number of minutes the deadline was set to and does not count down; `delete_at` is the deadline. A Cube that is resizing, moving or taking a snapshot at the deadline is deleted once it finishes.
+The sandbox fields on a `Cube` read `None` when the API did not send them, as an API that has not been updated yet does not, so the SDK never raises on an older API's Cube. `cube.sandbox` is true when the Cube will delete itself in any of these ways, so it says nothing about snapshots or the delete backup: read `auto_snapshots` and `backup_on_delete`. `delete_after` is the number of minutes the deadline was set to and does not count down; `delete_at` is the deadline. A Cube that is resizing, moving or taking a snapshot at the deadline is deleted once it finishes.
 
 A Cube with `termination_protection` can't have an auto-delete: the API answers 400, and a PATCH that sets a deadline on a protected Cube fails the same way. `set_sandbox(True)` and a repeated `set_delete_after` move the deadline every time, and `set_sandbox(True)` also turns snapshots and the delete backup off again. `set_labels` replaces every label, so send the pairs you want to keep. A sandbox option on a Cube that is already being deleted raises status 409. `list(labels=...)` raises status 503 while Krova is still applying an update that adds labels; it never returns the unfiltered list, so try again in a minute.
 
@@ -203,7 +203,7 @@ uv run pytest
 
 The framework adapter tests skip when their framework is not installed. To run one, sync with its extra, for example `uv sync --extra langchain && uv run pytest tests/test_integration_langchain.py`.
 
-The HTTP layer in `krova/_generated/` is generated from `openapi.json` with a pinned `openapi-python-client`. Do not edit it by hand. To refresh it:
+The HTTP layer in `krova/_generated/` is generated from `openapi.json` with a pinned `openapi-python-client`. Do not edit it by hand. `scripts/generate.sh` generates from a copy of the spec where the sandbox fields of the Cube are optional (`scripts/relax_cube_fields.py`), and `tests/test_cubes_sandbox.py` fails if a Cube without them stops parsing. To refresh it:
 
 ```bash
 curl -fsSL https://krova.cloud/api/v1/openapi.json -o openapi.json

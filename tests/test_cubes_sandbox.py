@@ -299,3 +299,64 @@ def test_list_label_filter_503_raises_the_api_error():
         client.cubes.list(labels={"team": "ml"})
 
     assert caught.value.status == 503
+
+
+SANDBOX_KEYS = tuple(SANDBOX_FIELDS)
+
+
+def todays_cube_json(state: str = "running", cube_id: str = "cub_1") -> dict:
+    """A Cube as the API sends it before the sandbox options are deployed."""
+    body = cube_json(state, cube_id)
+    for key in SANDBOX_KEYS:
+        del body[key]
+    return body
+
+
+def test_a_cube_without_the_sandbox_fields_parses_and_reads_none():
+    client, _ = make_client(json_response(200, {"cube": todays_cube_json()}))
+
+    cube = client.cubes.get("cub_1")
+
+    assert cube.state == "running"
+    assert cube.sandbox is None
+    assert cube.delete_after is None
+    assert cube.delete_at is None
+    assert cube.delete_when_stopped is None
+    assert cube.idle_action is None
+    assert cube.auto_snapshots is None
+    assert cube.backup_on_delete is None
+    assert cube.labels is None
+
+
+@pytest.mark.parametrize("key", SANDBOX_KEYS)
+def test_each_sandbox_field_is_optional_on_its_own(key: str):
+    body = sandbox_cube_json("running")
+    del body[key]
+    client, _ = make_client(json_response(200, {"cube": body}))
+
+    cube = client.cubes.get("cub_1")
+
+    assert cube.id == "cub_1"
+    assert cube.data.to_dict().get(key) is None
+
+
+def test_every_call_that_returns_a_cube_parses_todays_payload():
+    page = {"page": 1, "limit": 50, "total": 1, "totalPages": 1}
+    client, _ = make_client(
+        json_response(201, {"cube": todays_cube_json("pending")}),
+        json_response(200, {"cubes": [todays_cube_json("running", "a")], "pagination": page}),
+        json_response(200, {"cube": todays_cube_json()}),
+        json_response(200, {"cube": todays_cube_json()}),
+        json_response(200, {"cube": todays_cube_json()}),
+    )
+    args = dict(name="a", image="ubuntu-24.04", vcpu=1, ram_gb=1, disk_gb=10, ssh_public_key="k")
+
+    created = client.cubes.create(**args)
+    listed = client.cubes.list()
+    renamed = client.cubes.rename("cub_1", "x")
+    refreshed = client.cubes.get("cub_1").refresh()
+
+    assert created.sandbox is None
+    assert [c.sandbox for c in listed] == [None]
+    assert renamed.labels is None
+    assert refreshed.delete_at is None

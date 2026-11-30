@@ -10,7 +10,7 @@ import datetime
 import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, TypeVar
 
 import paramiko
 
@@ -78,7 +78,7 @@ from ._generated.models.post_spaces_space_id_cubes_cube_id_resize_response_200 i
 from ._generated.models.post_spaces_space_id_cubes_response_201 import (
     PostSpacesSpaceIdCubesResponse201,
 )
-from ._generated.types import UNSET
+from ._generated.types import UNSET, Unset
 from ._http import Transport
 from .errors import CubeFailedError, KrovaError, WaitTimeoutError
 from .shell import CubeShell, open_shell
@@ -87,6 +87,14 @@ from .shell import CubeShell, open_shell
 _DEAD_STATES = frozenset(
     {CubeState.ERROR, CubeState.DELETED, CubeState.STOPPED, CubeState.STOPPING}
 )
+
+
+_T = TypeVar("_T")
+
+
+def _unset_to_none(value: _T | Unset) -> _T | None:
+    """A response field the API did not send reads as ``None``."""
+    return None if isinstance(value, Unset) else value
 
 
 def _create_labels(labels: Mapping[str, str]) -> PostSpacesSpaceIdCubesBodyLabels:
@@ -209,51 +217,56 @@ class Cube:
         return self.data.last_active_at
 
     @property
-    def sandbox(self) -> bool:
+    def sandbox(self) -> bool | None:
         """``True`` when the Cube will delete itself: it has a deadline (``delete_at``),
         ``delete_when_stopped`` is true, or ``idle_action`` is ``"delete"``. It is worked out from
         those fields. It does not say whether ``auto_snapshots`` or ``backup_on_delete`` are on.
+
+        The sandbox fields are ``None`` when the API did not send them, as an API that has not
+        been updated yet does not.
         """
-        return self.data.sandbox
+        return _unset_to_none(self.data.sandbox)
 
     @property
     def delete_after(self) -> int | None:
         """The minutes the deadline was set to, counted from when it was set. It does not count
         down: read ``delete_at`` for the deadline. ``None`` when the Cube has no deadline.
         """
-        return self.data.delete_after
+        return _unset_to_none(self.data.delete_after)
 
     @property
     def delete_at(self) -> datetime.datetime | None:
         """When Krova deletes the Cube; ``None`` when it has no deadline. A Cube that is resizing,
         moving or taking a snapshot at that moment is deleted once it finishes.
         """
-        return self.data.delete_at
+        return _unset_to_none(self.data.delete_at)
 
     @property
-    def delete_when_stopped(self) -> bool:
+    def delete_when_stopped(self) -> bool | None:
         """``True`` when Krova deletes the Cube when it stops, instead of keeping it stopped."""
-        return self.data.delete_when_stopped
+        return _unset_to_none(self.data.delete_when_stopped)
 
     @property
-    def idle_action(self) -> str:
+    def idle_action(self) -> str | None:
         """What Krova does at ``idle_timeout_minutes`` of idleness: ``"stop"`` or ``"delete"``."""
-        return self.data.idle_action.value
+        action = _unset_to_none(self.data.idle_action)
+        return None if action is None else action.value
 
     @property
-    def auto_snapshots(self) -> bool:
+    def auto_snapshots(self) -> bool | None:
         """``True`` when Krova takes automatic snapshots on your plan's schedule."""
-        return self.data.auto_snapshots
+        return _unset_to_none(self.data.auto_snapshots)
 
     @property
-    def backup_on_delete(self) -> bool:
+    def backup_on_delete(self) -> bool | None:
         """``True`` when Krova keeps a backup of the Cube when it deletes it for you."""
-        return self.data.backup_on_delete
+        return _unset_to_none(self.data.backup_on_delete)
 
     @property
-    def labels(self) -> dict[str, str]:
+    def labels(self) -> dict[str, str] | None:
         """The Cube's labels; an empty dict when it has none. A copy: editing it changes nothing."""
-        return dict(self.data.labels.additional_properties)
+        labels = _unset_to_none(self.data.labels)
+        return None if labels is None else dict(labels.additional_properties)
 
     def refresh(self) -> Cube:
         """Reload this Cube from the API and return it."""
