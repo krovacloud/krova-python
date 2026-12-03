@@ -8,10 +8,12 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 from dateutil.parser import isoparse
 
+from ..models.cube_idle_action import CubeIdleAction
 from ..models.cube_state import CubeState
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
+    from ..models.cube_labels import CubeLabels
     from ..models.cube_resources import CubeResources
 
 
@@ -28,7 +30,10 @@ class Cube:
         public_ipv_4 (None | str):
         resources (CubeResources):
         image (str):
-        ssh_user (str):
+        ssh_user (str): The account to SSH in as: `ubuntu` or `debian` on Cubes created from images that ship a default
+            user, `root` on Cubes created before that change or imported from a rootfs without one. The same value on
+            create, GET and GET .../ssh (`user`). Recorded while the Cube provisions; the create response reports the
+            image's default user, which is what the recorded value will be.
         cost_per_hour (float):
         termination_protection (bool): Per-cube opt-in flag. When true, customer-initiated destroy paths return 409 with
             `error.code = "termination_protected"`. Power-off, wake, restart, restore, network-reset, and snapshot ops are
@@ -38,12 +43,31 @@ class Cube:
         termination_protection_changed_by (None | str): Identifies the actor that last toggled the flag: `"user:<id>"`
             for a customer, `"admin:<id>"` for an operator, `"system:<job-name>"` for a worker-driven write. Null when the
             flag has never been turned on.
-        idle_timeout_minutes (int | None): Minutes without activity after which Krova powers the Cube off. Null (the
-            default) turns this off. A Cube counts as idle when no web terminal or SSH session is open and its CPU stays
-            under 5% busy with a 5-minute load average under 0.1. Termination protection does not stop this power-off.
+        idle_timeout_minutes (int | None): Minutes without activity after which Krova powers the Cube off, or deletes it
+            when idleAction is "delete". Null (the default) turns it off, which isn't allowed while idleAction is "delete".
+            A Cube counts as idle when no web terminal or SSH session is open and its CPU stays under 5% busy with a
+            5-minute load average under 0.1. Termination protection does not stop the power-off, but a Cube with termination
+            protection can't use idleAction "delete".
         last_active_at (datetime.datetime | None): ISO8601 timestamp of the last time Krova saw the Cube active (a web
             terminal or SSH session open, or CPU at or above 5% busy, or a 5-minute load average at or above 0.1). Null
             until the idle check has recorded one.
+        delete_after (int | None): The number of minutes the deadline was set to, counted from the moment it was set
+            (1440 when sandbox: true set it). It doesn't count down: read deleteAt for the deadline. Null when the Cube has
+            no deadline.
+        delete_at (datetime.datetime | None): ISO8601 timestamp (UTC) of when Krova deletes the Cube. Null when the Cube
+            has no deadline. A Cube that is resizing, moving or taking a snapshot at that moment is deleted once it
+            finishes. A PATCH that sets a new deadline moves it.
+        delete_when_stopped (bool): True when Krova deletes the Cube when it stops, instead of keeping it stopped.
+        idle_action (CubeIdleAction): What Krova does when the Cube has been idle for idleTimeoutMinutes: "stop" powers
+            it off and "delete" deletes it.
+        auto_snapshots (bool): True when Krova takes automatic snapshots of the Cube on your plan's schedule.
+        backup_on_delete (bool): True when Krova keeps a backup of the Cube when it deletes it for you (deleteAfter,
+            deleteWhenStopped or idle delete). Backups are billed by stored size.
+        labels (CubeLabels): The Cube's labels as key/value pairs. An empty object when it has none.
+        sandbox (bool): True when the Cube will delete itself: it has a deadline (deleteAt), deleteWhenStopped is true,
+            or idleAction is "delete". It is worked out from those fields, so it always matches them. It doesn't say whether
+            automatic snapshots or the delete backup are on: read autoSnapshots and backupOnDelete. To change it, send
+            sandbox or those fields on a create or PATCH.
         created_at (datetime.datetime):
         updated_at (datetime.datetime):
         server_domain (None | str | Unset): The hostname of the server currently hosting this Cube (e.g.
@@ -66,6 +90,14 @@ class Cube:
     termination_protection_changed_by: None | str
     idle_timeout_minutes: int | None
     last_active_at: datetime.datetime | None
+    delete_after: int | None
+    delete_at: datetime.datetime | None
+    delete_when_stopped: bool
+    idle_action: CubeIdleAction
+    auto_snapshots: bool
+    backup_on_delete: bool
+    labels: CubeLabels
+    sandbox: bool
     created_at: datetime.datetime
     updated_at: datetime.datetime
     server_domain: None | str | Unset = UNSET
@@ -111,6 +143,27 @@ class Cube:
         else:
             last_active_at = self.last_active_at
 
+        delete_after: int | None
+        delete_after = self.delete_after
+
+        delete_at: None | str
+        if isinstance(self.delete_at, datetime.datetime):
+            delete_at = self.delete_at.isoformat()
+        else:
+            delete_at = self.delete_at
+
+        delete_when_stopped = self.delete_when_stopped
+
+        idle_action = self.idle_action.value
+
+        auto_snapshots = self.auto_snapshots
+
+        backup_on_delete = self.backup_on_delete
+
+        labels = self.labels.to_dict()
+
+        sandbox = self.sandbox
+
         created_at = self.created_at.isoformat()
 
         updated_at = self.updated_at.isoformat()
@@ -138,6 +191,14 @@ class Cube:
                 "terminationProtectionChangedBy": termination_protection_changed_by,
                 "idleTimeoutMinutes": idle_timeout_minutes,
                 "lastActiveAt": last_active_at,
+                "deleteAfter": delete_after,
+                "deleteAt": delete_at,
+                "deleteWhenStopped": delete_when_stopped,
+                "idleAction": idle_action,
+                "autoSnapshots": auto_snapshots,
+                "backupOnDelete": backup_on_delete,
+                "labels": labels,
+                "sandbox": sandbox,
                 "createdAt": created_at,
                 "updatedAt": updated_at,
             }
@@ -149,6 +210,7 @@ class Cube:
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
+        from ..models.cube_labels import CubeLabels
         from ..models.cube_resources import CubeResources
 
         d = dict(src_dict)
@@ -225,6 +287,40 @@ class Cube:
 
         last_active_at = _parse_last_active_at(d.pop("lastActiveAt"))
 
+        def _parse_delete_after(data: object) -> int | None:
+            if data is None:
+                return data
+            return cast(int | None, data)
+
+        delete_after = _parse_delete_after(d.pop("deleteAfter"))
+
+        def _parse_delete_at(data: object) -> datetime.datetime | None:
+            if data is None:
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                delete_at_type_0 = isoparse(data)
+
+                return delete_at_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None, data)
+
+        delete_at = _parse_delete_at(d.pop("deleteAt"))
+
+        delete_when_stopped = d.pop("deleteWhenStopped")
+
+        idle_action = CubeIdleAction(d.pop("idleAction"))
+
+        auto_snapshots = d.pop("autoSnapshots")
+
+        backup_on_delete = d.pop("backupOnDelete")
+
+        labels = CubeLabels.from_dict(d.pop("labels"))
+
+        sandbox = d.pop("sandbox")
+
         created_at = isoparse(d.pop("createdAt"))
 
         updated_at = isoparse(d.pop("updatedAt"))
@@ -252,6 +348,14 @@ class Cube:
             termination_protection_changed_by=termination_protection_changed_by,
             idle_timeout_minutes=idle_timeout_minutes,
             last_active_at=last_active_at,
+            delete_after=delete_after,
+            delete_at=delete_at,
+            delete_when_stopped=delete_when_stopped,
+            idle_action=idle_action,
+            auto_snapshots=auto_snapshots,
+            backup_on_delete=backup_on_delete,
+            labels=labels,
+            sandbox=sandbox,
             created_at=created_at,
             updated_at=updated_at,
             server_domain=server_domain,

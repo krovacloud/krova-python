@@ -8,6 +8,8 @@ from .backup_share import BackupShare
 from .backup_share_status import BackupShareStatus
 from .backup_status import BackupStatus
 from .cube import Cube
+from .cube_idle_action import CubeIdleAction
+from .cube_labels import CubeLabels
 from .cube_resources import CubeResources
 from .cube_ssh_info import CubeSshInfo
 from .cube_ssh_info_host_keys_item import CubeSshInfoHostKeysItem
@@ -106,6 +108,12 @@ from .get_spaces_space_id_cubes_response_200 import GetSpacesSpaceIdCubesRespons
 from .image import Image
 from .pagination import Pagination
 from .patch_spaces_space_id_cubes_cube_id_body import PatchSpacesSpaceIdCubesCubeIdBody
+from .patch_spaces_space_id_cubes_cube_id_body_idle_action import (
+    PatchSpacesSpaceIdCubesCubeIdBodyIdleAction,
+)
+from .patch_spaces_space_id_cubes_cube_id_body_labels import (
+    PatchSpacesSpaceIdCubesCubeIdBodyLabels,
+)
 from .patch_spaces_space_id_cubes_cube_id_domains_mapping_id_body import (
     PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBody,
 )
@@ -158,6 +166,10 @@ from .post_spaces_space_id_backups_backup_id_shares_response_201 import (
     PostSpacesSpaceIdBackupsBackupIdSharesResponse201,
 )
 from .post_spaces_space_id_cubes_body import PostSpacesSpaceIdCubesBody
+from .post_spaces_space_id_cubes_body_idle_action import (
+    PostSpacesSpaceIdCubesBodyIdleAction,
+)
+from .post_spaces_space_id_cubes_body_labels import PostSpacesSpaceIdCubesBodyLabels
 from .post_spaces_space_id_cubes_body_resources import (
     PostSpacesSpaceIdCubesBodyResources,
 )
@@ -269,6 +281,8 @@ from .post_spaces_space_id_webhooks_body import PostSpacesSpaceIdWebhooksBody
 from .post_spaces_space_id_webhooks_body_events_item import (
     PostSpacesSpaceIdWebhooksBodyEventsItem,
 )
+from .pricing_plan import PricingPlan
+from .pricing_plan_limits import PricingPlanLimits
 from .pricing_tier import PricingTier
 from .put_spaces_space_id_cubes_cube_id_ssh_port_body import (
     PutSpacesSpaceIdCubesCubeIdSshPortBody,
@@ -277,6 +291,7 @@ from .region import Region
 from .snapshot import Snapshot
 from .space import Space
 from .space_api_key_type_0 import SpaceApiKeyType0
+from .space_plan_type_0 import SpacePlanType0
 from .tcp_mapping import TcpMapping
 from .tcp_mapping_whitelisted_ips_item import TcpMappingWhitelistedIpsItem
 from .webhook import Webhook
@@ -292,6 +307,8 @@ __all__ = (
     "BackupShareStatus",
     "BackupStatus",
     "Cube",
+    "CubeIdleAction",
+    "CubeLabels",
     "CubeResources",
     "CubeSshInfo",
     "CubeSshInfoHostKeysItem",
@@ -344,6 +361,8 @@ __all__ = (
     "Image",
     "Pagination",
     "PatchSpacesSpaceIdCubesCubeIdBody",
+    "PatchSpacesSpaceIdCubesCubeIdBodyIdleAction",
+    "PatchSpacesSpaceIdCubesCubeIdBodyLabels",
     "PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBody",
     "PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyCorsConfigType0",
     "PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyOriginScheme",
@@ -364,6 +383,8 @@ __all__ = (
     "PostSpacesSpaceIdBackupsBackupIdSharesBody",
     "PostSpacesSpaceIdBackupsBackupIdSharesResponse201",
     "PostSpacesSpaceIdCubesBody",
+    "PostSpacesSpaceIdCubesBodyIdleAction",
+    "PostSpacesSpaceIdCubesBodyLabels",
     "PostSpacesSpaceIdCubesBodyResources",
     "PostSpacesSpaceIdCubesCubeIdDomainsBody",
     "PostSpacesSpaceIdCubesCubeIdDomainsBodyCorsConfigType0",
@@ -403,12 +424,15 @@ __all__ = (
     "PostSpacesSpaceIdCubesResponse201",
     "PostSpacesSpaceIdWebhooksBody",
     "PostSpacesSpaceIdWebhooksBodyEventsItem",
+    "PricingPlan",
+    "PricingPlanLimits",
     "PricingTier",
     "PutSpacesSpaceIdCubesCubeIdSshPortBody",
     "Region",
     "Snapshot",
     "Space",
     "SpaceApiKeyType0",
+    "SpacePlanType0",
     "TcpMapping",
     "TcpMappingWhitelistedIpsItem",
     "Webhook",

@@ -60,6 +60,11 @@ def _parse_response(
 
         return response_404
 
+    if response.status_code == 409:
+        response_409 = Error.from_dict(response.json())
+
+        return response_409
+
     if response.status_code == 429:
         response_429 = Error.from_dict(response.json())
 
@@ -89,16 +94,26 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     body: PatchSpacesSpaceIdCubesCubeIdBody,
 ) -> Response[Error | PatchSpacesSpaceIdCubesCubeIdResponse200]:
-    """Update a Cube (rename, termination protection, idle auto-stop)
+    r"""Update a Cube (rename, termination protection, idle auto-stop, sandbox options)
 
-     Idempotent. The PATCHable fields are `name`, `terminationProtection` and `idleTimeoutMinutes`; send
-    any combination. Sending a value a field already has returns the Cube unchanged and writes no audit
-    row. Sending none of them is a 400 rather than a no-op, so a typo in a field name cannot look like
-    success. Renaming and changing the idle auto-stop timeout need the `cube.manage` permission and
-    changing termination protection needs `cube.termination_protection`; a request with several fields
-    needs every matching permission. Every supplied field is validated before any is applied. Names are
-    not unique within a space. Renaming is metadata only: the hostname inside a running Cube changes on
-    its next cold restart. To change vCPU, RAM or disk use `POST .../resize`.
+     Sending a value a field already has returns the Cube unchanged and writes no audit row, with two
+    exceptions that move the deadline every time they are sent: `deleteAfter` sets it to that many
+    minutes from now, and `sandbox: true` sets it to 24 hours from now unless you send `deleteAfter`
+    with it. `sandbox: true` also turns automatic snapshots and the backup kept on delete off again
+    unless you send them too, so repeating either option keeps a Cube alive. The PATCHable fields are
+    `name`, `terminationProtection`, `idleTimeoutMinutes` and the sandbox options `sandbox`,
+    `deleteAfter`, `deleteWhenStopped`, `idleAction`, `autoSnapshots`, `backupOnDelete` and `labels`;
+    send any combination. Sending none of them is a 400 rather than a no-op, so a typo in a field name
+    cannot look like success. Renaming, changing the idle auto-stop timeout and changing any sandbox
+    option need the `cube.manage` permission, and changing termination protection needs
+    `cube.termination_protection`; a request with several fields needs every matching permission. A Cube
+    with termination protection can't have an auto-delete: turning protection on while the Cube has a
+    deadline, `deleteWhenStopped` true or `idleAction` \"delete\" is a 400, and so is setting any of
+    those on a protected Cube. The check is made on the Cube as it would be after your request, so
+    change protection and the auto-delete settings in the same request. A Cube that is already being
+    deleted answers 409 to a sandbox option. Every supplied field is validated before any is applied.
+    Names are not unique within a space. Renaming is metadata only: the hostname inside a running Cube
+    changes on its next cold restart. To change vCPU, RAM or disk use `POST .../resize`.
 
     Args:
         space_id (str):
@@ -133,16 +148,26 @@ def sync(
     client: AuthenticatedClient | Client,
     body: PatchSpacesSpaceIdCubesCubeIdBody,
 ) -> Error | PatchSpacesSpaceIdCubesCubeIdResponse200 | None:
-    """Update a Cube (rename, termination protection, idle auto-stop)
+    r"""Update a Cube (rename, termination protection, idle auto-stop, sandbox options)
 
-     Idempotent. The PATCHable fields are `name`, `terminationProtection` and `idleTimeoutMinutes`; send
-    any combination. Sending a value a field already has returns the Cube unchanged and writes no audit
-    row. Sending none of them is a 400 rather than a no-op, so a typo in a field name cannot look like
-    success. Renaming and changing the idle auto-stop timeout need the `cube.manage` permission and
-    changing termination protection needs `cube.termination_protection`; a request with several fields
-    needs every matching permission. Every supplied field is validated before any is applied. Names are
-    not unique within a space. Renaming is metadata only: the hostname inside a running Cube changes on
-    its next cold restart. To change vCPU, RAM or disk use `POST .../resize`.
+     Sending a value a field already has returns the Cube unchanged and writes no audit row, with two
+    exceptions that move the deadline every time they are sent: `deleteAfter` sets it to that many
+    minutes from now, and `sandbox: true` sets it to 24 hours from now unless you send `deleteAfter`
+    with it. `sandbox: true` also turns automatic snapshots and the backup kept on delete off again
+    unless you send them too, so repeating either option keeps a Cube alive. The PATCHable fields are
+    `name`, `terminationProtection`, `idleTimeoutMinutes` and the sandbox options `sandbox`,
+    `deleteAfter`, `deleteWhenStopped`, `idleAction`, `autoSnapshots`, `backupOnDelete` and `labels`;
+    send any combination. Sending none of them is a 400 rather than a no-op, so a typo in a field name
+    cannot look like success. Renaming, changing the idle auto-stop timeout and changing any sandbox
+    option need the `cube.manage` permission, and changing termination protection needs
+    `cube.termination_protection`; a request with several fields needs every matching permission. A Cube
+    with termination protection can't have an auto-delete: turning protection on while the Cube has a
+    deadline, `deleteWhenStopped` true or `idleAction` \"delete\" is a 400, and so is setting any of
+    those on a protected Cube. The check is made on the Cube as it would be after your request, so
+    change protection and the auto-delete settings in the same request. A Cube that is already being
+    deleted answers 409 to a sandbox option. Every supplied field is validated before any is applied.
+    Names are not unique within a space. Renaming is metadata only: the hostname inside a running Cube
+    changes on its next cold restart. To change vCPU, RAM or disk use `POST .../resize`.
 
     Args:
         space_id (str):
@@ -172,16 +197,26 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     body: PatchSpacesSpaceIdCubesCubeIdBody,
 ) -> Response[Error | PatchSpacesSpaceIdCubesCubeIdResponse200]:
-    """Update a Cube (rename, termination protection, idle auto-stop)
+    r"""Update a Cube (rename, termination protection, idle auto-stop, sandbox options)
 
-     Idempotent. The PATCHable fields are `name`, `terminationProtection` and `idleTimeoutMinutes`; send
-    any combination. Sending a value a field already has returns the Cube unchanged and writes no audit
-    row. Sending none of them is a 400 rather than a no-op, so a typo in a field name cannot look like
-    success. Renaming and changing the idle auto-stop timeout need the `cube.manage` permission and
-    changing termination protection needs `cube.termination_protection`; a request with several fields
-    needs every matching permission. Every supplied field is validated before any is applied. Names are
-    not unique within a space. Renaming is metadata only: the hostname inside a running Cube changes on
-    its next cold restart. To change vCPU, RAM or disk use `POST .../resize`.
+     Sending a value a field already has returns the Cube unchanged and writes no audit row, with two
+    exceptions that move the deadline every time they are sent: `deleteAfter` sets it to that many
+    minutes from now, and `sandbox: true` sets it to 24 hours from now unless you send `deleteAfter`
+    with it. `sandbox: true` also turns automatic snapshots and the backup kept on delete off again
+    unless you send them too, so repeating either option keeps a Cube alive. The PATCHable fields are
+    `name`, `terminationProtection`, `idleTimeoutMinutes` and the sandbox options `sandbox`,
+    `deleteAfter`, `deleteWhenStopped`, `idleAction`, `autoSnapshots`, `backupOnDelete` and `labels`;
+    send any combination. Sending none of them is a 400 rather than a no-op, so a typo in a field name
+    cannot look like success. Renaming, changing the idle auto-stop timeout and changing any sandbox
+    option need the `cube.manage` permission, and changing termination protection needs
+    `cube.termination_protection`; a request with several fields needs every matching permission. A Cube
+    with termination protection can't have an auto-delete: turning protection on while the Cube has a
+    deadline, `deleteWhenStopped` true or `idleAction` \"delete\" is a 400, and so is setting any of
+    those on a protected Cube. The check is made on the Cube as it would be after your request, so
+    change protection and the auto-delete settings in the same request. A Cube that is already being
+    deleted answers 409 to a sandbox option. Every supplied field is validated before any is applied.
+    Names are not unique within a space. Renaming is metadata only: the hostname inside a running Cube
+    changes on its next cold restart. To change vCPU, RAM or disk use `POST .../resize`.
 
     Args:
         space_id (str):
@@ -214,16 +249,26 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     body: PatchSpacesSpaceIdCubesCubeIdBody,
 ) -> Error | PatchSpacesSpaceIdCubesCubeIdResponse200 | None:
-    """Update a Cube (rename, termination protection, idle auto-stop)
+    r"""Update a Cube (rename, termination protection, idle auto-stop, sandbox options)
 
-     Idempotent. The PATCHable fields are `name`, `terminationProtection` and `idleTimeoutMinutes`; send
-    any combination. Sending a value a field already has returns the Cube unchanged and writes no audit
-    row. Sending none of them is a 400 rather than a no-op, so a typo in a field name cannot look like
-    success. Renaming and changing the idle auto-stop timeout need the `cube.manage` permission and
-    changing termination protection needs `cube.termination_protection`; a request with several fields
-    needs every matching permission. Every supplied field is validated before any is applied. Names are
-    not unique within a space. Renaming is metadata only: the hostname inside a running Cube changes on
-    its next cold restart. To change vCPU, RAM or disk use `POST .../resize`.
+     Sending a value a field already has returns the Cube unchanged and writes no audit row, with two
+    exceptions that move the deadline every time they are sent: `deleteAfter` sets it to that many
+    minutes from now, and `sandbox: true` sets it to 24 hours from now unless you send `deleteAfter`
+    with it. `sandbox: true` also turns automatic snapshots and the backup kept on delete off again
+    unless you send them too, so repeating either option keeps a Cube alive. The PATCHable fields are
+    `name`, `terminationProtection`, `idleTimeoutMinutes` and the sandbox options `sandbox`,
+    `deleteAfter`, `deleteWhenStopped`, `idleAction`, `autoSnapshots`, `backupOnDelete` and `labels`;
+    send any combination. Sending none of them is a 400 rather than a no-op, so a typo in a field name
+    cannot look like success. Renaming, changing the idle auto-stop timeout and changing any sandbox
+    option need the `cube.manage` permission, and changing termination protection needs
+    `cube.termination_protection`; a request with several fields needs every matching permission. A Cube
+    with termination protection can't have an auto-delete: turning protection on while the Cube has a
+    deadline, `deleteWhenStopped` true or `idleAction` \"delete\" is a 400, and so is setting any of
+    those on a protected Cube. The check is made on the Cube as it would be after your request, so
+    change protection and the auto-delete settings in the same request. A Cube that is already being
+    deleted answers 409 to a sandbox option. Every supplied field is validated before any is applied.
+    Names are not unique within a space. Renaming is metadata only: the hostname inside a running Cube
+    changes on its next cold restart. To change vCPU, RAM or disk use `POST .../resize`.
 
     Args:
         space_id (str):

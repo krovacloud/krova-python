@@ -63,7 +63,8 @@ def sync_detailed(
 
      Returns the single space the API key belongs to. Lets a client auto-resolve the space id from the
     key alone (no spaceId in the URL). `apiKey` carries the name and expiry of the key that made the
-    request.
+    request. `tier` is the plan slug; `plan` is the Cube plan (null when the space is not on one) with
+    its term, period end and included usage left.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -90,7 +91,8 @@ def sync(
 
      Returns the single space the API key belongs to. Lets a client auto-resolve the space id from the
     key alone (no spaceId in the URL). `apiKey` carries the name and expiry of the key that made the
-    request.
+    request. `tier` is the plan slug; `plan` is the Cube plan (null when the space is not on one) with
+    its term, period end and included usage left.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -113,7 +115,8 @@ async def asyncio_detailed(
 
      Returns the single space the API key belongs to. Lets a client auto-resolve the space id from the
     key alone (no spaceId in the URL). `apiKey` carries the name and expiry of the key that made the
-    request.
+    request. `tier` is the plan slug; `plan` is the Cube plan (null when the space is not on one) with
+    its term, period end and included usage left.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -138,7 +141,8 @@ async def asyncio(
 
      Returns the single space the API key belongs to. Lets a client auto-resolve the space id from the
     key alone (no spaceId in the URL). `apiKey` carries the name and expiry of the key that made the
-    request.
+    request. `tier` is the plan slug; `plan` is the Cube plan (null when the space is not on one) with
+    its term, period end and included usage left.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

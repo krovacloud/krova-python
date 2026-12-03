@@ -8,6 +8,7 @@ from attrs import field as _attrs_field
 
 if TYPE_CHECKING:
     from ..models.get_pricing_response_200_rates import GetPricingResponse200Rates
+    from ..models.pricing_plan import PricingPlan
     from ..models.pricing_tier import PricingTier
 
 
@@ -21,12 +22,18 @@ class GetPricingResponse200:
         currency (str):
         rates (GetPricingResponse200Rates):
         tiers (list[PricingTier]):
+        plans (list[PricingPlan]): The Cube plans. A plan sets limits and a usage credit, and doesn't include any
+            servers. Free has no plan fee and a one-time $5 welcome credit. Lite, Hobby, Scale and Fleet add a usage credit
+            each month. Maximum disk is 100 GB per Cube on every plan; ask support to raise it for a space. The Free plan
+            has no snapshots and doesn't keep backups of deleted Cubes. Cubes are billed by the second, with a 60-second
+            minimum each time a Cube starts. Empty until the plans are available. The `tiers` above are unchanged.
         note (str):
     """
 
     currency: str
     rates: GetPricingResponse200Rates
     tiers: list[PricingTier]
+    plans: list[PricingPlan]
     note: str
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -40,6 +47,11 @@ class GetPricingResponse200:
             tiers_item = tiers_item_data.to_dict()
             tiers.append(tiers_item)
 
+        plans = []
+        for plans_item_data in self.plans:
+            plans_item = plans_item_data.to_dict()
+            plans.append(plans_item)
+
         note = self.note
 
         field_dict: dict[str, Any] = {}
@@ -49,6 +61,7 @@ class GetPricingResponse200:
                 "currency": currency,
                 "rates": rates,
                 "tiers": tiers,
+                "plans": plans,
                 "note": note,
             }
         )
@@ -58,6 +71,7 @@ class GetPricingResponse200:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         from ..models.get_pricing_response_200_rates import GetPricingResponse200Rates
+        from ..models.pricing_plan import PricingPlan
         from ..models.pricing_tier import PricingTier
 
         d = dict(src_dict)
@@ -72,12 +86,20 @@ class GetPricingResponse200:
 
             tiers.append(tiers_item)
 
+        plans = []
+        _plans = d.pop("plans")
+        for plans_item_data in _plans:
+            plans_item = PricingPlan.from_dict(plans_item_data)
+
+            plans.append(plans_item)
+
         note = d.pop("note")
 
         get_pricing_response_200 = cls(
             currency=currency,
             rates=rates,
             tiers=tiers,
+            plans=plans,
             note=note,
         )
 
