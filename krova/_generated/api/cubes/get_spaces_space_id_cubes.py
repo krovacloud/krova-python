@@ -10,18 +10,31 @@ from ...models.error import Error
 from ...models.get_spaces_space_id_cubes_response_200 import (
     GetSpacesSpaceIdCubesResponse200,
 )
-from ...types import Response
+from ...types import UNSET, Response, Unset
 
 
 def _get_kwargs(
     space_id: str,
+    *,
+    label: list[str] | Unset = UNSET,
 ) -> dict[str, Any]:
+
+    params: dict[str, Any] = {}
+
+    json_label: list[str] | Unset = UNSET
+    if not isinstance(label, Unset):
+        json_label = label
+
+    params["label"] = json_label
+
+    params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
     _kwargs: dict[str, Any] = {
         "method": "get",
         "url": "/spaces/{space_id}/cubes".format(
             space_id=quote(str(space_id), safe=""),
         ),
+        "params": params,
     }
 
     return _kwargs
@@ -35,6 +48,11 @@ def _parse_response(
 
         return response_200
 
+    if response.status_code == 400:
+        response_400 = Error.from_dict(response.json())
+
+        return response_400
+
     if response.status_code == 401:
         response_401 = Error.from_dict(response.json())
 
@@ -44,6 +62,11 @@ def _parse_response(
         response_403 = Error.from_dict(response.json())
 
         return response_403
+
+    if response.status_code == 503:
+        response_503 = Error.from_dict(response.json())
+
+        return response_503
 
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)
@@ -66,11 +89,13 @@ def sync_detailed(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
+    label: list[str] | Unset = UNSET,
 ) -> Response[Error | GetSpacesSpaceIdCubesResponse200]:
     """List Cubes in a Space
 
     Args:
         space_id (str):
+        label (list[str] | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -82,6 +107,7 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         space_id=space_id,
+        label=label,
     )
 
     response = client.get_httpx_client().request(
@@ -95,11 +121,13 @@ def sync(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
+    label: list[str] | Unset = UNSET,
 ) -> Error | GetSpacesSpaceIdCubesResponse200 | None:
     """List Cubes in a Space
 
     Args:
         space_id (str):
+        label (list[str] | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -112,6 +140,7 @@ def sync(
     return sync_detailed(
         space_id=space_id,
         client=client,
+        label=label,
     ).parsed
 
 
@@ -119,11 +148,13 @@ async def asyncio_detailed(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
+    label: list[str] | Unset = UNSET,
 ) -> Response[Error | GetSpacesSpaceIdCubesResponse200]:
     """List Cubes in a Space
 
     Args:
         space_id (str):
+        label (list[str] | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -135,6 +166,7 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         space_id=space_id,
+        label=label,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -146,11 +178,13 @@ async def asyncio(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
+    label: list[str] | Unset = UNSET,
 ) -> Error | GetSpacesSpaceIdCubesResponse200 | None:
     """List Cubes in a Space
 
     Args:
         space_id (str):
+        label (list[str] | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -164,5 +198,6 @@ async def asyncio(
         await asyncio_detailed(
             space_id=space_id,
             client=client,
+            label=label,
         )
     ).parsed

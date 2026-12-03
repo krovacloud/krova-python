@@ -321,6 +321,11 @@ class Cubes:
             user_data=UNSET if user_data is None else user_data,
             termination_protection=termination_protection,
             idle_timeout_minutes=UNSET if idle_timeout_minutes is None else idle_timeout_minutes,
+            # The generated model defaults these three to a value on the wire. Send them unset so
+            # the create body keeps its documented shape and the API's own defaults apply.
+            idle_action=UNSET,
+            auto_snapshots=UNSET,
+            backup_on_delete=UNSET,
         )
         response = self._transport.call(
             _create_cube,

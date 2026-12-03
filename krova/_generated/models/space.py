@@ -12,6 +12,7 @@ from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.space_api_key_type_0 import SpaceApiKeyType0
+    from ..models.space_plan_type_0 import SpacePlanType0
 
 
 T = TypeVar("T", bound="Space")
@@ -25,6 +26,8 @@ class Space:
         name (str):
         tier (str):
         created_at (datetime.datetime):
+        plan (None | SpacePlanType0 | Unset): The space's Cube plan, or null when it is not on one. `tier` is unchanged
+            and still the plan slug.
         api_key (None | SpaceApiKeyType0 | Unset): The API key this request authenticated with, or null when an OAuth
             access token did.
     """
@@ -33,11 +36,13 @@ class Space:
     name: str
     tier: str
     created_at: datetime.datetime
+    plan: None | SpacePlanType0 | Unset = UNSET
     api_key: None | SpaceApiKeyType0 | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.space_api_key_type_0 import SpaceApiKeyType0
+        from ..models.space_plan_type_0 import SpacePlanType0
 
         id = self.id
 
@@ -46,6 +51,14 @@ class Space:
         tier = self.tier
 
         created_at = self.created_at.isoformat()
+
+        plan: dict[str, Any] | None | Unset
+        if isinstance(self.plan, Unset):
+            plan = UNSET
+        elif isinstance(self.plan, SpacePlanType0):
+            plan = self.plan.to_dict()
+        else:
+            plan = self.plan
 
         api_key: dict[str, Any] | None | Unset
         if isinstance(self.api_key, Unset):
@@ -65,6 +78,8 @@ class Space:
                 "createdAt": created_at,
             }
         )
+        if plan is not UNSET:
+            field_dict["plan"] = plan
         if api_key is not UNSET:
             field_dict["apiKey"] = api_key
 
@@ -73,6 +88,7 @@ class Space:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         from ..models.space_api_key_type_0 import SpaceApiKeyType0
+        from ..models.space_plan_type_0 import SpacePlanType0
 
         d = dict(src_dict)
         id = d.pop("id")
@@ -82,6 +98,23 @@ class Space:
         tier = d.pop("tier")
 
         created_at = isoparse(d.pop("createdAt"))
+
+        def _parse_plan(data: object) -> None | SpacePlanType0 | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                plan_type_0 = SpacePlanType0.from_dict(data)
+
+                return plan_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | SpacePlanType0 | Unset, data)
+
+        plan = _parse_plan(d.pop("plan", UNSET))
 
         def _parse_api_key(data: object) -> None | SpaceApiKeyType0 | Unset:
             if data is None:
@@ -105,6 +138,7 @@ class Space:
             name=name,
             tier=tier,
             created_at=created_at,
+            plan=plan,
             api_key=api_key,
         )
 

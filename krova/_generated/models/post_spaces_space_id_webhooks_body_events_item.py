@@ -14,6 +14,7 @@ class PostSpacesSpaceIdWebhooksBodyEventsItem(str, Enum):
     CUBE_CREATED = "cube.created"
     CUBE_DELETED = "cube.deleted"
     CUBE_ERROR = "cube.error"
+    CUBE_EXPIRING = "cube.expiring"
     CUBE_RESIZE_COMPLETED = "cube.resize.completed"
     CUBE_RESIZE_FAILED = "cube.resize.failed"
     CUBE_RESIZE_STARTED = "cube.resize.started"

@@ -84,7 +84,7 @@ def sync_detailed(
 
      Requires an API key of this space's owner, or of a member with `backup.manage`. Creates this space's
     own copy of the backup, billed for storage from now. Refused with 422 when the space cannot take it
-    (no card, unverified owner, open abuse notice, no credit, or no backup allowance left on its plan).
+    (no card, unverified owner, open abuse notice or no credit).
 
     Args:
         space_id (str):
@@ -120,7 +120,7 @@ def sync(
 
      Requires an API key of this space's owner, or of a member with `backup.manage`. Creates this space's
     own copy of the backup, billed for storage from now. Refused with 422 when the space cannot take it
-    (no card, unverified owner, open abuse notice, no credit, or no backup allowance left on its plan).
+    (no card, unverified owner, open abuse notice or no credit).
 
     Args:
         space_id (str):
@@ -151,7 +151,7 @@ async def asyncio_detailed(
 
      Requires an API key of this space's owner, or of a member with `backup.manage`. Creates this space's
     own copy of the backup, billed for storage from now. Refused with 422 when the space cannot take it
-    (no card, unverified owner, open abuse notice, no credit, or no backup allowance left on its plan).
+    (no card, unverified owner, open abuse notice or no credit).
 
     Args:
         space_id (str):
@@ -185,7 +185,7 @@ async def asyncio(
 
      Requires an API key of this space's owner, or of a member with `backup.manage`. Creates this space's
     own copy of the backup, billed for storage from now. Refused with 422 when the space cannot take it
-    (no card, unverified owner, open abuse notice, no credit, or no backup allowance left on its plan).
+    (no card, unverified owner, open abuse notice or no credit).
 
     Args:
         space_id (str):

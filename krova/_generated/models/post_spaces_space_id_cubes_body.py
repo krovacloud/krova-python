@@ -6,9 +6,15 @@ from typing import TYPE_CHECKING, Any, Self, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.post_spaces_space_id_cubes_body_idle_action import (
+    PostSpacesSpaceIdCubesBodyIdleAction,
+)
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
+    from ..models.post_spaces_space_id_cubes_body_labels import (
+        PostSpacesSpaceIdCubesBodyLabels,
+    )
     from ..models.post_spaces_space_id_cubes_body_resources import (
         PostSpacesSpaceIdCubesBodyResources,
     )
@@ -33,10 +39,36 @@ class PostSpacesSpaceIdCubesBody:
         termination_protection (bool | Unset): Create the Cube with termination protection already on, so it is never
             briefly deletable between create and a follow-up PATCH. Optional; anything other than a boolean is rejected with
             400. Default: False.
-        idle_timeout_minutes (int | None | Unset): Minutes without activity after which Krova powers the Cube off. Null
-            (the default) turns this off. A Cube counts as idle when no web terminal or SSH session is open and its CPU
-            stays under 5% busy with a 5-minute load average under 0.1. Termination protection does not stop this power-off.
-            Optional; an integer from 10 to 10080 (7 days) or null, anything else is rejected with 400.
+        idle_timeout_minutes (int | None | Unset): Minutes without activity after which Krova powers the Cube off, or
+            deletes it when idleAction is "delete". Null (the default) turns it off, which isn't allowed while idleAction is
+            "delete". A Cube counts as idle when no web terminal or SSH session is open and its CPU stays under 5% busy with
+            a 5-minute load average under 0.1. Termination protection does not stop the power-off, but a Cube with
+            termination protection can't use idleAction "delete". Optional; an integer from 10 to 10080 (7 days) or null,
+            anything else is rejected with 400.
+        sandbox (bool | Unset): Shortcut for a disposable Cube. It deletes itself after 24 hours, and automatic
+            snapshots and the backup kept on delete are off. Anything else you send in the same request wins over the
+            shortcut, but a sandbox must still delete itself: keep the 24-hour deadline, or send deleteWhenStopped true or
+            idleAction "delete" in place of it. On a PATCH, false makes the Cube permanent: the auto-delete is removed and
+            automatic snapshots and the backup kept on delete are turned back on. false can't be sent with deleteAfter,
+            deleteWhenStopped true or idleAction "delete". A response shows true when the Cube will delete itself in any of
+            those ways.
+        delete_after (int | None | Unset): Delete the Cube this many whole minutes from now, from 5 to 43200 (30 days).
+            On a PATCH, the new deadline is that many minutes from the moment of the request; it is not added to the old
+            one. null removes the deadline. The response returns the deadline as deleteAt.
+        delete_when_stopped (bool | Unset): Delete the Cube when it stops, instead of keeping it stopped. Not allowed on
+            a Cube with termination protection.
+        idle_action (PostSpacesSpaceIdCubesBodyIdleAction | Unset): What happens when the Cube has been idle for
+            idleTimeoutMinutes: "stop" (the default) powers it off, "delete" deletes it. "delete" needs idleTimeoutMinutes
+            to be set on the Cube, and is not allowed on a Cube with termination protection. Default:
+            PostSpacesSpaceIdCubesBodyIdleAction.STOP.
+        auto_snapshots (bool | Unset): Take automatic snapshots of the Cube on your plan's schedule. Defaults to true.
+            Default: True.
+        backup_on_delete (bool | Unset): Keep a backup of the Cube when Krova deletes it for you (deleteAfter,
+            deleteWhenStopped or idle delete). Defaults to true. Backups are billed by stored size. Default: True.
+        labels (PostSpacesSpaceIdCubesBodyLabels | Unset): Key/value labels, up to 32 per Cube. Keys use lowercase
+            letters, digits, dots, underscores and hyphens, 1 to 63 characters, start and end with a letter or digit, and
+            can't start with "krova.". Values use letters, digits, dots, underscores and hyphens, up to 63 characters, and
+            can be empty. Sending labels replaces all existing labels, and {} clears them.
     """
 
     name: str
@@ -47,6 +79,15 @@ class PostSpacesSpaceIdCubesBody:
     user_data: str | Unset = UNSET
     termination_protection: bool | Unset = False
     idle_timeout_minutes: int | None | Unset = UNSET
+    sandbox: bool | Unset = UNSET
+    delete_after: int | None | Unset = UNSET
+    delete_when_stopped: bool | Unset = UNSET
+    idle_action: PostSpacesSpaceIdCubesBodyIdleAction | Unset = (
+        PostSpacesSpaceIdCubesBodyIdleAction.STOP
+    )
+    auto_snapshots: bool | Unset = True
+    backup_on_delete: bool | Unset = True
+    labels: PostSpacesSpaceIdCubesBodyLabels | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -70,6 +111,28 @@ class PostSpacesSpaceIdCubesBody:
         else:
             idle_timeout_minutes = self.idle_timeout_minutes
 
+        sandbox = self.sandbox
+
+        delete_after: int | None | Unset
+        if isinstance(self.delete_after, Unset):
+            delete_after = UNSET
+        else:
+            delete_after = self.delete_after
+
+        delete_when_stopped = self.delete_when_stopped
+
+        idle_action: str | Unset = UNSET
+        if not isinstance(self.idle_action, Unset):
+            idle_action = self.idle_action.value
+
+        auto_snapshots = self.auto_snapshots
+
+        backup_on_delete = self.backup_on_delete
+
+        labels: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.labels, Unset):
+            labels = self.labels.to_dict()
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -88,11 +151,28 @@ class PostSpacesSpaceIdCubesBody:
             field_dict["terminationProtection"] = termination_protection
         if idle_timeout_minutes is not UNSET:
             field_dict["idleTimeoutMinutes"] = idle_timeout_minutes
+        if sandbox is not UNSET:
+            field_dict["sandbox"] = sandbox
+        if delete_after is not UNSET:
+            field_dict["deleteAfter"] = delete_after
+        if delete_when_stopped is not UNSET:
+            field_dict["deleteWhenStopped"] = delete_when_stopped
+        if idle_action is not UNSET:
+            field_dict["idleAction"] = idle_action
+        if auto_snapshots is not UNSET:
+            field_dict["autoSnapshots"] = auto_snapshots
+        if backup_on_delete is not UNSET:
+            field_dict["backupOnDelete"] = backup_on_delete
+        if labels is not UNSET:
+            field_dict["labels"] = labels
 
         return field_dict
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
+        from ..models.post_spaces_space_id_cubes_body_labels import (
+            PostSpacesSpaceIdCubesBodyLabels,
+        )
         from ..models.post_spaces_space_id_cubes_body_resources import (
             PostSpacesSpaceIdCubesBodyResources,
         )
@@ -123,6 +203,37 @@ class PostSpacesSpaceIdCubesBody:
             d.pop("idleTimeoutMinutes", UNSET)
         )
 
+        sandbox = d.pop("sandbox", UNSET)
+
+        def _parse_delete_after(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        delete_after = _parse_delete_after(d.pop("deleteAfter", UNSET))
+
+        delete_when_stopped = d.pop("deleteWhenStopped", UNSET)
+
+        _idle_action = d.pop("idleAction", UNSET)
+        idle_action: PostSpacesSpaceIdCubesBodyIdleAction | Unset
+        if isinstance(_idle_action, Unset):
+            idle_action = UNSET
+        else:
+            idle_action = PostSpacesSpaceIdCubesBodyIdleAction(_idle_action)
+
+        auto_snapshots = d.pop("autoSnapshots", UNSET)
+
+        backup_on_delete = d.pop("backupOnDelete", UNSET)
+
+        _labels = d.pop("labels", UNSET)
+        labels: PostSpacesSpaceIdCubesBodyLabels | Unset
+        if isinstance(_labels, Unset):
+            labels = UNSET
+        else:
+            labels = PostSpacesSpaceIdCubesBodyLabels.from_dict(_labels)
+
         post_spaces_space_id_cubes_body = cls(
             name=name,
             image=image,
@@ -132,6 +243,13 @@ class PostSpacesSpaceIdCubesBody:
             user_data=user_data,
             termination_protection=termination_protection,
             idle_timeout_minutes=idle_timeout_minutes,
+            sandbox=sandbox,
+            delete_after=delete_after,
+            delete_when_stopped=delete_when_stopped,
+            idle_action=idle_action,
+            auto_snapshots=auto_snapshots,
+            backup_on_delete=backup_on_delete,
+            labels=labels,
         )
 
         post_spaces_space_id_cubes_body.additional_properties = d
