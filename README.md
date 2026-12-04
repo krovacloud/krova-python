@@ -325,7 +325,9 @@ The hand-written API is `krova/client.py`, one module per resource (`cubes.py`, 
 
 ## Releasing
 
-Bump `version` in `pyproject.toml`, merge, then push a tag that matches it, for example `v0.2.0`. The `Release` workflow builds the wheel and sdist, checks the tag against `pyproject.toml`, and attaches both to a GitHub Release with a `SHA256SUMS` file.
+Bump `version` in `pyproject.toml` and in `uv.lock` (run `uv lock`), then merge. The release happens on its own, and nobody pushes a tag. After CI passes on the merge to `main`, the `Release` workflow reads `version` from `pyproject.toml`. If no `v<version>` tag or release exists, it builds the wheel and sdist and publishes a GitHub Release that creates the tag on the merge commit, with both files and a `SHA256SUMS` file attached. If the tag already exists, it does nothing, so a merge that leaves the version alone never releases and an existing tag is never moved. Versions look like `0.3.0`, or `0.3.0rc1` for a pre-release, which is published as a GitHub pre-release.
+
+Pushing a tag by hand still works: a `vX.Y.Z` tag that matches `pyproject.toml` and has no release yet is released the same way. The release decision lives in `scripts/release_plan.py`, with tests in `tests/test_release_plan.py`.
 
 ## License
 
