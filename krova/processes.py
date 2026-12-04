@@ -52,6 +52,10 @@ _START_POLLS = 100
 # Seconds the exit webhook waits after a failed attempt (3 attempts in all, so the third number
 # is never used; it is kept so every SDK shares the one list).
 _HOOK_BACKOFF = "1 5 25"
+# A webhook with no 2xx and no give-up in hook.log counts as still being delivered for this long
+# after the exit (3 attempts of 10 s plus 6 s of waiting is about 40 s); after it, assume the
+# sender died, so a lost delivery cannot make ``remove`` refuse for ever.
+_HOOK_PENDING_SECONDS = 120
 _URL_MAX = 2048
 _SECRET_MAX = 4096
 _STDERR_TAIL = 4096
@@ -291,6 +295,10 @@ _REMOVE = (
     + r"""
 info "$1" || exit 3
 [ "$s" = R ] && exit 4
+if [ -f "$d/hook.log" ] && ! grep -q -e '^gave_up' -e 'status=2[0-9][0-9]' "$d/hook.log"; then
+  t=$(stat -c %Y "$d/exit" 2>/dev/null)
+  if [ -n "$t" ] && [ $(( $(date +%s) - t )) -lt "$2" ]; then exit 9; fi
+fi
 rm -rf -- "$d"
 """
 )
@@ -447,6 +455,9 @@ def _check_hook(value: ExitHook | Mapping[str, Any]) -> ExitHook:
         raise ValueError("invalid on_exit url") from None
     if not host:
         raise ValueError("invalid on_exit url: it has no host")
+    if "@" in parts.netloc or parts.username is not None or parts.password is not None:
+        # curl would put user:pass in its command line, where ps shows it to every user.
+        raise ValueError("invalid on_exit url: it must not contain credentials (user:pass@)")
     if parts.scheme != "https" and not (parts.scheme == "http" and host in _LOOPBACK_HOSTS):
         raise ValueError("invalid on_exit url: it must be https (http only for localhost)")
     secret = value.secret
@@ -882,14 +893,26 @@ class CubeProcesses:
             )
 
     def remove(self, process_id: str) -> None:
-        """Delete the process's directory and logs. Refused while it is running."""
+        """Delete the process's directory and logs.
+
+        Refused with ``ProcessError`` while the process is running, and also while its exit
+        webhook is still being delivered: it has exited, a webhook was asked for, and ``hook.log``
+        shows neither a 2xx nor a give-up yet. A webhook whose sender died (the exit is older than
+        two minutes) no longer blocks it.
+        """
         check_id(process_id)
-        result = self._sh(_REMOVE, process_id)
+        result = self._sh(_REMOVE, process_id, str(_HOOK_PENDING_SECONDS))
         if result.exit_code == 3:
             raise self._no_such(process_id)
         if result.exit_code == 4:
             raise ProcessError(
                 f"Process {process_id} is still running: kill it or wait for it first",
+                process_id=process_id,
+            )
+        if result.exit_code == 9:
+            raise ProcessError(
+                f"Process {process_id} is still delivering its exit webhook: "
+                "try again once hook.delivered is true or the attempts are used up",
                 process_id=process_id,
             )
         if result.exit_code != 0:

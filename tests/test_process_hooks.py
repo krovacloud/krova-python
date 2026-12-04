@@ -28,7 +28,7 @@ from pathlib import Path
 import pytest
 from exec_server import ExecServer
 
-from krova import ExitHook, PortWait, PortWaitTimeout
+from krova import ExitHook, PortWait, PortWaitTimeout, ProcessError
 from krova._hook_script import HMAC_FUNC
 from krova.processes import HookState
 
@@ -492,6 +492,101 @@ def test_list_shows_the_hook_state_of_each_process(shell, hooks):
     listed = {info.id: info.hook for info in shell.processes.list()}
 
     assert listed == {hooked.id: HookState(True, 200, 1), plain.id: None}
+
+
+def test_the_sender_script_is_the_one_node_ships_byte_for_byte():
+    """node#114 embeds the same script; both SDKs pin its hash so neither can drift alone."""
+    from krova._hook_script import HOOK_SENDER
+
+    digest = hashlib.sha256(HOOK_SENDER.encode("utf-8")).hexdigest()
+
+    assert digest == "f3e0a4e7db6f49bfa2c12d3d1eb78fcb6d1d370fa24a1c217c41a4505cf22233"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://user:pass@example.com/hook",
+        "https://user@example.com/hook",
+        "https://:secret@example.com/hook",
+        "http://user:pass@localhost:8080/hook",
+        "https://example.com@evil.example/hook",
+    ],
+)
+def test_a_url_with_credentials_is_refused_before_anything_is_sent(shell, server, url):
+    before = len(server.interface.commands)
+
+    with pytest.raises(ValueError, match="url"):
+        shell.processes.start("true", on_exit=ExitHook(url=url))
+    assert len(server.interface.commands) == before
+
+
+def plant_exited(tmp_path, log: str | None, exit_age: float = 1.0) -> Path:
+    directory = tmp_path / ".krova" / "proc" / "pabcdef012345"
+    directory.mkdir(parents=True)
+    (directory / "pid").write_text("999999\n")
+    (directory / "exit").write_text("0\n")
+    stamp = time.time() - exit_age
+    os.utime(directory / "exit", (stamp, stamp))
+    if log is not None:
+        (directory / "hook.log").write_text(log)
+    return directory
+
+
+def test_remove_refuses_while_the_webhook_is_still_being_delivered(shell, hooks):
+    receiver = hooks(delay=2.0)
+    started = shell.processes.start("true", on_exit=ExitHook(url=receiver.url))
+    shell.processes.wait(started.id, timeout=10)
+    assert wait_for(lambda: receiver.requests), "the sender never posted"
+
+    with pytest.raises(ProcessError, match="webhook"):
+        shell.processes.remove(started.id)
+    assert shell.processes.get(started.id).running is False  # it has exited; only the hook is open
+
+    assert hook_state(shell, started.id).delivered
+    shell.processes.remove(started.id)
+    with pytest.raises(ProcessError, match="no process"):
+        shell.processes.get(started.id)
+
+
+def test_remove_waits_out_the_retries_but_not_the_give_up(shell, hooks, tmp_path):
+    receiver = hooks(statuses=[500])
+    started = shell.processes.start("true", on_exit=ExitHook(url=receiver.url))
+
+    assert wait_for(lambda: "gave_up" in _log(tmp_path, started.id))
+
+    shell.processes.remove(started.id)  # given up: nothing left to deliver
+
+
+@pytest.mark.parametrize(
+    "log, exit_age, refused",
+    [
+        ("", 1, True),  # exited a moment ago, the sender has not logged yet
+        ("attempt=1 tool=curl status=500 at=1\n", 1, True),  # retrying
+        ("attempt=1 tool=curl status=204 at=1\n", 1, False),  # delivered
+        ("attempt=3 tool=curl status=500 at=1\ngave_up at=2\n", 1, False),  # gave up
+        ("attempt=1 tool=curl status=500 at=1\n", 600, False),  # the sender died long ago
+        (None, 1, False),  # no webhook was asked for
+    ],
+)
+def test_remove_decides_on_the_hook_log_and_ignores_a_sender_that_died(
+    shell, tmp_path, log, exit_age, refused
+):
+    directory = plant_exited(tmp_path, log, exit_age)
+
+    if refused:
+        with pytest.raises(ProcessError, match="webhook"):
+            shell.processes.remove("pabcdef012345")
+        assert directory.exists()
+    else:
+        shell.processes.remove("pabcdef012345")
+        assert not directory.exists()
+
+
+def test_hook_is_none_for_a_directory_with_no_hook_log(shell, tmp_path):
+    plant_exited(tmp_path, None)
+
+    assert shell.processes.get("pabcdef012345").hook is None
 
 
 def test_a_hook_that_has_not_fired_yet_reads_as_nothing_attempted(shell, hooks):
