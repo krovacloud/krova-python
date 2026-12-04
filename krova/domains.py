@@ -5,7 +5,9 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Literal
+from typing import Any, Literal, Self
+
+from attrs import evolve
 
 from ._generated.api.domains import (
     delete_spaces_space_id_cubes_cube_id_domains_mapping_id as _delete_domain,
@@ -24,6 +26,8 @@ from ._generated.api.domains import (
 )
 from ._generated.models.dns_record import DnsRecord
 from ._generated.models.domain import Domain
+from ._generated.models.domain_proxy_protocol import DomainProxyProtocol
+from ._generated.models.domain_wildcard_cert_state import DomainWildcardCertState
 from ._generated.models.get_spaces_space_id_cubes_cube_id_domains_mapping_id_records_response_200 import (  # noqa: E501
     GetSpacesSpaceIdCubesCubeIdDomainsMappingIdRecordsResponse200,
 )
@@ -39,26 +43,54 @@ from ._generated.models.post_spaces_space_id_cubes_cube_id_domains_body_security
 from ._generated.types import UNSET, Unset
 from ._http import JsonBody, Transport, body_dict
 
-# The spec marks these two response enums nullable, but the generated model cannot hold null, and
-# the API does send it: proxyProtocol when it is off, wildcardCertState when the domain is not a
-# wildcard. Parse with a placeholder, then put the null back.
-_NULLABLE_ENUMS = {
-    "proxyProtocol": ("proxy_protocol", "v1"),
-    "wildcardCertState": ("wildcard_cert_state", "ready"),
+# TODO(krova#905): remove this workaround. The spec marks Domain.proxyProtocol and
+# wildcardCertState as nullable enums in the 3.0 form (``nullable: true``), which the generator
+# turns into a model that cannot hold null, while the API does send null: proxyProtocol when it
+# is off, wildcardCertState when the domain is not a wildcard. krova#905 is being extended to
+# write them in the 3.1 form. Once the spec is fixed and krova/_generated is regenerated, delete
+# this block and set ``_parse_domain = Domain.from_dict``.
+_NULLABLE_ENUMS: dict[str, tuple[str, Enum]] = {
+    "proxyProtocol": ("proxy_protocol", DomainProxyProtocol.V1),
+    "wildcardCertState": ("wildcard_cert_state", DomainWildcardCertState.READY),
 }
 
 
-def _parse_domain(data: Mapping[str, Any]) -> Domain:
-    patched = dict(data)
-    nulled = []
-    for key, (attr, placeholder) in _NULLABLE_ENUMS.items():
-        if patched.get(key) is None:
-            patched[key] = placeholder
-            nulled.append(attr)
-    domain = Domain.from_dict(patched)
-    for attr in nulled:
-        setattr(domain, attr, None)
-    return domain
+class _NullableEnumDomain(Domain):
+    """A ``Domain`` that parses and serializes null for the two enums above.
+
+    Both directions go through a placeholder value and put the null back, so neither
+    ``from_dict`` nor ``to_dict`` raises on a domain that has a null there.
+    """
+
+    @classmethod
+    def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
+        patched = dict(src_dict)
+        nulled = []
+        for key, (attr, placeholder) in _NULLABLE_ENUMS.items():
+            if patched.get(key) is None:
+                patched[key] = placeholder.value
+                nulled.append(attr)
+        domain = super().from_dict(patched)
+        for attr in nulled:
+            setattr(domain, attr, None)
+        return domain
+
+    def to_dict(self) -> dict[str, Any]:
+        nulled = {
+            key: attr for key, (attr, _) in _NULLABLE_ENUMS.items() if getattr(self, attr) is None
+        }
+        if not nulled:
+            return super().to_dict()
+        placeholders = {attr: _NULLABLE_ENUMS[key][1] for key, attr in nulled.items()}
+        stand_in = evolve(self, **placeholders)  # a copy, so this domain is never changed
+        stand_in.additional_properties = self.additional_properties
+        data = Domain.to_dict(stand_in)
+        for key in nulled:
+            data[key] = None
+        return data
+
+
+_parse_domain = _NullableEnumDomain.from_dict
 
 
 def _enum(cls: type[Enum], value: str | None) -> str | None:

@@ -109,6 +109,61 @@ def test_a_domain_with_a_null_proxy_protocol_and_cert_state_parses():
     assert domain.origin_scheme.value == "http"
 
 
+def test_a_parsed_domain_with_null_enums_can_be_turned_back_into_json():
+    """to_dict on the generated model raises on a null enum; the SDK's Domain must not."""
+    client, _ = make_client(json_response(200, {"domains": [domain_json()]}))
+
+    domain = client.domains.list("cub_1")[0]
+    data = domain.to_dict()
+
+    assert data["proxyProtocol"] is None
+    assert data["wildcardCertState"] is None
+    assert data["originScheme"] == "http"
+    assert domain.proxy_protocol is None  # the null is still there afterwards
+
+
+def test_a_parsed_domain_round_trips_through_its_own_dict():
+    client, _ = make_client(
+        json_response(
+            200,
+            {"domains": [domain_json(proxyProtocol="v2", wildcardCertState="issuing")]},
+        )
+    )
+    domain = client.domains.list("cub_1")[0]
+
+    again = type(domain).from_dict(domain.to_dict())
+
+    assert again == domain
+
+
+def test_a_domain_with_null_enums_round_trips_through_its_own_dict():
+    client, _ = make_client(json_response(200, {"domains": [domain_json(extraField=1)]}))
+    domain = client.domains.list("cub_1")[0]
+
+    again = type(domain).from_dict(domain.to_dict())
+
+    assert again == domain
+    assert again.proxy_protocol is None
+    assert again.additional_properties == {"extraField": 1}
+
+
+def test_to_dict_does_not_change_the_domain():
+    client, _ = make_client(json_response(200, {"domains": [domain_json()]}))
+    domain = client.domains.list("cub_1")[0]
+
+    domain.to_dict()
+
+    assert (domain.proxy_protocol, domain.wildcard_cert_state) == (None, None)
+
+
+def test_a_parsed_domain_is_still_a_generated_domain():
+    from krova.models import Domain
+
+    client, _ = make_client(json_response(200, {"domains": [domain_json()]}))
+
+    assert isinstance(client.domains.list("cub_1")[0], Domain)
+
+
 def test_a_domain_with_proxy_protocol_and_cert_state_keeps_them():
     body = domain_json(proxyProtocol="v1", wildcardCertState="ready", isWildcard=True)
     client, _ = make_client(json_response(200, {"domains": [body]}))
