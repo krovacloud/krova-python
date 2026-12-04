@@ -14,13 +14,8 @@ project_name_override: krova-generated
 package_name_override: _generated
 YAML
 
-# The sandbox fields of the Cube response are made optional in a temporary copy of the spec, so
-# an API that does not send them yet cannot make the generated Cube raise KeyError. openapi.json
-# itself stays exactly what the API serves.
-python3 "$root/scripts/relax_cube_fields.py" "$root/openapi.json" "$tmp/openapi.json"
-
 uvx --from "openapi-python-client==${GENERATOR_VERSION}" openapi-python-client generate \
-  --path "$tmp/openapi.json" \
+  --path "$root/openapi.json" \
   --config "$tmp/config.yml" \
   --meta none \
   --output-path "$tmp/_generated" \
