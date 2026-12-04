@@ -1,32 +1,85 @@
 name: Release
 
-# Releases ship from GitHub.
-# A vX.Y.Z tag builds the wheel and sdist and attaches them, with SHA256SUMS, to a GitHub Release.
+# Releases ship from GitHub, and nobody pushes a tag by hand.
+#
+# After CI passes on a push to main, the plan job reads `version` from pyproject.toml. When no v<version> tag or release exists yet, the build and release jobs build the wheel and sdist and publish a GitHub Release, which creates the tag on the commit CI passed on. When the tag already exists, the run ends after the plan job and changes nothing.
+#
+# A pushed vX.Y.Z tag still releases (the manual path): the plan job checks it against pyproject.toml and skips it if a release for it already exists.
+#
+# The release job creates the tag with GITHUB_TOKEN. Events caused by GITHUB_TOKEN do not start new workflow runs (https://docs.github.com/en/actions/concepts/security/github_token), so that tag does not trigger this workflow a second time. If it ever did, the plan job would find the release and stop.
+#
+# An existing tag is never moved: `gh release create` ignores --target when the tag exists, and nothing here deletes or force-pushes a tag.
 on:
   push:
     tags: ["v*.*.*"]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
 
+# One release run at a time, and never cancel one that is already publishing.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
+  plan:
+    # workflow_run fires for every CI result, including failures and pull requests whose head branch is called main, so only a successful push run in this repository gets through.
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      release: ${{ steps.plan.outputs.release }}
+      tag: ${{ steps.plan.outputs.tag }}
+      sha: ${{ steps.plan.outputs.sha }}
+      prerelease: ${{ steps.plan.outputs.prerelease }}
+      create_tag: ${{ steps.plan.outputs.create_tag }}
+    steps:
+      # For workflow_run, github.sha is the default branch tip, not the commit CI ran on, so check out head_sha explicitly.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Decide whether to release
+        id: plan
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          args=()
+          if [ "$REF_TYPE" = tag ]; then
+            args+=(--pushed-tag "$REF_NAME")
+          fi
+          plan="$(uv run --no-project --python 3.13 python scripts/release_plan.py "${args[@]}")"
+          echo "$plan"
+          {
+            echo "$plan"
+            echo "sha=$SHA"
+          } >> "$GITHUB_OUTPUT"
+
   build:
+    needs: plan
+    if: needs.plan.outputs.release == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.plan.outputs.sha }}
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-      - name: Check the tag matches pyproject.toml
-        env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          version="$(uv run --no-project --python 3.13 python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
-          if [ "$TAG" != "v$version" ]; then
-            echo "Tag $TAG does not match version $version in pyproject.toml" >&2
-            exit 1
-          fi
       - name: Build the wheel and sdist
         run: uv build
       - name: Write SHA256SUMS
@@ -41,7 +94,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: build
+    needs: [plan, build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -55,12 +108,22 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          SHA: ${{ needs.plan.outputs.sha }}
+          PRERELEASE: ${{ needs.plan.outputs.prerelease }}
+          CREATE_TAG: ${{ needs.plan.outputs.create_tag }}
         run: |
           flags=()
-          case "$TAG" in *-*) flags+=(--prerelease) ;; esac
+          if [ "$PRERELEASE" = true ]; then
+            flags+=(--prerelease)
+          fi
+          if [ "$CREATE_TAG" = true ]; then
+            # The tag does not exist yet: create it on the commit CI passed on.
+            flags+=(--target "$SHA")
+          else
+            flags+=(--verify-tag)
+          fi
           gh release create "$TAG" dist/* \
-            --verify-tag \
             --title "Krova Python SDK $TAG" \
             --notes "Install from this release: pip install \"krova @ git+https://github.com/$GH_REPO@$TAG\". Check the files against SHA256SUMS." \
             "${flags[@]}"
