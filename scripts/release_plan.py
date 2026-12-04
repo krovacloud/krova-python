@@ -5,7 +5,9 @@ release, tag, version, prerelease, create_tag and reason.
 
 Two ways in:
 - A push to main (no ``--pushed-tag``): release ``v<version>`` unless that tag or a release for it
-  already exists. The workflow creates the tag together with the release.
+  already exists, or the version is lower than the highest existing ``v*`` tag (a re-run of CI on
+  an old commit must not publish an old version as the latest). The workflow creates the tag
+  together with the release.
 - A pushed tag (``--pushed-tag vX.Y.Z``): the tag must equal ``v<version>``. Release it unless a
   release for it already exists.
 
@@ -20,12 +22,39 @@ import re
 import subprocess
 import sys
 import tomllib
+from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path
 
-# X.Y.Z, optionally followed by a PEP 440 pre-release (a1, b1, rc1, .dev1) or a "-suffix".
-# Anything else, such as ".post1", is rejected so a surprise version cannot publish by accident.
-_VERSION = re.compile(r"\d+\.\d+\.\d+(?P<pre>(?:a|b|rc)\d+|\.dev\d+|-[0-9A-Za-z.-]+)?")
+# X.Y.Z, optionally followed by a PEP 440 pre-release (a1, b1, rc1, .dev1) or a "-suffix" that
+# starts with a letter. Anything else, such as ".post1" or "-1" (PEP 440 post-releases), is
+# rejected so a surprise version cannot publish by accident.
+_VERSION = re.compile(
+    r"(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)"
+    r"(?P<pre>(?:a|b|rc)\d+|\.dev\d+|-[A-Za-z][0-9A-Za-z.-]*)?"
+)
+
+
+def _order(match: re.Match[str]) -> tuple[int, int, int, int]:
+    """Sort key: X.Y.Z first, then a final release above any pre-release of the same X.Y.Z.
+
+    Two pre-releases of one X.Y.Z compare equal, which is enough here: only a strictly lower key
+    blocks a release.
+    """
+    core = (int(match["major"]), int(match["minor"]), int(match["patch"]))
+    return (*core, 0 if match["pre"] else 1)
+
+
+def _highest_tag(tags: Collection[str]) -> tuple[str, tuple[int, int, int, int]] | None:
+    found = []
+    for name in tags:
+        match = _VERSION.fullmatch(name.removeprefix("v")) if name.startswith("v") else None
+        if match is not None:
+            found.append((_order(match), name))
+    if not found:
+        return None
+    key, name = max(found)
+    return name, key
 
 
 @dataclass(frozen=True)
@@ -38,7 +67,14 @@ class Plan:
     reason: str
 
 
-def plan(version: str, *, pushed_tag: str | None, tag_exists: bool, release_exists: bool) -> Plan:
+def plan(
+    version: str,
+    *,
+    pushed_tag: str | None,
+    tag_exists: bool,
+    release_exists: bool,
+    tags: Collection[str] = (),
+) -> Plan:
     match = _VERSION.fullmatch(version)
     if match is None:
         raise ValueError(f"unsupported version {version!r}: expected X.Y.Z, optional pre-release")
@@ -59,6 +95,10 @@ def plan(version: str, *, pushed_tag: str | None, tag_exists: bool, release_exis
         return result(False, False, f"tag {tag} already exists")
     if release_exists:
         return result(False, False, f"a release for {tag} already exists")
+    # Re-running CI on an old main commit would otherwise publish an old version as the latest.
+    highest = _highest_tag(tags)
+    if highest is not None and _order(match) < highest[1]:
+        return result(False, False, f"{tag} is older than the existing tag {highest[0]}")
     return result(True, True, f"version {version} has no tag or release yet")
 
 
@@ -67,13 +107,21 @@ def read_version(pyproject: Path) -> str:
         return tomllib.load(handle)["project"]["version"]
 
 
-def remote_tag_exists(tag: str, run=subprocess.run) -> bool:
-    ref = f"refs/tags/{tag}"
-    proc = run(["git", "ls-remote", "--tags", "origin", ref], capture_output=True, text=True)
+def remote_tags(run=subprocess.run) -> set[str]:
+    """Names of the ``v*`` tags on origin."""
+    command = ["git", "ls-remote", "--tags", "origin", "refs/tags/v*"]
+    proc = run(command, capture_output=True, text=True)
     if proc.returncode != 0:
         raise RuntimeError(f"git ls-remote failed: {proc.stderr.strip()}")
-    # ls-remote matches patterns from the right, so compare the full ref name.
-    return any(line.split("\t")[-1] == ref for line in proc.stdout.splitlines())
+    prefix = "refs/tags/"
+    tags = set()
+    for line in proc.stdout.splitlines():
+        ref = line.split("\t")[-1].removesuffix("^{}")  # annotated tags list a peeled entry too
+        name = ref.removeprefix(prefix)
+        # Patterns match from the right, so insist on a plain tag name.
+        if ref.startswith(prefix) and "/" not in name:
+            tags.add(name)
+    return tags
 
 
 def release_exists(tag: str, run=subprocess.run) -> bool:
@@ -94,11 +142,13 @@ def main(argv: list[str] | None = None, run=subprocess.run) -> int:
     try:
         version = read_version(args.pyproject)
         tag = args.pushed_tag or f"v{version}"
+        tags = set() if args.pushed_tag else remote_tags(run=run)
         result = plan(
             version,
             pushed_tag=args.pushed_tag,
-            tag_exists=True if args.pushed_tag else remote_tag_exists(tag, run=run),
+            tag_exists=True if args.pushed_tag else tag in tags,
             release_exists=release_exists(tag, run=run),
+            tags=tags,
         )
     except (ValueError, RuntimeError) as error:
         print(f"release_plan: {error}", file=sys.stderr)

@@ -9,9 +9,13 @@ import release_plan as rp
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
-def main_push(version="0.2.0", *, tag_exists=False, release_exists=False):
+def main_push(version="0.2.0", *, tag_exists=False, release_exists=False, tags=()):
     return rp.plan(
-        version, pushed_tag=None, tag_exists=tag_exists, release_exists=release_exists
+        version,
+        pushed_tag=None,
+        tag_exists=tag_exists,
+        release_exists=release_exists,
+        tags=tags,
     )
 
 
@@ -42,6 +46,35 @@ class TestPlanOnPushToMain:
         assert main_push(tag_exists=True).create_tag is False
 
 
+class TestNeverReleasesAnOlderVersion:
+    """Re-running CI on an old main commit must not publish an old version as the latest."""
+
+    def test_version_below_the_highest_tag_is_not_released(self):
+        result = main_push("0.1.5", tags=["v0.1.0", "v0.2.0", "v0.1.2"])
+        assert result.release is False
+        assert result.create_tag is False
+        assert "v0.2.0" in result.reason
+
+    def test_numeric_not_text_order_decides(self):
+        assert main_push("0.9.0", tags=["v0.10.0"]).release is False
+        assert main_push("0.10.0", tags=["v0.9.0"]).release is True
+
+    def test_version_above_the_highest_tag_is_released(self):
+        assert main_push("0.2.1", tags=["v0.2.0", "v0.1.2"]).release is True
+
+    def test_prerelease_of_an_already_released_version_is_not_released(self):
+        assert main_push("0.3.0rc1", tags=["v0.3.0"]).release is False
+
+    def test_final_after_its_prerelease_is_released(self):
+        assert main_push("0.3.0", tags=["v0.3.0rc1"]).release is True
+
+    def test_prerelease_after_an_earlier_prerelease_of_the_same_version_is_released(self):
+        assert main_push("0.3.0rc2", tags=["v0.3.0rc1"]).release is True
+
+    def test_tags_that_are_not_versions_are_ignored(self):
+        assert main_push("0.2.1", tags=["v9", "vnext", "v1.0"]).release is True
+
+
 class TestPlanOnPushedTag:
     def test_matching_tag_without_a_release_is_released_on_the_pushed_tag(self):
         result = tag_push("v0.2.0")
@@ -67,7 +100,9 @@ class TestVersionFormat:
     def test_plain_version_is_not_a_prerelease(self):
         assert main_push("10.20.30").prerelease is False
 
-    @pytest.mark.parametrize("version", ["1.2", "v1.2.3", "1.2.3.post1", "", "1.2.3 "])
+    @pytest.mark.parametrize(
+        "version", ["1.2", "v1.2.3", "1.2.3.post1", "1.2.3-1", "1.2.3-", "", "1.2.3 "]
+    )
     def test_unsupported_versions_are_rejected(self, version):
         with pytest.raises(ValueError, match="version"):
             main_push(version)
@@ -87,25 +122,29 @@ def completed(returncode=0, stdout="", stderr=""):
     return subprocess.CompletedProcess([], returncode, stdout, stderr)
 
 
-class TestRemoteTagExists:
-    def test_exact_ref_is_found(self):
+class TestRemoteTags:
+    def test_lists_the_v_tags_on_origin(self):
         def run(cmd, **kwargs):
-            assert cmd == ["git", "ls-remote", "--tags", "origin", "refs/tags/v0.2.0"]
-            return completed(stdout="abc123\trefs/tags/v0.2.0\n")
+            assert cmd == ["git", "ls-remote", "--tags", "origin", "refs/tags/v*"]
+            return completed(stdout="abc\trefs/tags/v0.1.0\ndef\trefs/tags/v0.2.0\n")
 
-        assert rp.remote_tag_exists("v0.2.0", run=run) is True
+        assert rp.remote_tags(run=run) == {"v0.1.0", "v0.2.0"}
 
-    def test_empty_output_means_no_tag(self):
-        assert rp.remote_tag_exists("v0.2.0", run=lambda cmd, **kw: completed()) is False
+    def test_annotated_tags_count_once(self):
+        out = "abc\trefs/tags/v0.2.0\ndef\trefs/tags/v0.2.0^{}\n"
+        assert rp.remote_tags(run=lambda cmd, **kw: completed(stdout=out)) == {"v0.2.0"}
 
-    def test_a_ref_that_only_ends_with_the_pattern_does_not_count(self):
-        out = "abc123\trefs/tags/old/refs/tags/v0.2.0\n"
-        assert rp.remote_tag_exists("v0.2.0", run=lambda cmd, **kw: completed(stdout=out)) is False
+    def test_empty_output_means_no_tags(self):
+        assert rp.remote_tags(run=lambda cmd, **kw: completed()) == set()
 
-    def test_git_failure_is_an_error_not_a_missing_tag(self):
+    def test_a_ref_that_is_not_a_plain_tag_does_not_count(self):
+        out = "abc\trefs/tags/old/refs/tags/v0.2.0\nabc\trefs/heads/v0.3.0\n"
+        assert rp.remote_tags(run=lambda cmd, **kw: completed(stdout=out)) == set()
+
+    def test_git_failure_is_an_error_not_an_empty_list(self):
         run = lambda cmd, **kw: completed(returncode=128, stderr="fatal: unable to access")  # noqa: E731
         with pytest.raises(RuntimeError, match="unable to access"):
-            rp.remote_tag_exists("v0.2.0", run=run)
+            rp.remote_tags(run=run)
 
 
 class TestReleaseExists:
@@ -134,8 +173,7 @@ class TestMain:
     def fake_run(*, tags=(), releases=()):
         def run(cmd, **kwargs):
             if cmd[:3] == ["git", "ls-remote", "--tags"]:
-                out = "".join(f"abc\trefs/tags/{t}\n" for t in tags if cmd[-1] == f"refs/tags/{t}")
-                return completed(stdout=out)
+                return completed(stdout="".join(f"abc\trefs/tags/{t}\n" for t in tags))
             if cmd[:3] == ["gh", "release", "view"]:
                 if cmd[3] in releases:
                     return completed()
@@ -166,6 +204,14 @@ class TestMain:
         assert out["tag"] == "v0.3.0"
         assert out["version"] == "0.3.0"
         assert out["prerelease"] == "false"
+
+    def test_version_older_than_an_existing_tag_prints_release_false(self, tmp_path, capsys):
+        pyproject = self.write_pyproject(tmp_path, "0.1.5")
+        run = self.fake_run(tags=["v0.1.2", "v0.2.0"], releases=["v0.2.0"])
+        assert rp.main(["--pyproject", str(pyproject)], run=run) == 0
+        out = self.parse(capsys.readouterr().out)
+        assert out["release"] == "false"
+        assert out["create_tag"] == "false"
 
     def test_pushed_tag_skips_the_tag_lookup(self, tmp_path, capsys):
         pyproject = self.write_pyproject(tmp_path, "0.3.0")
