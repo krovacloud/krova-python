@@ -154,7 +154,7 @@ class Domains:
         - ``security_headers_mode``: ``"enforced"`` (default) lets the proxy set the platform
           security headers; ``"app_managed"`` lets the app's own headers through.
         - ``response_header_timeout_secs``: how long the app may take to send response headers
-          (default 60). Streaming is unaffected.
+          (default 300). Streaming is unaffected.
         - ``response_header_overrides``, ``request_header_overrides``: ``{"set": {name: value},
           "remove": [name, ...]}``. ``None`` clears all.
         - ``max_request_body_mb``: largest request body; ``None`` is unlimited (the default).
