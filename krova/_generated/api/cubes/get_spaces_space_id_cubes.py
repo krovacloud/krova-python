@@ -16,10 +16,16 @@ from ...types import UNSET, Response, Unset
 def _get_kwargs(
     space_id: str,
     *,
+    page: int | Unset = 1,
+    limit: int | Unset = 10,
     label: list[str] | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
+
+    params["page"] = page
+
+    params["limit"] = limit
 
     json_label: list[str] | Unset = UNSET
     if not isinstance(label, Unset):
@@ -89,12 +95,16 @@ def sync_detailed(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
+    page: int | Unset = 1,
+    limit: int | Unset = 10,
     label: list[str] | Unset = UNSET,
 ) -> Response[Error | GetSpacesSpaceIdCubesResponse200]:
     """List Cubes in a Space
 
     Args:
         space_id (str):
+        page (int | Unset):  Default: 1.
+        limit (int | Unset):  Default: 10.
         label (list[str] | Unset):
 
     Raises:
@@ -107,6 +117,8 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         space_id=space_id,
+        page=page,
+        limit=limit,
         label=label,
     )
 
@@ -121,12 +133,16 @@ def sync(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
+    page: int | Unset = 1,
+    limit: int | Unset = 10,
     label: list[str] | Unset = UNSET,
 ) -> Error | GetSpacesSpaceIdCubesResponse200 | None:
     """List Cubes in a Space
 
     Args:
         space_id (str):
+        page (int | Unset):  Default: 1.
+        limit (int | Unset):  Default: 10.
         label (list[str] | Unset):
 
     Raises:
@@ -140,6 +156,8 @@ def sync(
     return sync_detailed(
         space_id=space_id,
         client=client,
+        page=page,
+        limit=limit,
         label=label,
     ).parsed
 
@@ -148,12 +166,16 @@ async def asyncio_detailed(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
+    page: int | Unset = 1,
+    limit: int | Unset = 10,
     label: list[str] | Unset = UNSET,
 ) -> Response[Error | GetSpacesSpaceIdCubesResponse200]:
     """List Cubes in a Space
 
     Args:
         space_id (str):
+        page (int | Unset):  Default: 1.
+        limit (int | Unset):  Default: 10.
         label (list[str] | Unset):
 
     Raises:
@@ -166,6 +188,8 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         space_id=space_id,
+        page=page,
+        limit=limit,
         label=label,
     )
 
@@ -178,12 +202,16 @@ async def asyncio(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
+    page: int | Unset = 1,
+    limit: int | Unset = 10,
     label: list[str] | Unset = UNSET,
 ) -> Error | GetSpacesSpaceIdCubesResponse200 | None:
     """List Cubes in a Space
 
     Args:
         space_id (str):
+        page (int | Unset):  Default: 1.
+        limit (int | Unset):  Default: 10.
         label (list[str] | Unset):
 
     Raises:
@@ -198,6 +226,8 @@ async def asyncio(
         await asyncio_detailed(
             space_id=space_id,
             client=client,
+            page=page,
+            limit=limit,
             label=label,
         )
     ).parsed
