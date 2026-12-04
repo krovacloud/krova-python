@@ -17,6 +17,7 @@ from .domains import Domains
 from .imports import Imports
 from .snapshots import Snapshots
 from .tcp_mappings import TcpMappings
+from .templates import Templates
 from .webhooks import Webhooks
 
 DEFAULT_BASE_URL = "https://krova.cloud"
@@ -41,7 +42,7 @@ class Krova:
     ``transport`` replaces the HTTP transport, which is how the tests run without a network.
 
     Resources hang off the client: ``cubes``, ``domains``, ``tcp_mappings``, ``snapshots``,
-    ``backups``, ``backup_shares``, ``imports``, ``webhooks`` and ``catalog``, plus
+    ``templates``, ``backups``, ``backup_shares``, ``imports``, ``webhooks`` and ``catalog``, plus
     ``get_space()``. The Cube-level ones take the Cube's id. Commands and files run through a
     Cube's SSH connection: ``client.cubes.connect(...)`` returns a ``CubeShell`` with ``run`` and
     ``files``.
@@ -51,6 +52,7 @@ class Krova:
     domains: Domains
     tcp_mappings: TcpMappings
     snapshots: Snapshots
+    templates: Templates
     backups: Backups
     backup_shares: BackupShares
     imports: Imports
@@ -83,6 +85,7 @@ class Krova:
         self.domains = Domains(self._transport, resolved_space)
         self.tcp_mappings = TcpMappings(self._transport, resolved_space)
         self.snapshots = Snapshots(self._transport, resolved_space)
+        self.templates = Templates(self._transport, resolved_space)
         self.backups = Backups(self._transport, resolved_space)
         self.backup_shares = BackupShares(self._transport, resolved_space)
         self.imports = Imports(self._transport, resolved_space, transport)

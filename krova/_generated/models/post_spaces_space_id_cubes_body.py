@@ -28,12 +28,16 @@ class PostSpacesSpaceIdCubesBody:
     """
     Attributes:
         name (str):
-        image (str):
         resources (PostSpacesSpaceIdCubesBodyResources):
         ssh_public_key (str): SSH public key written to the Cube login user's authorized_keys at boot
             (~/.ssh/authorized_keys for the ubuntu or debian user; /root/.ssh/authorized_keys on Cubes created before the
             default-user change). GET /cubes/{cubeId}/ssh reports the login user for a given Cube. Must start with ssh-
             ed25519, ssh-rsa, ecdsa-sha2-*, ssh-dss, or sk-*@openssh.com.
+        image (str | Unset):
+        snapshot_id (str | Unset): Create the Cube from a completed snapshot in this Space instead of from an image. The
+            new Cube takes the snapshot's image, so sending image as well is a 400 (validation_error). resources.diskGb must
+            be at least what the snapshot needs. Needs the same permission as a normal create, plus access to the snapshot's
+            source Cube while it exists. Idempotency-Key works as on a normal create.
         region (str | Unset): Region slug from /v1/regions (optional).
         user_data (str | Unset): cloud-init script (max 16 KB, optional).
         termination_protection (bool | Unset): Create the Cube with termination protection already on, so it is never
@@ -72,9 +76,10 @@ class PostSpacesSpaceIdCubesBody:
     """
 
     name: str
-    image: str
     resources: PostSpacesSpaceIdCubesBodyResources
     ssh_public_key: str
+    image: str | Unset = UNSET
+    snapshot_id: str | Unset = UNSET
     region: str | Unset = UNSET
     user_data: str | Unset = UNSET
     termination_protection: bool | Unset = False
@@ -93,11 +98,13 @@ class PostSpacesSpaceIdCubesBody:
     def to_dict(self) -> dict[str, Any]:
         name = self.name
 
-        image = self.image
-
         resources = self.resources.to_dict()
 
         ssh_public_key = self.ssh_public_key
+
+        image = self.image
+
+        snapshot_id = self.snapshot_id
 
         region = self.region
 
@@ -138,11 +145,14 @@ class PostSpacesSpaceIdCubesBody:
         field_dict.update(
             {
                 "name": name,
-                "image": image,
                 "resources": resources,
                 "sshPublicKey": ssh_public_key,
             }
         )
+        if image is not UNSET:
+            field_dict["image"] = image
+        if snapshot_id is not UNSET:
+            field_dict["snapshotId"] = snapshot_id
         if region is not UNSET:
             field_dict["region"] = region
         if user_data is not UNSET:
@@ -180,11 +190,13 @@ class PostSpacesSpaceIdCubesBody:
         d = dict(src_dict)
         name = d.pop("name")
 
-        image = d.pop("image")
-
         resources = PostSpacesSpaceIdCubesBodyResources.from_dict(d.pop("resources"))
 
         ssh_public_key = d.pop("sshPublicKey")
+
+        image = d.pop("image", UNSET)
+
+        snapshot_id = d.pop("snapshotId", UNSET)
 
         region = d.pop("region", UNSET)
 
@@ -236,9 +248,10 @@ class PostSpacesSpaceIdCubesBody:
 
         post_spaces_space_id_cubes_body = cls(
             name=name,
-            image=image,
             resources=resources,
             ssh_public_key=ssh_public_key,
+            image=image,
+            snapshot_id=snapshot_id,
             region=region,
             user_data=user_data,
             termination_protection=termination_protection,

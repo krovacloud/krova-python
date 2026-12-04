@@ -8,6 +8,8 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 from dateutil.parser import isoparse
 
+from ..types import UNSET, Unset
+
 T = TypeVar("T", bound="Snapshot")
 
 
@@ -26,6 +28,10 @@ class Snapshot:
         status (str):
         kind (str):
         created_at (datetime.datetime):
+        is_template (bool | Unset): True when the snapshot is a template: a snapshot kept for creating new Cubes from.
+            Retention and automatic pruning never remove a template.
+        source_cube_id (None | str | Unset): The Cube the snapshot was taken from, or null once that Cube is deleted
+            (only a template outlives its Cube).
     """
 
     id: str
@@ -35,6 +41,8 @@ class Snapshot:
     status: str
     kind: str
     created_at: datetime.datetime
+    is_template: bool | Unset = UNSET
+    source_cube_id: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -53,6 +61,14 @@ class Snapshot:
 
         created_at = self.created_at.isoformat()
 
+        is_template = self.is_template
+
+        source_cube_id: None | str | Unset
+        if isinstance(self.source_cube_id, Unset):
+            source_cube_id = UNSET
+        else:
+            source_cube_id = self.source_cube_id
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -66,6 +82,10 @@ class Snapshot:
                 "createdAt": created_at,
             }
         )
+        if is_template is not UNSET:
+            field_dict["isTemplate"] = is_template
+        if source_cube_id is not UNSET:
+            field_dict["sourceCubeId"] = source_cube_id
 
         return field_dict
 
@@ -91,6 +111,17 @@ class Snapshot:
 
         created_at = isoparse(d.pop("createdAt"))
 
+        is_template = d.pop("isTemplate", UNSET)
+
+        def _parse_source_cube_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        source_cube_id = _parse_source_cube_id(d.pop("sourceCubeId", UNSET))
+
         snapshot = cls(
             id=id,
             cube_id=cube_id,
@@ -99,6 +130,8 @@ class Snapshot:
             status=status,
             kind=kind,
             created_at=created_at,
+            is_template=is_template,
+            source_cube_id=source_cube_id,
         )
 
         snapshot.additional_properties = d

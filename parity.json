@@ -16,6 +16,7 @@
     "body": {
       "name": "name",
       "image": "image",
+      "snapshotId": "snapshot_id",
       "resources": ["vcpu", "ram_gb", "disk_gb"],
       "sshPublicKey": "ssh_public_key",
       "region": "region",
@@ -127,11 +128,18 @@
     "headers": { "Idempotency-Key": "idempotency_key" },
     "body": { "name": "name" }
   },
+  "PATCH /spaces/{spaceId}/cubes/{cubeId}/snapshots/{snapshotId}": {
+    "method": "snapshots.set_template",
+    "body": { "isTemplate": "is_template" }
+  },
   "DELETE /spaces/{spaceId}/cubes/{cubeId}/snapshots/{snapshotId}": { "method": "snapshots.delete" },
   "POST /spaces/{spaceId}/cubes/{cubeId}/restore": {
     "method": "snapshots.restore",
     "body": { "snapshotId": "snapshot_id" }
   },
+
+  "GET /spaces/{spaceId}/templates": { "method": "templates.list" },
+  "DELETE /spaces/{spaceId}/templates/{snapshotId}": { "method": "templates.delete" },
 
   "GET /spaces/{spaceId}/backups": { "method": "backups.list" },
   "GET /spaces/{spaceId}/backups/{backupId}": { "method": "backups.get" },

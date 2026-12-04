@@ -41,6 +41,9 @@ from .delete_spaces_space_id_cubes_cube_id_tcp_mappings_mapping_id_response_200 
 from .delete_spaces_space_id_cubes_imports_import_id_response_200 import (
     DeleteSpacesSpaceIdCubesImportsImportIdResponse200,
 )
+from .delete_spaces_space_id_templates_snapshot_id_response_200 import (
+    DeleteSpacesSpaceIdTemplatesSnapshotIdResponse200,
+)
 from .delete_spaces_space_id_webhooks_endpoint_id_response_200 import (
     DeleteSpacesSpaceIdWebhooksEndpointIdResponse200,
 )
@@ -108,6 +111,9 @@ from .get_spaces_space_id_cubes_imports_import_id_response_200_import_status imp
     GetSpacesSpaceIdCubesImportsImportIdResponse200ImportStatus,
 )
 from .get_spaces_space_id_cubes_response_200 import GetSpacesSpaceIdCubesResponse200
+from .get_spaces_space_id_templates_response_200 import (
+    GetSpacesSpaceIdTemplatesResponse200,
+)
 from .get_spaces_space_id_webhooks_endpoint_id_deliveries_response_200 import (
     GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200,
 )
@@ -158,6 +164,12 @@ from .patch_spaces_space_id_cubes_cube_id_domains_mapping_id_response_200 import
 )
 from .patch_spaces_space_id_cubes_cube_id_response_200 import (
     PatchSpacesSpaceIdCubesCubeIdResponse200,
+)
+from .patch_spaces_space_id_cubes_cube_id_snapshots_snapshot_id_body import (
+    PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdBody,
+)
+from .patch_spaces_space_id_cubes_cube_id_snapshots_snapshot_id_response_200 import (
+    PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200,
 )
 from .post_auth_cli_poll_body import PostAuthCliPollBody
 from .post_auth_cli_poll_response_200 import PostAuthCliPollResponse200
@@ -350,6 +362,7 @@ __all__ = (
     "DeleteSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200",
     "DeleteSpacesSpaceIdCubesCubeIdTcpMappingsMappingIdResponse200",
     "DeleteSpacesSpaceIdCubesImportsImportIdResponse200",
+    "DeleteSpacesSpaceIdTemplatesSnapshotIdResponse200",
     "DeleteSpacesSpaceIdWebhooksEndpointIdResponse200",
     "DnsRecord",
     "DnsRecordId",
@@ -387,6 +400,7 @@ __all__ = (
     "GetSpacesSpaceIdCubesImportsImportIdResponse200Import",
     "GetSpacesSpaceIdCubesImportsImportIdResponse200ImportStatus",
     "GetSpacesSpaceIdCubesResponse200",
+    "GetSpacesSpaceIdTemplatesResponse200",
     "GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200",
     "GetSpacesSpaceIdWebhooksEndpointIdResponse200",
     "GetSpacesSpaceIdWebhooksResponse200",
@@ -406,6 +420,8 @@ __all__ = (
     "PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodySecurityHeadersMode",
     "PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdResponse200",
     "PatchSpacesSpaceIdCubesCubeIdResponse200",
+    "PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdBody",
+    "PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200",
     "PostAuthCliPollBody",
     "PostAuthCliPollResponse200",
     "PostAuthCliStartResponse200",
