@@ -4,12 +4,16 @@ from __future__ import annotations
 
 import io
 import json
+import threading
+import time
 
 import httpx
 import pytest
 from test_cubes import json_response, make_client
 
+import krova.imports as imports_module
 from krova import ImportPart, KrovaError
+from krova.imports import Imports
 from krova.models import InitiatedImport
 
 PATH = "/api/v1/spaces/spc_1/cubes/imports"
@@ -205,6 +209,7 @@ def test_upload_parts_puts_each_chunk_to_its_url_and_returns_the_etags():
 
     parts = client.imports.upload_parts(started, io.BytesIO(b"AAAABBBBCC"))
 
+    seen.sort(key=lambda r: r.url.path)  # parts go up in parallel, so arrival order is not fixed
     assert [(r.method, r.url.host, r.url.path) for r in seen] == [
         ("PUT", "storage.example.test", f"/imports/part{n}") for n in (1, 2, 3)
     ]
@@ -231,10 +236,10 @@ def test_upload_parts_never_sends_the_api_key_to_storage():
 def test_upload_parts_reads_a_file_path(tmp_path):
     path = tmp_path / "box.cube"
     path.write_bytes(b"AAAABB")
-    seen: list[bytes] = []
+    seen: dict[str, bytes] = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
-        seen.append(request.content)
+        seen[request.url.path] = request.content
         return httpx.Response(200, headers={"ETag": '"e"'})
 
     client = storage_client(handler)
@@ -242,11 +247,47 @@ def test_upload_parts_reads_a_file_path(tmp_path):
 
     client.imports.upload_parts(started, path)
 
-    assert seen == [b"AAAA", b"BB"]
+    assert seen == {"/imports/part1": b"AAAA", "/imports/part2": b"BB"}
 
 
-def test_upload_parts_fails_when_storage_rejects_a_part():
-    client = storage_client(lambda request: httpx.Response(403, text="expired"))
+# Failures, retries and cleanup ------------------------------------------------------------------
+
+
+@pytest.fixture(autouse=True)
+def no_retry_delay(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(imports_module, "_RETRY_DELAYS", (0.0, 0.0))
+
+
+class Storage:
+    """Answers storage PUTs from a script and records every request, DELETE included."""
+
+    def __init__(self, put=None) -> None:
+        self.put = put or (lambda request: httpx.Response(200, headers={"ETag": '"e"'}))
+        self.requests: list[httpx.Request] = []
+        self.delete_status = 200
+        self._lock = threading.Lock()
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        with self._lock:
+            self.requests.append(request)
+        if request.method == "DELETE":
+            return httpx.Response(self.delete_status, json={"success": True})
+        return self.put(request)
+
+    def puts(self, part: str | None = None) -> list[httpx.Request]:
+        return [
+            r
+            for r in self.requests
+            if r.method == "PUT" and (part is None or r.url.path.endswith(part))
+        ]
+
+    def deletes(self) -> list[httpx.Request]:
+        return [r for r in self.requests if r.method == "DELETE"]
+
+
+def test_upload_parts_fails_when_storage_rejects_a_part_and_cancels_the_import():
+    storage = Storage(lambda request: httpx.Response(403, text="expired"))
+    client = storage_client(storage)
     started = InitiatedImport.from_dict(initiated_json(parts=1, chunk=8))
 
     with pytest.raises(KrovaError) as caught:
@@ -254,23 +295,186 @@ def test_upload_parts_fails_when_storage_rejects_a_part():
 
     assert caught.value.status == 403
     assert "part 1" in caught.value.message
+    assert len(storage.puts()) == 1  # a refused URL does not get better by asking again
+    assert [(r.method, r.url.path) for r in storage.deletes()] == [("DELETE", f"{PATH}/imp_1")]
+
+
+def test_upload_parts_can_leave_the_import_open_on_failure():
+    storage = Storage(lambda request: httpx.Response(403))
+    client = storage_client(storage)
+    started = InitiatedImport.from_dict(initiated_json(parts=1, chunk=8))
+
+    with pytest.raises(KrovaError):
+        client.imports.upload_parts(started, io.BytesIO(b"AAAA"), cancel_on_failure=False)
+
+    assert storage.deletes() == []
+
+
+def test_a_failed_cancel_does_not_hide_the_upload_error():
+    storage = Storage(lambda request: httpx.Response(403))
+    storage.delete_status = 500
+    client = storage_client(storage)
+    started = InitiatedImport.from_dict(initiated_json(parts=1, chunk=8))
+
+    with pytest.raises(KrovaError) as caught:
+        client.imports.upload_parts(started, io.BytesIO(b"AAAA"))
+
+    assert caught.value.status == 403
+    assert len(storage.deletes()) == 1
 
 
 def test_upload_parts_fails_when_storage_sends_no_etag():
-    client = storage_client(lambda request: httpx.Response(200))
+    storage = Storage(lambda request: httpx.Response(200))
+    client = storage_client(storage)
     started = InitiatedImport.from_dict(initiated_json(parts=1, chunk=8))
 
     with pytest.raises(KrovaError) as caught:
         client.imports.upload_parts(started, io.BytesIO(b"AAAA"))
 
     assert "ETag" in caught.value.message
+    assert len(storage.puts()) == 1
+
+
+def test_upload_parts_tries_a_part_three_times_when_storage_answers_5xx():
+    answers = iter([503, 502, 200])
+    storage = Storage(lambda request: httpx.Response(next(answers), headers={"ETag": '"ok"'}))
+    client = storage_client(storage)
+    started = InitiatedImport.from_dict(initiated_json(parts=1, chunk=8))
+
+    parts = client.imports.upload_parts(started, io.BytesIO(b"AAAA"))
+
+    assert parts == [ImportPart(1, "ok")]
+    assert len(storage.puts()) == 3
+    assert storage.deletes() == []
+
+
+def test_upload_parts_gives_up_after_three_5xx_answers_and_cancels():
+    storage = Storage(lambda request: httpx.Response(503))
+    client = storage_client(storage)
+    started = InitiatedImport.from_dict(initiated_json(parts=1, chunk=8))
+
+    with pytest.raises(KrovaError) as caught:
+        client.imports.upload_parts(started, io.BytesIO(b"AAAA"))
+
+    assert caught.value.status == 503
+    assert len(storage.puts()) == 3
+    assert len(storage.deletes()) == 1
+
+
+def test_upload_parts_retries_a_dropped_connection():
+    calls = {"n": 0}
+
+    def put(request: httpx.Request) -> httpx.Response:
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise httpx.ConnectError("connection reset", request=request)
+        return httpx.Response(200, headers={"ETag": '"ok"'})
+
+    client = storage_client(Storage(put))
+    started = InitiatedImport.from_dict(initiated_json(parts=1, chunk=8))
+
+    assert client.imports.upload_parts(started, io.BytesIO(b"AAAA")) == [ImportPart(1, "ok")]
+    assert calls["n"] == 2
+
+
+def test_upload_parts_sends_four_parts_at_a_time():
+    lock = threading.Lock()
+    state = {"now": 0, "most": 0}
+
+    def put(request: httpx.Request) -> httpx.Response:
+        with lock:
+            state["now"] += 1
+            state["most"] = max(state["most"], state["now"])
+        time.sleep(0.05)
+        with lock:
+            state["now"] -= 1
+        return httpx.Response(200, headers={"ETag": '"e"'})
+
+    client = storage_client(Storage(put))
+    started = InitiatedImport.from_dict(initiated_json(parts=10, chunk=2))
+
+    parts = client.imports.upload_parts(started, io.BytesIO(b"x" * 20))
+
+    assert state["most"] == 4
+    assert [p.part_number for p in parts] == list(range(1, 11))
+
+
+def test_upload_parts_stops_starting_parts_after_a_failure():
+    storage = Storage(lambda request: httpx.Response(403))
+    client = storage_client(storage)
+    started = InitiatedImport.from_dict(initiated_json(parts=30, chunk=2))
+
+    with pytest.raises(KrovaError):
+        client.imports.upload_parts(started, io.BytesIO(b"x" * 60))
+
+    assert len(storage.puts()) < 30
 
 
 def test_upload_parts_fails_when_the_file_is_shorter_than_the_parts():
-    client = storage_client(lambda request: httpx.Response(200, headers={"ETag": '"e"'}))
+    storage = Storage()
+    client = storage_client(storage)
     started = InitiatedImport.from_dict(initiated_json(parts=3, chunk=4))
 
     with pytest.raises(KrovaError) as caught:
         client.imports.upload_parts(started, io.BytesIO(b"AAAA"))
 
     assert "part 2" in caught.value.message
+    assert len(storage.deletes()) == 1
+
+
+def test_upload_parts_fails_when_a_part_in_the_middle_would_be_short():
+    storage = Storage()
+    client = storage_client(storage)
+    started = InitiatedImport.from_dict(initiated_json(parts=3, chunk=4))
+
+    with pytest.raises(KrovaError) as caught:
+        client.imports.upload_parts(started, io.BytesIO(b"AAAABB"))
+
+    assert "part 2" in caught.value.message
+
+
+def test_upload_parts_fails_when_the_file_is_longer_than_the_size_declared():
+    """A 12-byte file started as 8 bytes: part 1 is the first 8, and 4 bytes are left over."""
+    storage = Storage()
+    client = storage_client(storage)
+    started = InitiatedImport.from_dict(initiated_json(parts=1, chunk=8))
+
+    with pytest.raises(KrovaError) as caught:
+        client.imports.upload_parts(started, io.BytesIO(b"AAAAAAAABBBB"))
+
+    assert "longer" in caught.value.message
+    assert len(storage.deletes()) == 1
+
+
+class Trickle(io.RawIOBase):
+    """A stream that returns at most ``step`` bytes per read, like a pipe or a socket."""
+
+    def __init__(self, data: bytes, step: int) -> None:
+        self._data = io.BytesIO(data)
+        self._step = step
+
+    def readable(self) -> bool:
+        return True
+
+    def read(self, size: int = -1) -> bytes:
+        return self._data.read(min(size, self._step) if size >= 0 else self._step)
+
+
+def test_upload_parts_fills_every_part_even_when_reads_come_back_short():
+    storage = Storage()
+    client = storage_client(storage)
+    started = InitiatedImport.from_dict(initiated_json(parts=3, chunk=4))
+
+    client.imports.upload_parts(started, Trickle(b"AAAABBBBCC", step=3))
+
+    assert {r.url.path: r.content for r in storage.puts()} == {
+        "/imports/part1": b"AAAA",
+        "/imports/part2": b"BBBB",
+        "/imports/part3": b"CC",
+    }
+
+
+def test_the_upload_urls_expire_after_an_hour_and_the_docstring_says_so():
+    doc = Imports.upload_parts.__doc__ or ""
+
+    assert "hour" in doc

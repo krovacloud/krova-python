@@ -13,7 +13,10 @@ holds, so you pass them in.
 from __future__ import annotations
 
 import os
+import threading
+import time
 from collections.abc import Mapping, Sequence
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, BinaryIO, Literal
@@ -60,6 +63,24 @@ from ._generated.types import UNSET, Unset
 from ._http import JsonBody, Transport, body_dict, camel
 from .errors import KrovaError
 
+# Product behavior, as in the Krova CLI: parts in flight at once, tries per part, and the waits
+# between tries in seconds.
+_PART_PARALLELISM = 4
+_PART_ATTEMPTS = 3
+_RETRY_DELAYS = (0.5, 1.5)
+
+
+def _read_chunk(stream: BinaryIO, size: int) -> bytes:
+    """Read ``size`` bytes, or whatever is left at the end. A short read is not the end: pipes
+    and sockets hand back less than asked for, so keep reading until the chunk is full."""
+    chunk = bytearray()
+    while len(chunk) < size:
+        piece = stream.read(size - len(chunk))
+        if not piece:
+            break
+        chunk += piece
+    return bytes(chunk)
+
 
 @dataclass(frozen=True)
 class ImportPart:
@@ -67,6 +88,36 @@ class ImportPart:
 
     part_number: int
     etag: str
+
+
+def _put_part(storage: httpx.Client, number: int, url: str, chunk: bytes) -> ImportPart:
+    """PUT one part, trying up to ``_PART_ATTEMPTS`` times on a 5xx or a dropped connection."""
+    error: KrovaError | None = None
+    for attempt in range(_PART_ATTEMPTS):
+        if attempt:
+            time.sleep(_RETRY_DELAYS[min(attempt - 1, len(_RETRY_DELAYS) - 1)])
+        try:
+            response = storage.put(url, content=chunk)
+        except httpx.TransportError as err:
+            error = KrovaError(f"Part {number} could not be sent: {err}")
+            continue
+        if response.is_success:
+            etag = response.headers.get("etag")
+            if not etag:
+                raise KrovaError(
+                    f"Storage answered part {number} without an ETag header, so the upload "
+                    "cannot be completed",
+                    status=response.status_code,
+                )
+            return ImportPart(number, etag.replace('"', ""))
+        error = KrovaError(
+            f"Storage refused part {number} (HTTP {response.status_code})",
+            status=response.status_code,
+        )
+        if response.status_code < 500:  # an expired or refused URL will not get better
+            raise error
+    assert error is not None
+    raise error
 
 
 class Imports:
@@ -133,13 +184,22 @@ class Imports:
         file: str | os.PathLike[str] | BinaryIO,
         *,
         timeout: float = 600.0,
+        cancel_on_failure: bool = True,
     ) -> list[ImportPart]:
         """Send the archive to the URLs ``initiate`` returned; give the parts to ``complete``.
 
         ``file`` is a path or a binary file object, read once from its current position in
-        ``chunk_size_bytes`` pieces, one part at a time. The URLs belong to the storage service,
-        not to the API, so this does not send your API key to them. Raises ``KrovaError`` when
-        storage refuses a part, answers without an ETag, or the file holds fewer bytes than parts.
+        ``chunk_size_bytes`` pieces, in order, with no more than four parts in memory and in
+        flight at once. A part is tried three times when storage answers 5xx or the connection
+        drops; a 4xx (an expired or refused URL) is not retried. The URLs belong to the storage
+        service, not to the API, so this does not send your API key to them.
+
+        The URLs expire one hour after ``initiate``. For a file that takes longer, start the
+        import again rather than resuming. The file must hold exactly the number of bytes the
+        import was started with: a shorter file, or one with bytes left after the last part,
+        raises ``KrovaError``, as does storage refusing a part or answering without an ETag.
+        On any failure the import is cancelled so the half-uploaded parts do not stay behind
+        (pass ``cancel_on_failure=False`` to keep it); a failed cancel never hides the error.
         """
         parts = initiated.parts if not isinstance(initiated.parts, Unset) else []
         chunk_size = initiated.chunk_size_bytes
@@ -148,38 +208,74 @@ class Imports:
 
         opened = isinstance(file, (str, os.PathLike))
         stream: BinaryIO = open(Path(file), "rb") if opened else file  # type: ignore[arg-type]
-        uploaded: list[ImportPart] = []
-        storage_args: dict[str, Any] = {"timeout": httpx.Timeout(timeout)}
-        if self._storage_transport is not None:
-            storage_args["transport"] = self._storage_transport
         try:
-            with httpx.Client(**storage_args) as storage:
-                for part in sorted(parts, key=lambda p: p.part_number):
-                    number = part.part_number
-                    chunk = stream.read(chunk_size)
-                    if not chunk:
-                        raise KrovaError(
-                            f"The file ended before part {number}: it is shorter than the size "
-                            "the import was started with"
-                        )
-                    response = storage.put(part.url, content=chunk)
-                    if not response.is_success:
-                        raise KrovaError(
-                            f"Storage refused part {number} (HTTP {response.status_code})",
-                            status=response.status_code,
-                        )
-                    etag = response.headers.get("etag")
-                    if not etag:
-                        raise KrovaError(
-                            f"Storage answered part {number} without an ETag header, so the "
-                            "upload cannot be completed",
-                            status=response.status_code,
-                        )
-                    uploaded.append(ImportPart(number, etag.replace('"', "")))
+            ordered = sorted(parts, key=lambda p: p.part_number)
+            return self._send_parts(ordered, chunk_size, stream, timeout)
+        except Exception:
+            if cancel_on_failure and not isinstance(initiated.import_id, Unset):
+                try:
+                    self.cancel(initiated.import_id)
+                except Exception:  # noqa: S110 - the upload error is the one to report
+                    pass
+            raise
         finally:
             if opened:
                 stream.close()
-        return uploaded
+
+    def _send_parts(
+        self,
+        parts: Sequence[Any],
+        chunk_size: int,
+        stream: BinaryIO,
+        timeout: float,
+    ) -> list[ImportPart]:
+        storage_args: dict[str, Any] = {"timeout": httpx.Timeout(timeout)}
+        if self._storage_transport is not None:
+            storage_args["transport"] = self._storage_transport
+        slots = threading.BoundedSemaphore(_PART_PARALLELISM)
+        failed = threading.Event()
+
+        def finished(future: Future[ImportPart]) -> None:
+            if future.exception() is not None:
+                failed.set()
+            slots.release()
+
+        futures: list[Future[ImportPart]] = []
+        with (
+            httpx.Client(**storage_args) as storage,
+            ThreadPoolExecutor(max_workers=_PART_PARALLELISM) as pool,
+        ):
+            for index, part in enumerate(parts):
+                slots.acquire()  # a slot is free once an earlier part has finished
+                if failed.is_set():
+                    slots.release()
+                    break
+                try:
+                    chunk = _read_chunk(stream, chunk_size)
+                    last = index == len(parts) - 1
+                    if not chunk:
+                        raise KrovaError(
+                            f"The file ended before part {part.part_number}: it is shorter than "
+                            "the size the import was started with"
+                        )
+                    if len(chunk) < chunk_size and not last:
+                        raise KrovaError(
+                            f"The file ended inside part {part.part_number}: it is shorter than "
+                            "the size the import was started with"
+                        )
+                    if last and stream.read(1):
+                        raise KrovaError(
+                            "The file is longer than the size the import was started with: bytes "
+                            f"are left after part {part.part_number}"
+                        )
+                except BaseException:
+                    slots.release()
+                    raise
+                future = pool.submit(_put_part, storage, part.part_number, part.url, chunk)
+                future.add_done_callback(finished)
+                futures.append(future)
+        return [future.result() for future in futures]
+
 
     def complete(
         self,
