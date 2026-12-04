@@ -30,6 +30,11 @@ dev = [
 [tool.hatch.build.targets.wheel]
 packages = ["krova"]
 
+[tool.hatch.build.targets.sdist]
+# Hatch already skips what .gitignore lists; this keeps the agent folder out even if that ever
+# changes, because the repo is public and the sdist is published.
+exclude = [".claude"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
