@@ -168,12 +168,12 @@ fork = krova.cubes.create(
     ssh_public_key=public_key,
 )
 
-for template in krova.templates.list():  # includes templates whose source Cube is gone
+for template in krova.templates.list():
     print(template.id, template.name, template.source_cube_id)
 krova.templates.delete(snapshot.id)
 ```
 
-A template is a snapshot with `is_template` true, so retention and automatic pruning never remove it, and it outlives the Cube it was taken from (`source_cube_id` is then `None`). The snapshot must be `completed` and in the same Space. Creating from one needs the same permission as any create, plus access to the snapshot's source Cube while it exists. `image` and `snapshot_id` together raise `ValueError` before anything is sent, and so does passing neither; `idempotency_key` works as on any create.
+A template is a snapshot with `is_template` true, so retention and automatic pruning never remove it. Deleting the source Cube deletes its templates. The snapshot must be `completed` and in the same Space. Creating from one needs the same permission as any create, plus access to the snapshot's source Cube while it exists. `image` and `snapshot_id` together raise `ValueError` before anything is sent, and so does passing neither; `idempotency_key` works as on any create.
 
 ## Domains, ports, snapshots and the rest
 
@@ -303,7 +303,7 @@ proc.kill()  # "TERM" by default; "KILL", "INT" and so on by name
 status = proc.wait(timeout=30)  # ExitStatus(exit_code=..., signal=...)
 ```
 
-Read `stdout` and `stderr` from separate threads when you need both live; output you do not read waits in memory. `proc.stdout.iter_bytes()` gives raw `bytes` for output that is not text. `wait` raises `RunTimeoutError` after `timeout` and the process keeps running. `signal` is the name of the signal that ended the process (`"TERM"`), and `exit_code` is -1 then. `kill` sends the SSH `signal` request, which OpenSSH 7.9 and newer honors for a limited set of signals (the OpenSSH 7.9 release notes), and not for a session that runs a forced command; it reaches the shell that started the command, so use `shell.processes` for something you need to stop with everything it started. A spawned process lives only as long as the SSH connection, and `proc.close()` (or leaving a `with` block) cuts it off.
+Read `stdout` and `stderr` from separate threads when you need both live; output you do not read waits in memory. `proc.stdout.iter_bytes()` gives raw `bytes` for output that is not text. `wait` raises `RunTimeoutError` after `timeout` and the process keeps running. `signal` is the name of the signal that ended the process (`"TERM"`), and `exit_code` is -1 then. `kill` takes the signal names the SSH protocol defines (ABRT, ALRM, FPE, HUP, ILL, INT, KILL, PIPE, QUIT, SEGV, TERM, USR1 and USR2) and sends the SSH `signal` request, which OpenSSH 7.9 and newer honors for a limited set of signals (the OpenSSH 7.9 release notes), and not for a session that runs a forced command; it reaches the shell that started the command, so use `shell.processes` for something you need to stop with everything it started. A spawned process lives only as long as the SSH connection, and `proc.close()` (or leaving a `with` block) cuts it off.
 
 ### Background processes
 
@@ -328,7 +328,7 @@ shell.processes.kill(job.id, "TERM")  # the whole process group; exit code 143
 shell.processes.remove(job.id)  # deletes the logs; refused while it runs
 ```
 
-The SDK makes the id, and it matches `[a-z0-9][a-z0-9-]{0,62}`: any other id raises `ValueError` before a command is sent. Every argument reaches the Cube's shell quoted. `logs` reads by byte offset, so a client that dropped resumes from the last `LogChunk.offset`; `follow=True` polls the Cube four times a second and stops once the process has ended and its output is read. A process killed with `KILL` leaves no exit code (`exit_code` is `None`, `running` is false). A background process gets no stdin and ignores `INT`. A call on an id that is gone raises `ProcessError`, as does `remove` on a running process. This needs `setsid`, `nohup`, `base64` and `stat` in the Cube; Ubuntu and Debian include them. It was tested against OpenSSH and `sh` in a Debian container, not yet against a live Krova Cube.
+The SDK makes the id, `p` and 12 hex digits: any other id raises `ValueError` before a command is sent. Every argument reaches the Cube's shell quoted. A saved pid is not trusted: after a Cube restart the number can belong to another process, so a process counts as running only when the pid is a whole number above 1 and `/proc/<pid>/cmdline` holds the process's own directory; otherwise it reads as ended and `kill` signals nothing. The SDK also refuses to follow `~/.krova`, `~/.krova/proc` or a process directory that is a symlink. The command runs under the umask your login gave it. `logs` reads by byte offset, so a client that dropped resumes from the last `LogChunk.offset`; `follow=True` polls the Cube four times a second and stops once the process has ended and its output is read. A process killed with `KILL` leaves no exit code (`exit_code` is `None`, `running` is false). A background process gets no stdin and ignores `HUP`, `INT` and `QUIT`; stop it with `kill`. While a process runs, `logs` holds back a UTF-8 character cut off at the end of the output, so `text` never splits one (a truncated character is returned once the process has ended). `wait(timeout=)` also limits each call it makes to the Cube. A call on an id that is gone raises `ProcessError`, as does `remove` on a running process. This needs `setsid`, `nohup`, `base64` and `stat` in the Cube; Ubuntu and Debian include them. It was tested against OpenSSH and `sh` in a Debian container, not yet against a live Krova Cube.
 
 ## Agent framework tools
 

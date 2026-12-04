@@ -123,14 +123,17 @@ def test_set_template_needs_a_real_boolean():
     assert rec.requests == []
 
 
-def test_templates_list_returns_templates_including_ones_whose_cube_is_gone():
-    body = {"templates": [snapshot_json(), snapshot_json("snap_2", sourceCubeId=None)]}
+def test_templates_list_returns_the_spaces_templates():
+    body = {"templates": [snapshot_json(), snapshot_json("snap_2", sourceCubeId="cub_2")]}
     client, rec = make_client(json_response(200, body))
 
     templates = client.templates.list()
 
     assert (rec.requests[0].method, rec.requests[0].url.path) == ("GET", f"{SPACE}/templates")
-    assert [(t.id, t.source_cube_id) for t in templates] == [("snap_1", "cub_1"), ("snap_2", None)]
+    assert [(t.id, t.is_template, t.source_cube_id) for t in templates] == [
+        ("snap_1", True, "cub_1"),
+        ("snap_2", True, "cub_2"),
+    ]
 
 
 def test_templates_delete_removes_the_template_by_snapshot_id():

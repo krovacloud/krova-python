@@ -18,9 +18,9 @@ from ._http import Transport
 class Templates:
     """``client.templates``: the Space's templates.
 
-    A template is a snapshot with ``is_template`` set (``snapshots.set_template``). It outlives
-    its source Cube, and retention and automatic pruning never remove it. Create a Cube from one
-    with ``cubes.create(snapshot_id=template.id, ...)``.
+    A template is a snapshot with ``is_template`` set (``snapshots.set_template``). Retention and
+    automatic pruning never remove it, but deleting its source Cube deletes it. Create a Cube
+    from one with ``cubes.create(snapshot_id=template.id, ...)``.
     """
 
     def __init__(self, transport: Transport, space_id: str) -> None:
@@ -28,8 +28,7 @@ class Templates:
         self._space_id = space_id
 
     def list(self) -> list[Snapshot]:
-        """List the Space's templates, including ones whose source Cube is gone
-        (``source_cube_id`` is then ``None``)."""
+        """List the Space's templates."""
         response = self._transport.call(_list_templates, self._space_id)
         return GetSpacesSpaceIdTemplatesResponse200.from_dict(response.json()).templates
 

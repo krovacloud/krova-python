@@ -30,8 +30,8 @@ class Snapshot:
         created_at (datetime.datetime):
         is_template (bool | Unset): True when the snapshot is a template: a snapshot kept for creating new Cubes from.
             Retention and automatic pruning never remove a template.
-        source_cube_id (None | str | Unset): The Cube the snapshot was taken from, or null once that Cube is deleted
-            (only a template outlives its Cube).
+        source_cube_id (None | str | Unset): The Cube the snapshot was taken from. Deleting that Cube deletes its
+            templates.
     """
 
     id: str

@@ -36,6 +36,7 @@ class _Interface(paramiko.ServerInterface):
     def __init__(self, client_key: paramiko.PKey, home: Path) -> None:
         self.client_key = client_key
         self.home = home
+        self.path_prefix: str | None = None
         self.commands: list[str] = []
 
     def get_allowed_auths(self, username):
@@ -57,7 +58,10 @@ class _Interface(paramiko.ServerInterface):
         return True
 
     def _run(self, channel: paramiko.Channel, text: str) -> None:
-        env = {"PATH": os.environ["PATH"], "HOME": str(self.home)}
+        path = os.environ["PATH"]
+        if self.path_prefix:
+            path = f"{self.path_prefix}:{path}"
+        env = {"PATH": path, "HOME": str(self.home)}
         proc = subprocess.Popen(
             ["/bin/sh", "-c", text],
             stdin=subprocess.PIPE,

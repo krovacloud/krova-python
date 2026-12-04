@@ -9,6 +9,7 @@ import re
 import shutil
 import signal
 import stat
+import subprocess
 import time
 from datetime import UTC, datetime
 from types import SimpleNamespace
@@ -24,7 +25,8 @@ pytestmark = pytest.mark.skipif(
     reason="needs setsid and nohup, which Cubes have",
 )
 
-ID = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
+ID = re.compile(r"p[0-9a-f]{12}")
+MISSING = "p" + "0" * 12
 
 
 @pytest.fixture
@@ -40,6 +42,8 @@ def shell(server):
         yield shell
     # Stop anything a test left running.
     for pid_file in server.home.glob(".krova/proc/*/pid"):
+        if pid_file.parent.name == PLANTED:
+            continue  # a planted pid file names a process that is not ours (or pid 0, or pid 1)
         try:
             os.killpg(int(pid_file.read_text()), signal.SIGKILL)
         except (OSError, ValueError):
@@ -189,7 +193,7 @@ def test_wait_times_out_and_leaves_the_process_running(shell):
 
 def test_get_an_unknown_id_raises(shell):
     with pytest.raises(ProcessError, match="no process"):
-        shell.processes.get("nope")
+        shell.processes.get(MISSING)
 
 
 # ---------------------------------------------------------------- logs
@@ -338,10 +342,10 @@ def test_remove_refuses_while_running_then_deletes_the_directory(shell, tmp_path
 
 def test_a_missing_process_raises_for_kill_remove_and_logs(shell):
     for call in (
-        lambda: shell.processes.kill("gone"),
-        lambda: shell.processes.remove("gone"),
-        lambda: shell.processes.logs("gone"),
-        lambda: shell.processes.wait("gone"),
+        lambda: shell.processes.kill(MISSING),
+        lambda: shell.processes.remove(MISSING),
+        lambda: shell.processes.logs(MISSING),
+        lambda: shell.processes.wait(MISSING),
     ):
         with pytest.raises(ProcessError, match="no process"):
             call()
@@ -351,7 +355,28 @@ def test_a_missing_process_raises_for_kill_remove_and_logs(shell):
 
 
 @pytest.mark.parametrize(
-    "bad", ["", "../x", "a/b", "A", "a b", "a;b", "$(id)", "-x", "a" * 64, "é", "a\n", ".", ".."]
+    "bad",
+    [
+        "",
+        "../x",
+        "a/b",
+        "A",
+        "a b",
+        "a;b",
+        "$(id)",
+        "-x",
+        "a" * 64,
+        "é",
+        "a\n",
+        ".",
+        "..",
+        "gone",  # well formed once, but the SDK makes p plus 12 hex digits
+        "p" + "0" * 11,
+        "p" + "0" * 13,
+        "p" + "g" * 12,
+        "P" + "0" * 12,
+        "p" + "0" * 12 + "\n",
+    ],
 )
 def test_every_method_refuses_a_bad_id_without_sending_anything(bad):
     sent: list = []
@@ -369,3 +394,204 @@ def test_every_method_refuses_a_bad_id_without_sending_anything(bad):
         with pytest.raises(ValueError, match="process id"):
             call()
     assert sent == []
+
+
+# ---------------------------------------------------------------- a saved pid is not trusted
+
+PLANTED = "pabcdef012345"
+
+
+def plant(tmp_path, pid_text: str, process_id: str = PLANTED):
+    directory = tmp_path / ".krova" / "proc" / process_id
+    directory.mkdir(parents=True)
+    (directory / "pid").write_text(pid_text + "\n")
+    return directory
+
+
+@pytest.fixture
+def stranger():
+    """A live process that is not one of ours, leading its own process group."""
+    proc = subprocess.Popen(["sleep", "300"], start_new_session=True)
+    yield proc
+    proc.kill()
+    proc.wait()
+
+
+def test_a_pid_file_naming_a_live_process_that_is_not_ours_reads_as_ended(
+    shell, tmp_path, stranger
+):
+    directory = plant(tmp_path, str(stranger.pid))
+
+    info = shell.processes.get(PLANTED)
+
+    assert (info.running, info.exit_code, info.pid) == (False, None, stranger.pid)
+    assert [(p.id, p.running) for p in shell.processes.list()] == [(PLANTED, False)]
+    assert shell.processes.wait(PLANTED, timeout=5).running is False
+    shell.processes.kill(PLANTED)  # must not signal the stranger's group
+    time.sleep(0.2)
+    assert stranger.poll() is None
+    shell.processes.remove(PLANTED)
+    assert not directory.exists()
+    assert stranger.poll() is None
+
+
+@pytest.mark.parametrize("pid", ["1", "0", "abc", "12x", "-5", "00", "99999999999999999999"])
+def test_a_pid_that_is_not_a_whole_number_above_one_reads_as_ended(shell, tmp_path, pid):
+    plant(tmp_path, pid)
+
+    assert shell.processes.get(PLANTED).running is False
+    shell.processes.kill(PLANTED)
+
+
+def test_a_live_process_of_ours_still_reads_as_running_through_the_pid_check(shell):
+    started = shell.processes.start("sleep 30")
+
+    assert shell.processes.get(started.id).running is True
+
+
+def test_a_process_directory_that_is_a_symlink_is_not_followed(shell, tmp_path, stranger):
+    real = tmp_path / "elsewhere"
+    real.mkdir()
+    (real / "pid").write_text(f"{stranger.pid}\n")
+    proc_dir = tmp_path / ".krova" / "proc"
+    proc_dir.mkdir(parents=True)
+    (proc_dir / PLANTED).symlink_to(real)
+
+    assert shell.processes.list() == []
+    for call in (
+        lambda: shell.processes.get(PLANTED),
+        lambda: shell.processes.kill(PLANTED),
+        lambda: shell.processes.remove(PLANTED),
+    ):
+        with pytest.raises(ProcessError, match="no process"):
+            call()
+    assert (real / "pid").exists()
+
+
+def test_start_refuses_when_the_proc_directory_is_a_symlink(shell, tmp_path):
+    real = tmp_path / "elsewhere"
+    real.mkdir()
+    (tmp_path / ".krova").mkdir()
+    (tmp_path / ".krova" / "proc").symlink_to(real)
+
+    with pytest.raises(ProcessError, match="symlink"):
+        shell.processes.start("true")
+    assert list(real.iterdir()) == []
+
+
+# ---------------------------------------------------------------- start details
+
+
+def test_the_umask_of_the_customers_command_is_not_changed(shell):
+    started = shell.processes.start("umask")
+    shell.processes.wait(started.id, timeout=10)
+
+    assert shell.processes.logs(started.id).text == shell.run("umask").stdout
+
+
+def test_the_directory_is_private_even_though_the_command_umask_is_not(shell, tmp_path):
+    started = shell.processes.start("true")
+
+    assert stat.S_IMODE((tmp_path / ".krova" / "proc" / started.id).stat().st_mode) == 0o700
+
+
+def test_the_term_trap_is_set_before_the_pid_is_written():
+    from krova.processes import _WRAPPER
+
+    assert _WRAPPER.index("trap") < _WRAPPER.index("> \"$1/pid\"")
+
+
+def test_a_failed_start_removes_its_directory_and_says_why(server, tmp_path, monkeypatch):
+    fake = tmp_path / "fakebin"
+    fake.mkdir()
+    (fake / "setsid").write_text("#!/bin/sh\nexit 1\n")
+    (fake / "setsid").chmod(0o755)
+    server.interface.path_prefix = str(fake)
+    monkeypatch.setattr("krova.processes._START_POLLS", 10)
+    with server.connect() as shell:
+        with pytest.raises(ProcessError, match="did not report its pid"):
+            shell.processes.start("true")
+        assert list((tmp_path / ".krova" / "proc").iterdir()) == []
+
+
+# ---------------------------------------------------------------- wait honors its timeout
+
+
+def test_wait_hands_the_time_left_to_each_call_it_makes():
+    timeouts: list = []
+
+    def run(command, timeout=None, **kwargs):
+        timeouts.append(timeout)
+        line = f"{PLANTED}\t42\tR\t1700000000\t\n"
+        return SimpleNamespace(exit_code=0, stdout=line, stderr="")
+
+    processes = CubeProcesses(SimpleNamespace(run=run))  # type: ignore[arg-type]
+
+    with pytest.raises(RunTimeoutError):
+        processes.wait(PLANTED, timeout=0.5)
+
+    assert timeouts and all(t is not None and 0 < t <= 0.5 for t in timeouts)
+
+
+# ---------------------------------------------------------------- UTF-8 across chunk boundaries
+
+
+def test_logs_hold_back_an_incomplete_character_so_text_never_breaks(shell):
+    started = shell.processes.start(r"printf 'a\303'; sleep 1.5; printf '\251b'")
+    assert wait_for(lambda: shell.processes.logs(started.id).offset >= 1)
+
+    early = shell.processes.logs(started.id)
+    assert (early.data, early.offset, early.text) == (b"a", 1, "a")
+
+    shell.processes.wait(started.id, timeout=10)
+    rest = shell.processes.logs(started.id, offset=early.offset)
+    assert (rest.data, rest.text, rest.offset) == ("éb".encode(), "éb", 4)
+
+
+def test_logs_follow_never_splits_a_character_between_pieces(shell):
+    started = shell.processes.start(r"printf 'x\342\202'; sleep 1; printf '\254y'")
+
+    pieces = list(shell.processes.logs(started.id, follow=True))
+
+    for piece in pieces:
+        piece.data.decode("utf-8")  # strict: raises if a piece ends inside a character
+    assert "".join(piece.text for piece in pieces) == "x€y"
+    assert pieces[-1].offset == len("x€y".encode())
+    assert len(pieces) >= 2
+
+
+def test_a_truncated_character_at_the_end_of_a_finished_process_is_still_returned(shell):
+    started = shell.processes.start(r"printf 'ok\303'")
+    shell.processes.wait(started.id, timeout=10)
+
+    assert shell.processes.logs(started.id).data == b"ok\xc3"
+    assert b"".join(p.data for p in shell.processes.logs(started.id, follow=True)) == b"ok\xc3"
+
+
+@pytest.mark.parametrize(
+    "data, kept",
+    [
+        (b"", 0),
+        (b"abc", 3),
+        ("é".encode(), 2),
+        (b"a\xc3", 1),
+        ("€".encode(), 3),
+        ("€".encode()[:2], 0),
+        ("€".encode()[:1], 0),
+        (b"x" + "😀".encode()[:3], 1),
+        ("😀".encode(), 4),
+        (b"\xff\xff", 2),
+        (b"\x80\x80", 2),
+        (b"ab\xc0", 3),  # 0xC0 can never start a character, so it is not held
+    ],
+)
+def test_complete_utf8_length_holds_back_only_a_cut_off_character(data, kept):
+    from krova.processes import complete_utf8_length
+
+    assert complete_utf8_length(data) == kept
+
+
+def test_invalid_bytes_are_not_mistaken_for_an_unfinished_character(shell):
+    started = shell.processes.start(r"printf '\377\377'; sleep 1")
+
+    assert wait_for(lambda: shell.processes.logs(started.id).data == b"\xff\xff")

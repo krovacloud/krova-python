@@ -9,8 +9,10 @@ group, with its output in files under ``~/.krova/proc/<id>/`` (the directory is 
 - ``name``: the name you gave it, if any.
 
 Everything goes over the connection you already have, with the same quoting as ``shell.run``:
-every argument reaches the Cube's shell quoted, and an id must match ``[a-z0-9][a-z0-9-]{0,62}``
-before anything is sent. Reading the files by byte offset is what lets a client that dropped pick
+every argument reaches the Cube's shell quoted, and an id must be ``p`` and 12 hex digits, as the
+SDK makes them, before anything is sent. A saved pid is checked against ``/proc`` before it counts
+as running, and ``~/.krova``, ``~/.krova/proc`` and the process directory are never followed if
+they are symlinks. Reading the files by byte offset is what lets a client that dropped pick
 up where it stopped. The Cubes' own SSH is the only channel: no agent runs in the Cube.
 """
 
@@ -31,26 +33,42 @@ from .shell import build_command, normalize_signal
 if TYPE_CHECKING:
     from .shell import CubeShell
 
-_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
+# The ids the SDK makes: p and 12 hex digits. Nothing else is ever put in a path or a command.
+_ID = re.compile(r"p[0-9a-f]{12}")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 _NAME_MAX = 200
 # The most a single read returns, so one call never holds a whole large log in memory.
 _PAGE = 1024 * 1024
 _POLL = 0.25
+# How many 50 ms checks ``start`` makes for the pid file before it gives up (5 seconds).
+_START_POLLS = 100
 
 # Shell helpers shared by the scripts below. ``info ID`` sets d (the directory), p (the pid) and s
-# (R running, K gone without an exit code, E<code> exited) and fails if there is no such process.
+# (R running, K gone without an exit code, E<code> exited) and fails if there is no such process,
+# or if ~/.krova, ~/.krova/proc or the process directory is a symlink.
+#
+# A saved pid is not trusted on its own: after a Cube restart the number can belong to some other
+# process. It counts as running only if it is all digits, above 1, and /proc/<pid>/cmdline holds
+# this process's own directory, which the wrapper below is started with as an argument.
 _FUNCS = r"""
 info() {
   d="$HOME/.krova/proc/$1"
+  if [ -L "$HOME/.krova" ] || [ -L "$HOME/.krova/proc" ] || [ -L "$d" ]; then return 1; fi
   [ -s "$d/pid" ] || return 1
   p=$(cat "$d/pid")
+  s=K
   if [ -f "$d/exit" ]; then
     s="E$(cat "$d/exit")"
-  elif [ -z "$p" ] || kill -0 "$p" 2>/dev/null; then
-    s=R
   else
-    s=K
+    case "$p" in
+      "" | *[!0-9]*) ;;
+      *)
+        if [ "${#p}" -le 9 ] && [ "$p" -gt 1 ]; then
+          c=$(tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null)
+          case "$c" in *" $d "*) s=R ;; esac
+        fi
+        ;;
+    esac
   fi
 }
 show() {
@@ -62,11 +80,13 @@ show() {
 
 # The process itself: runs the command as a child, survives a signal sent to its group so it can
 # record the exit code, and writes ``exit`` last, by rename, so a reader never sees half of it.
+# The trap comes before the pid file, so a TERM sent the moment the pid is readable is survived.
+# Under nohup and as a background job it ignores HUP, INT and QUIT, and so does its command.
 _WRAPPER = r"""
+trap : TERM INT
 echo $$ > "$1/pid"
 sh -c "$2" > "$1/out" 2> "$1/err" < /dev/null &
 c=$!
-trap : TERM INT
 while :; do
   wait "$c"
   s=$?
@@ -75,21 +95,33 @@ done
 echo "$s" > "$1/exit.tmp" && mv "$1/exit.tmp" "$1/exit"
 """
 
-# Arguments: id, command, name, wrapper. Prints the pid once the wrapper has written it.
+# Arguments: id, command, name, wrapper, polls. Prints the pid once the wrapper has written it.
+# The umask is tightened only inside subshells, for the parent directories, so the command
+# itself runs under the umask the login gave it. The process directory is made with mode 700,
+# which is what keeps its files private. Exit codes: 5 a directory could not be made, 6 no pid
+# appeared (the directory is removed), 7 a symlink is in the way.
 _START = r"""
-umask 077
+if [ -L "$HOME/.krova" ]; then exit 7; fi
+(umask 077; mkdir -p "$HOME/.krova") || exit 5
+if [ -L "$HOME/.krova/proc" ]; then exit 7; fi
+(umask 077; mkdir -p "$HOME/.krova/proc") || exit 5
 d="$HOME/.krova/proc/$1"
-mkdir -p "$d" || exit 5
+mkdir -m 700 "$d" || exit 5
 : > "$d/out"
 : > "$d/err"
 [ -n "$3" ] && printf '%s\n' "$3" > "$d/name"
 setsid nohup sh -c "$4" krova-proc "$d" "$2" >/dev/null 2>&1 </dev/null &
+j=$!
 i=0
-while [ ! -s "$d/pid" ] && [ "$i" -lt 100 ]; do
+while [ ! -s "$d/pid" ]; do
+  if [ "$i" -ge "$5" ]; then
+    kill "$j" 2>/dev/null
+    rm -rf -- "$d"
+    exit 6
+  fi
   sleep 0.05
   i=$((i + 1))
 done
-[ -s "$d/pid" ] || exit 6
 cat "$d/pid"
 """
 
@@ -200,6 +232,29 @@ def _check_offset(offset: int) -> int:
     return offset
 
 
+def complete_utf8_length(data: bytes) -> int:
+    """How many leading bytes of ``data`` end on a UTF-8 character boundary.
+
+    Only a valid start of a character that the data cuts off is held back (the last one to three
+    bytes); bytes that are not UTF-8 at all count as complete.
+    """
+    length = len(data)
+    for back in range(1, min(4, length) + 1):
+        byte = data[length - back]
+        if byte & 0xC0 == 0x80:  # a continuation byte: its first byte is further back
+            continue
+        if 0xC2 <= byte <= 0xDF:
+            needed = 2
+        elif 0xE0 <= byte <= 0xEF:
+            needed = 3
+        elif 0xF0 <= byte <= 0xF4:
+            needed = 4
+        else:
+            needed = 1
+        return length - back if needed > back else length
+    return length
+
+
 def _parse_info(line: str) -> ProcessInfo:
     process_id, pid, state, epoch, name = line.split("\t", 4)
     exit_code = None
@@ -211,7 +266,7 @@ def _parse_info(line: str) -> ProcessInfo:
     return ProcessInfo(
         id=process_id,
         name=name or None,
-        pid=int(pid),
+        pid=int(pid) if pid.isascii() and pid.isdigit() else 0,  # 0: the file held no usable pid
         running=state == "R",
         exit_code=exit_code,
         started_at=datetime.fromtimestamp(int(epoch), UTC),
@@ -224,8 +279,8 @@ class CubeProcesses:
     def __init__(self, shell: CubeShell) -> None:
         self._shell = shell
 
-    def _sh(self, script: str, *args: str):
-        return self._shell.run(["sh", "-c", script, "krova", *args])
+    def _sh(self, script: str, *args: str, timeout: float | None = None):
+        return self._shell.run(["sh", "-c", script, "krova", *args], timeout=timeout)
 
     def _no_such(self, process_id: str) -> ProcessError:
         return ProcessError(f"There is no process {process_id} on this Cube", process_id=process_id)
@@ -244,17 +299,20 @@ class CubeProcesses:
         relative to the login directory. The command gets no stdin, and its output goes to the
         ``out`` and ``err`` files, read with ``logs``. It runs in its own session and keeps going
         when the SSH connection ends. ``name`` is a label for ``list`` (1 to 200 characters, no
-        control characters). A background process ignores ``INT``; stop it with ``kill``.
+        control characters). The command ignores ``HUP``, ``INT`` and ``QUIT`` (it runs under
+        ``nohup`` as a background job); stop it with ``kill``. It runs under the umask the login
+        gave it. Raises ``ProcessError`` if it did not start; the process directory is removed.
         """
         remote = build_command(command, cwd=cwd, env=env)
         label = _check_name(name)
         process_id = "p" + secrets.token_hex(6)
-        result = self._sh(_START, process_id, remote, label, _WRAPPER)
+        result = self._sh(_START, process_id, remote, label, _WRAPPER, str(_START_POLLS))
         if result.exit_code != 0:
             detail = result.stderr.strip()
             reason = {
                 5: "the ~/.krova/proc directory could not be created",
                 6: "the process did not report its pid; setsid and nohup must be installed",
+                7: "~/.krova or ~/.krova/proc is a symlink, which the SDK will not follow",
             }.get(result.exit_code, f"the start script exited with {result.exit_code}")
             raise ProcessError(
                 f"Could not start the process: {reason}" + (f" ({detail})" if detail else ""),
@@ -279,7 +337,10 @@ class CubeProcesses:
     def get(self, process_id: str) -> ProcessInfo:
         """One background process: whether it is running and its exit code."""
         check_id(process_id)
-        result = self._sh(_GET, process_id)
+        return self._get(process_id)
+
+    def _get(self, process_id: str, timeout: float | None = None) -> ProcessInfo:
+        result = self._sh(_GET, process_id, timeout=timeout)
         if result.exit_code == 3:
             raise self._no_such(process_id)
         if result.exit_code != 0:
@@ -296,19 +357,26 @@ class CubeProcesses:
         """
         check_id(process_id)
         deadline = None if timeout is None else time.monotonic() + timeout
+
+        def timed_out() -> RunTimeoutError:
+            return RunTimeoutError(
+                f"Process {process_id} did not exit within {timeout:g}s",
+                timeout=float(timeout or 0),
+            )
+
         while True:
-            info = self.get(process_id)
+            left = None if deadline is None else deadline - time.monotonic()
+            if left is not None and left <= 0:
+                raise timed_out()
+            try:
+                info = self._get(process_id, timeout=left)
+            except RunTimeoutError:  # the poll itself ran out of the time left
+                raise timed_out() from None
             if not info.running:
                 return info
             pause = _POLL
             if deadline is not None:
-                left = deadline - time.monotonic()
-                if left <= 0:
-                    raise RunTimeoutError(
-                        f"Process {process_id} did not exit within {timeout:g}s",
-                        timeout=float(timeout or 0),
-                    )
-                pause = min(_POLL, left)
+                pause = min(_POLL, max(deadline - time.monotonic(), 0))
             time.sleep(pause)
 
     @overload
@@ -347,6 +415,11 @@ class CubeProcesses:
         output appears and stops once the process has ended and the output is read; stop iterating
         and you can resume from the last chunk's ``offset``. Following polls the Cube about four
         times a second.
+
+        While the process runs, a UTF-8 character that is cut off at the end of the output is held
+        back: the chunk stops before it and ``offset`` points at its first byte, so ``text`` never
+        splits a character and the next read starts with the whole one. Once the process has ended
+        everything is returned, even a truncated last character.
         """
         check_id(process_id)
         if stream not in ("out", "err"):
@@ -356,11 +429,17 @@ class CubeProcesses:
             return self._follow(process_id, stream, offset)
         pieces: list[bytes] = []
         while True:
-            _, data = self._read(process_id, stream, offset)
+            state, data = self._read(process_id, stream, offset)
             pieces.append(data)
             offset += len(data)
             if len(data) < _PAGE:
-                return LogChunk(data=b"".join(pieces), offset=offset)
+                break
+        whole = b"".join(pieces)
+        if state == "R":
+            keep = complete_utf8_length(whole)
+            offset -= len(whole) - keep
+            whole = whole[:keep]
+        return LogChunk(data=whole, offset=offset)
 
     def _read(self, process_id: str, stream: str, offset: int) -> tuple[str, bytes]:
         result = self._sh(_LOGS, process_id, stream, str(offset), str(_PAGE))
@@ -375,13 +454,20 @@ class CubeProcesses:
         return state, base64.b64decode(encoded)
 
     def _follow(self, process_id: str, stream: str, offset: int) -> Iterator[LogChunk]:
+        held = b""  # the start of a character whose end has not been written yet
         while True:
             state, data = self._read(process_id, stream, offset)
             if data:
                 offset += len(data)
-                yield LogChunk(data=data, offset=offset)
+                buffered = held + data
+                keep = complete_utf8_length(buffered) if state == "R" else len(buffered)
+                held = buffered[keep:]
+                if keep:
+                    yield LogChunk(data=buffered[:keep], offset=offset - len(held))
                 continue
             if state != "R":
+                if held:
+                    yield LogChunk(data=held, offset=offset)
                 return
             time.sleep(_POLL)
 

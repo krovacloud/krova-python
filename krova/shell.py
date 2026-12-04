@@ -69,14 +69,22 @@ class ExitStatus:
     signal: str | None
 
 
-def normalize_signal(name: str) -> str:
+# The signal names RFC 4254 section 6.9 defines for the SSH ``signal`` request.
+SSH_SIGNALS = frozenset(
+    ["ABRT", "ALRM", "FPE", "HUP", "ILL", "INT", "KILL", "PIPE", "QUIT", "SEGV", "TERM"]
+    + ["USR1", "USR2"]
+)
+
+
+def normalize_signal(name: str, allowed: frozenset[str] | None = None) -> str:
     """``"sigterm"`` and ``"TERM"`` both become ``"TERM"``. Only names are accepted, because signal
-    numbers differ between systems and the Cube is not your machine."""
+    numbers differ between systems and the Cube is not your machine. With ``allowed``, a name
+    outside that set raises too."""
     if not isinstance(name, str):
         raise ValueError("a signal is a name such as 'TERM' or 'SIGKILL'")
-    upper = name.strip().upper()
+    upper = name.upper()
     upper = upper[3:] if upper.startswith("SIG") else upper
-    if not _SIGNAL_NAME.fullmatch(upper):
+    if not _SIGNAL_NAME.fullmatch(upper) or (allowed is not None and upper not in allowed):
         raise ValueError(f"invalid signal name: {name!r}")
     return upper
 
@@ -565,13 +573,16 @@ class SpawnedProcess:
     def kill(self, signal: str = "TERM") -> None:
         """Send a signal to the process, by name: ``"TERM"`` (the default), ``"KILL"``, ``"INT"``.
 
+        Only the names the SSH protocol defines are accepted: ABRT, ALRM, FPE, HUP, ILL, INT, KILL,
+        PIPE, QUIT, SEGV, TERM, USR1 and USR2, with or without the ``SIG`` prefix.
+
         This is the SSH ``signal`` request, which OpenSSH 7.9 and newer honors for a limited set
         of signals, and not for a session that runs a forced command. It reaches the
         shell that started the command, so a command the shell runs as a child may need
         ``"KILL"`` or ``shell.processes`` to stop for good. Nothing happens if the process has
         already ended.
         """
-        name = normalize_signal(signal)
+        name = normalize_signal(signal, SSH_SIGNALS)
         if self._chan.closed or self._chan.status_event.is_set():
             return
         message = paramiko.Message()

@@ -163,6 +163,19 @@ def test_wait_times_out_without_stopping_the_process(shell):
     assert proc.wait().exit_code == 0
 
 
+@pytest.mark.parametrize("name", ["STOP", "USR3", "CONT", "9", "TERM;id", "", "KILL "])
+def test_kill_only_takes_a_signal_the_ssh_protocol_defines(shell, name):
+    with shell.spawn("sleep 30") as proc:
+        with pytest.raises(ValueError, match="signal"):
+            proc.kill(name)
+
+
+@pytest.mark.parametrize("name", ["TERM", "sigterm", "SIGKILL", "hup", "USR1", "INT", "QUIT"])
+def test_kill_accepts_the_signals_the_ssh_protocol_defines(shell, name):
+    with shell.spawn("sleep 30") as proc:
+        proc.kill(name)  # the exec test server ignores the request; this only checks the name
+
+
 def test_wait_can_be_called_twice(shell):
     proc = shell.spawn("exit 2")
 

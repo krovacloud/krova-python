@@ -78,8 +78,8 @@ class Snapshots:
 
         A template is a snapshot you keep to create new Cubes from
         (``cubes.create(snapshot_id=...)``). Retention and automatic pruning never remove a
-        template, and it outlives the Cube it was taken from. ``krova.templates.list()`` lists
-        them, including ones whose source Cube is gone.
+        template. Deleting the source Cube deletes its templates. ``krova.templates.list()``
+        lists them.
         """
         if not isinstance(is_template, bool):
             raise TypeError("is_template must be True or False")
