@@ -1,7 +1,7 @@
 from enum import Enum
 
 
-class DomainProxyProtocol(str, Enum):
+class DomainProxyProtocolType0(str, Enum):
     V1 = "v1"
     V2 = "v2"
 

@@ -7,6 +7,9 @@ import httpx
 from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
+from ...models.post_spaces_space_id_cubes_cube_id_restart_response_200 import (
+    PostSpacesSpaceIdCubesCubeIdRestartResponse200,
+)
 from ...types import Response
 
 
@@ -28,9 +31,12 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Any | Error | None:
+) -> Any | Error | PostSpacesSpaceIdCubesCubeIdRestartResponse200 | None:
     if response.status_code == 200:
-        response_200 = cast(Any, None)
+        response_200 = PostSpacesSpaceIdCubesCubeIdRestartResponse200.from_dict(
+            response.json()
+        )
+
         return response_200
 
     if response.status_code == 404:
@@ -55,7 +61,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[Any | Error]:
+) -> Response[Any | Error | PostSpacesSpaceIdCubesCubeIdRestartResponse200]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -69,7 +75,7 @@ def sync_detailed(
     cube_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Any | Error]:
+) -> Response[Any | Error | PostSpacesSpaceIdCubesCubeIdRestartResponse200]:
     """Restart a running Cube
 
      Cold-restarts the Cube: the hypervisor process is stopped and relaunched, so the Cube boots against
@@ -88,7 +94,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | Error]
+        Response[Any | Error | PostSpacesSpaceIdCubesCubeIdRestartResponse200]
     """
 
     kwargs = _get_kwargs(
@@ -108,7 +114,7 @@ def sync(
     cube_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Any | Error | None:
+) -> Any | Error | PostSpacesSpaceIdCubesCubeIdRestartResponse200 | None:
     """Restart a running Cube
 
      Cold-restarts the Cube: the hypervisor process is stopped and relaunched, so the Cube boots against
@@ -127,7 +133,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | Error
+        Any | Error | PostSpacesSpaceIdCubesCubeIdRestartResponse200
     """
 
     return sync_detailed(
@@ -142,7 +148,7 @@ async def asyncio_detailed(
     cube_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Any | Error]:
+) -> Response[Any | Error | PostSpacesSpaceIdCubesCubeIdRestartResponse200]:
     """Restart a running Cube
 
      Cold-restarts the Cube: the hypervisor process is stopped and relaunched, so the Cube boots against
@@ -161,7 +167,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | Error]
+        Response[Any | Error | PostSpacesSpaceIdCubesCubeIdRestartResponse200]
     """
 
     kwargs = _get_kwargs(
@@ -179,7 +185,7 @@ async def asyncio(
     cube_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Any | Error | None:
+) -> Any | Error | PostSpacesSpaceIdCubesCubeIdRestartResponse200 | None:
     """Restart a running Cube
 
      Cold-restarts the Cube: the hypervisor process is stopped and relaunched, so the Cube boots against
@@ -198,7 +204,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | Error
+        Any | Error | PostSpacesSpaceIdCubesCubeIdRestartResponse200
     """
 
     return (

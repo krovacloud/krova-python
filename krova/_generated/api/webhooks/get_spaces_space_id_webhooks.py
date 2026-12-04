@@ -6,6 +6,9 @@ import httpx
 
 from ... import errors
 from ...client import AuthenticatedClient, Client
+from ...models.get_spaces_space_id_webhooks_response_200 import (
+    GetSpacesSpaceIdWebhooksResponse200,
+)
 from ...types import Response
 
 
@@ -25,9 +28,11 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Any | None:
+) -> GetSpacesSpaceIdWebhooksResponse200 | None:
     if response.status_code == 200:
-        return None
+        response_200 = GetSpacesSpaceIdWebhooksResponse200.from_dict(response.json())
+
+        return response_200
 
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)
@@ -37,7 +42,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[Any]:
+) -> Response[GetSpacesSpaceIdWebhooksResponse200]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -50,7 +55,7 @@ def sync_detailed(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Any]:
+) -> Response[GetSpacesSpaceIdWebhooksResponse200]:
     """List webhook endpoints
 
     Args:
@@ -61,7 +66,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any]
+        Response[GetSpacesSpaceIdWebhooksResponse200]
     """
 
     kwargs = _get_kwargs(
@@ -75,11 +80,11 @@ def sync_detailed(
     return _build_response(client=client, response=response)
 
 
-async def asyncio_detailed(
+def sync(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Any]:
+) -> GetSpacesSpaceIdWebhooksResponse200 | None:
     """List webhook endpoints
 
     Args:
@@ -90,7 +95,31 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any]
+        GetSpacesSpaceIdWebhooksResponse200
+    """
+
+    return sync_detailed(
+        space_id=space_id,
+        client=client,
+    ).parsed
+
+
+async def asyncio_detailed(
+    space_id: str,
+    *,
+    client: AuthenticatedClient | Client,
+) -> Response[GetSpacesSpaceIdWebhooksResponse200]:
+    """List webhook endpoints
+
+    Args:
+        space_id (str):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[GetSpacesSpaceIdWebhooksResponse200]
     """
 
     kwargs = _get_kwargs(
@@ -100,3 +129,29 @@ async def asyncio_detailed(
     response = await client.get_async_httpx_client().request(**kwargs)
 
     return _build_response(client=client, response=response)
+
+
+async def asyncio(
+    space_id: str,
+    *,
+    client: AuthenticatedClient | Client,
+) -> GetSpacesSpaceIdWebhooksResponse200 | None:
+    """List webhook endpoints
+
+    Args:
+        space_id (str):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        GetSpacesSpaceIdWebhooksResponse200
+    """
+
+    return (
+        await asyncio_detailed(
+            space_id=space_id,
+            client=client,
+        )
+    ).parsed

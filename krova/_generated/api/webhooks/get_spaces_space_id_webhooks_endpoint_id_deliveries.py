@@ -6,6 +6,9 @@ import httpx
 
 from ... import errors
 from ...client import AuthenticatedClient, Client
+from ...models.get_spaces_space_id_webhooks_endpoint_id_deliveries_response_200 import (
+    GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200,
+)
 from ...types import UNSET, Response, Unset
 
 
@@ -36,9 +39,15 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Any | None:
+) -> GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200 | None:
     if response.status_code == 200:
-        return None
+        response_200 = (
+            GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200.from_dict(
+                response.json()
+            )
+        )
+
+        return response_200
 
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)
@@ -48,7 +57,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[Any]:
+) -> Response[GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -63,7 +72,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     limit: int | Unset = 50,
-) -> Response[Any]:
+) -> Response[GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200]:
     """Last 30 days of webhook delivery history (max 100)
 
     Args:
@@ -76,7 +85,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any]
+        Response[GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200]
     """
 
     kwargs = _get_kwargs(
@@ -92,13 +101,13 @@ def sync_detailed(
     return _build_response(client=client, response=response)
 
 
-async def asyncio_detailed(
+def sync(
     space_id: str,
     endpoint_id: str,
     *,
     client: AuthenticatedClient | Client,
     limit: int | Unset = 50,
-) -> Response[Any]:
+) -> GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200 | None:
     """Last 30 days of webhook delivery history (max 100)
 
     Args:
@@ -111,7 +120,37 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any]
+        GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200
+    """
+
+    return sync_detailed(
+        space_id=space_id,
+        endpoint_id=endpoint_id,
+        client=client,
+        limit=limit,
+    ).parsed
+
+
+async def asyncio_detailed(
+    space_id: str,
+    endpoint_id: str,
+    *,
+    client: AuthenticatedClient | Client,
+    limit: int | Unset = 50,
+) -> Response[GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200]:
+    """Last 30 days of webhook delivery history (max 100)
+
+    Args:
+        space_id (str):
+        endpoint_id (str):
+        limit (int | Unset):  Default: 50.
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200]
     """
 
     kwargs = _get_kwargs(
@@ -123,3 +162,35 @@ async def asyncio_detailed(
     response = await client.get_async_httpx_client().request(**kwargs)
 
     return _build_response(client=client, response=response)
+
+
+async def asyncio(
+    space_id: str,
+    endpoint_id: str,
+    *,
+    client: AuthenticatedClient | Client,
+    limit: int | Unset = 50,
+) -> GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200 | None:
+    """Last 30 days of webhook delivery history (max 100)
+
+    Args:
+        space_id (str):
+        endpoint_id (str):
+        limit (int | Unset):  Default: 50.
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200
+    """
+
+    return (
+        await asyncio_detailed(
+            space_id=space_id,
+            endpoint_id=endpoint_id,
+            client=client,
+            limit=limit,
+        )
+    ).parsed

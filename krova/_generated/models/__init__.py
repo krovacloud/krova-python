@@ -41,6 +41,9 @@ from .delete_spaces_space_id_cubes_cube_id_tcp_mappings_mapping_id_response_200 
 from .delete_spaces_space_id_cubes_imports_import_id_response_200 import (
     DeleteSpacesSpaceIdCubesImportsImportIdResponse200,
 )
+from .delete_spaces_space_id_webhooks_endpoint_id_response_200 import (
+    DeleteSpacesSpaceIdWebhooksEndpointIdResponse200,
+)
 from .dns_record import DnsRecord
 from .dns_record_id import DnsRecordId
 from .dns_record_purpose import DnsRecordPurpose
@@ -51,7 +54,7 @@ from .dns_record_type import DnsRecordType
 from .domain import Domain
 from .domain_cors_config_type_0 import DomainCorsConfigType0
 from .domain_origin_scheme import DomainOriginScheme
-from .domain_proxy_protocol import DomainProxyProtocol
+from .domain_proxy_protocol_type_0 import DomainProxyProtocolType0
 from .domain_request_header_overrides_type_0 import DomainRequestHeaderOverridesType0
 from .domain_request_header_overrides_type_0_set import (
     DomainRequestHeaderOverridesType0Set,
@@ -61,7 +64,7 @@ from .domain_response_header_overrides_type_0_set import (
     DomainResponseHeaderOverridesType0Set,
 )
 from .domain_security_headers_mode import DomainSecurityHeadersMode
-from .domain_wildcard_cert_state import DomainWildcardCertState
+from .domain_wildcard_cert_state_type_0 import DomainWildcardCertStateType0
 from .error import Error
 from .get_images_response_200 import GetImagesResponse200
 from .get_pricing_response_200 import GetPricingResponse200
@@ -105,6 +108,15 @@ from .get_spaces_space_id_cubes_imports_import_id_response_200_import_status imp
     GetSpacesSpaceIdCubesImportsImportIdResponse200ImportStatus,
 )
 from .get_spaces_space_id_cubes_response_200 import GetSpacesSpaceIdCubesResponse200
+from .get_spaces_space_id_webhooks_endpoint_id_deliveries_response_200 import (
+    GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200,
+)
+from .get_spaces_space_id_webhooks_endpoint_id_response_200 import (
+    GetSpacesSpaceIdWebhooksEndpointIdResponse200,
+)
+from .get_spaces_space_id_webhooks_response_200 import (
+    GetSpacesSpaceIdWebhooksResponse200,
+)
 from .image import Image
 from .pagination import Pagination
 from .patch_spaces_space_id_cubes_cube_id_body import PatchSpacesSpaceIdCubesCubeIdBody
@@ -123,8 +135,8 @@ from .patch_spaces_space_id_cubes_cube_id_domains_mapping_id_body_cors_config_ty
 from .patch_spaces_space_id_cubes_cube_id_domains_mapping_id_body_origin_scheme import (
     PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyOriginScheme,
 )
-from .patch_spaces_space_id_cubes_cube_id_domains_mapping_id_body_proxy_protocol import (
-    PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyProxyProtocol,
+from .patch_spaces_space_id_cubes_cube_id_domains_mapping_id_body_proxy_protocol_type_0 import (
+    PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyProxyProtocolType0,
 )
 from .patch_spaces_space_id_cubes_cube_id_domains_mapping_id_body_request_header_overrides_type_0 import (
     PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyRequestHeaderOverridesType0,
@@ -182,8 +194,8 @@ from .post_spaces_space_id_cubes_cube_id_domains_body_cors_config_type_0 import 
 from .post_spaces_space_id_cubes_cube_id_domains_body_origin_scheme import (
     PostSpacesSpaceIdCubesCubeIdDomainsBodyOriginScheme,
 )
-from .post_spaces_space_id_cubes_cube_id_domains_body_proxy_protocol import (
-    PostSpacesSpaceIdCubesCubeIdDomainsBodyProxyProtocol,
+from .post_spaces_space_id_cubes_cube_id_domains_body_proxy_protocol_type_0 import (
+    PostSpacesSpaceIdCubesCubeIdDomainsBodyProxyProtocolType0,
 )
 from .post_spaces_space_id_cubes_cube_id_domains_body_request_header_overrides_type_0 import (
     PostSpacesSpaceIdCubesCubeIdDomainsBodyRequestHeaderOverridesType0,
@@ -202,6 +214,9 @@ from .post_spaces_space_id_cubes_cube_id_domains_body_security_headers_mode impo
 )
 from .post_spaces_space_id_cubes_cube_id_domains_response_201 import (
     PostSpacesSpaceIdCubesCubeIdDomainsResponse201,
+)
+from .post_spaces_space_id_cubes_cube_id_power_off_response_200 import (
+    PostSpacesSpaceIdCubesCubeIdPowerOffResponse200,
 )
 from .post_spaces_space_id_cubes_cube_id_resize_body import (
     PostSpacesSpaceIdCubesCubeIdResizeBody,
@@ -230,6 +245,9 @@ from .post_spaces_space_id_cubes_cube_id_resize_response_400_code import (
 from .post_spaces_space_id_cubes_cube_id_resize_response_400_dimension import (
     PostSpacesSpaceIdCubesCubeIdResizeResponse400Dimension,
 )
+from .post_spaces_space_id_cubes_cube_id_restart_response_200 import (
+    PostSpacesSpaceIdCubesCubeIdRestartResponse200,
+)
 from .post_spaces_space_id_cubes_cube_id_restore_body import (
     PostSpacesSpaceIdCubesCubeIdRestoreBody,
 )
@@ -247,6 +265,9 @@ from .post_spaces_space_id_cubes_cube_id_tcp_mappings_body import (
 )
 from .post_spaces_space_id_cubes_cube_id_tcp_mappings_response_201 import (
     PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse201,
+)
+from .post_spaces_space_id_cubes_cube_id_wake_response_200 import (
+    PostSpacesSpaceIdCubesCubeIdWakeResponse200,
 )
 from .post_spaces_space_id_cubes_imports_body import PostSpacesSpaceIdCubesImportsBody
 from .post_spaces_space_id_cubes_imports_body_expected_config_type_0 import (
@@ -281,11 +302,17 @@ from .post_spaces_space_id_webhooks_body import PostSpacesSpaceIdWebhooksBody
 from .post_spaces_space_id_webhooks_body_events_item import (
     PostSpacesSpaceIdWebhooksBodyEventsItem,
 )
+from .post_spaces_space_id_webhooks_response_201 import (
+    PostSpacesSpaceIdWebhooksResponse201,
+)
 from .pricing_plan import PricingPlan
 from .pricing_plan_limits import PricingPlanLimits
 from .pricing_tier import PricingTier
 from .put_spaces_space_id_cubes_cube_id_ssh_port_body import (
     PutSpacesSpaceIdCubesCubeIdSshPortBody,
+)
+from .put_spaces_space_id_cubes_cube_id_ssh_port_response_200 import (
+    PutSpacesSpaceIdCubesCubeIdSshPortResponse200,
 )
 from .region import Region
 from .snapshot import Snapshot
@@ -297,6 +324,7 @@ from .tcp_mapping_whitelisted_ips_item import TcpMappingWhitelistedIpsItem
 from .webhook import Webhook
 from .webhook_delivery import WebhookDelivery
 from .webhook_delivery_status import WebhookDeliveryStatus
+from .webhook_with_secret import WebhookWithSecret
 
 __all__ = (
     "Backup",
@@ -322,6 +350,7 @@ __all__ = (
     "DeleteSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200",
     "DeleteSpacesSpaceIdCubesCubeIdTcpMappingsMappingIdResponse200",
     "DeleteSpacesSpaceIdCubesImportsImportIdResponse200",
+    "DeleteSpacesSpaceIdWebhooksEndpointIdResponse200",
     "DnsRecord",
     "DnsRecordId",
     "DnsRecordPurpose",
@@ -332,13 +361,13 @@ __all__ = (
     "Domain",
     "DomainCorsConfigType0",
     "DomainOriginScheme",
-    "DomainProxyProtocol",
+    "DomainProxyProtocolType0",
     "DomainRequestHeaderOverridesType0",
     "DomainRequestHeaderOverridesType0Set",
     "DomainResponseHeaderOverridesType0",
     "DomainResponseHeaderOverridesType0Set",
     "DomainSecurityHeadersMode",
-    "DomainWildcardCertState",
+    "DomainWildcardCertStateType0",
     "Error",
     "GetImagesResponse200",
     "GetPricingResponse200",
@@ -358,6 +387,9 @@ __all__ = (
     "GetSpacesSpaceIdCubesImportsImportIdResponse200Import",
     "GetSpacesSpaceIdCubesImportsImportIdResponse200ImportStatus",
     "GetSpacesSpaceIdCubesResponse200",
+    "GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200",
+    "GetSpacesSpaceIdWebhooksEndpointIdResponse200",
+    "GetSpacesSpaceIdWebhooksResponse200",
     "Image",
     "Pagination",
     "PatchSpacesSpaceIdCubesCubeIdBody",
@@ -366,7 +398,7 @@ __all__ = (
     "PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBody",
     "PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyCorsConfigType0",
     "PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyOriginScheme",
-    "PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyProxyProtocol",
+    "PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyProxyProtocolType0",
     "PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyRequestHeaderOverridesType0",
     "PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyRequestHeaderOverridesType0Set",
     "PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyResponseHeaderOverridesType0",
@@ -389,13 +421,14 @@ __all__ = (
     "PostSpacesSpaceIdCubesCubeIdDomainsBody",
     "PostSpacesSpaceIdCubesCubeIdDomainsBodyCorsConfigType0",
     "PostSpacesSpaceIdCubesCubeIdDomainsBodyOriginScheme",
-    "PostSpacesSpaceIdCubesCubeIdDomainsBodyProxyProtocol",
+    "PostSpacesSpaceIdCubesCubeIdDomainsBodyProxyProtocolType0",
     "PostSpacesSpaceIdCubesCubeIdDomainsBodyRequestHeaderOverridesType0",
     "PostSpacesSpaceIdCubesCubeIdDomainsBodyRequestHeaderOverridesType0Set",
     "PostSpacesSpaceIdCubesCubeIdDomainsBodyResponseHeaderOverridesType0",
     "PostSpacesSpaceIdCubesCubeIdDomainsBodyResponseHeaderOverridesType0Set",
     "PostSpacesSpaceIdCubesCubeIdDomainsBodySecurityHeadersMode",
     "PostSpacesSpaceIdCubesCubeIdDomainsResponse201",
+    "PostSpacesSpaceIdCubesCubeIdPowerOffResponse200",
     "PostSpacesSpaceIdCubesCubeIdResizeBody",
     "PostSpacesSpaceIdCubesCubeIdResizeBodyResources",
     "PostSpacesSpaceIdCubesCubeIdResizeResponse200",
@@ -405,12 +438,14 @@ __all__ = (
     "PostSpacesSpaceIdCubesCubeIdResizeResponse400",
     "PostSpacesSpaceIdCubesCubeIdResizeResponse400Code",
     "PostSpacesSpaceIdCubesCubeIdResizeResponse400Dimension",
+    "PostSpacesSpaceIdCubesCubeIdRestartResponse200",
     "PostSpacesSpaceIdCubesCubeIdRestoreBody",
     "PostSpacesSpaceIdCubesCubeIdRestoreResponse200",
     "PostSpacesSpaceIdCubesCubeIdSnapshotsBody",
     "PostSpacesSpaceIdCubesCubeIdSnapshotsResponse201",
     "PostSpacesSpaceIdCubesCubeIdTcpMappingsBody",
     "PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse201",
+    "PostSpacesSpaceIdCubesCubeIdWakeResponse200",
     "PostSpacesSpaceIdCubesImportsBody",
     "PostSpacesSpaceIdCubesImportsBodyExpectedConfigType0",
     "PostSpacesSpaceIdCubesImportsBodySshKeyMode",
@@ -424,10 +459,12 @@ __all__ = (
     "PostSpacesSpaceIdCubesResponse201",
     "PostSpacesSpaceIdWebhooksBody",
     "PostSpacesSpaceIdWebhooksBodyEventsItem",
+    "PostSpacesSpaceIdWebhooksResponse201",
     "PricingPlan",
     "PricingPlanLimits",
     "PricingTier",
     "PutSpacesSpaceIdCubesCubeIdSshPortBody",
+    "PutSpacesSpaceIdCubesCubeIdSshPortResponse200",
     "Region",
     "Snapshot",
     "Space",
@@ -438,4 +475,5 @@ __all__ = (
     "Webhook",
     "WebhookDelivery",
     "WebhookDeliveryStatus",
+    "WebhookWithSecret",
 )
