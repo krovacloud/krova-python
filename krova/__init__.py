@@ -7,13 +7,22 @@ from .errors import (
     CubeFailedError,
     HostKeyMismatchError,
     KrovaError,
+    PortWaitTimeout,
     PrivateKeyError,
     ProcessError,
     RunTimeoutError,
     WaitTimeoutError,
 )
 from .imports import ImportPart
-from .processes import CubeProcesses, LogChunk, ProcessInfo, StartedProcess
+from .processes import (
+    CubeProcesses,
+    ExitHook,
+    HookState,
+    LogChunk,
+    PortWait,
+    ProcessInfo,
+    StartedProcess,
+)
 from .shell import CubeFiles, CubeShell, ExitStatus, OutputStream, RunResult, SpawnedProcess
 from .webhooks import WebhookCreated
 
@@ -27,7 +36,9 @@ __all__ = [
     "CubeSize",
     "Cubes",
     "DomainCreated",
+    "ExitHook",
     "ExitStatus",
+    "HookState",
     "HostKey",
     "HostKeyMismatchError",
     "ImportPart",
@@ -35,6 +46,8 @@ __all__ = [
     "KrovaError",
     "LogChunk",
     "OutputStream",
+    "PortWait",
+    "PortWaitTimeout",
     "PrivateKeyError",
     "ProcessError",
     "ProcessInfo",

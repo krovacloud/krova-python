@@ -557,7 +557,7 @@ def test_wait_hands_the_time_left_to_each_call_it_makes():
 
     def run(command, timeout=None, **kwargs):
         timeouts.append(timeout)
-        line = f"{PLANTED}\t42\tR\t1700000000\t\n"
+        line = f"{PLANTED}\t42\tR\t1700000000\t-\t\n"
         return SimpleNamespace(exit_code=0, stdout=line, stderr="")
 
     processes = CubeProcesses(SimpleNamespace(run=run))  # type: ignore[arg-type]

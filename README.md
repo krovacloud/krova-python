@@ -307,7 +307,7 @@ Read `stdout` and `stderr` from separate threads when you need both live; output
 
 ### Background processes
 
-`shell.processes` starts commands that keep running after your connection ends, so a long job survives a dropped network or a restarted script. Each runs under `setsid nohup`, in its own process group, with its output in files under `~/.krova/proc/<id>/` on the Cube (a directory only your user can open): `out`, `err`, `pid` and `exit`.
+`shell.processes` starts commands that keep running after your connection ends, so a long job survives a dropped network or a restarted script. Each runs under `setsid nohup`, in its own process group, with its output in files under `~/.krova/proc/<id>/` on the Cube (a directory only your user can open): `out`, `err`, `pid` and `exit`, plus `name`, `signal` and the exit webhook's `hook`, `hook.url` and `hook.log` when you use them.
 
 ```python
 job = shell.processes.start(["./nightly.sh"], name="nightly", cwd="/srv/app", env={"MODE": "full"})
@@ -328,7 +328,38 @@ shell.processes.kill(job.id, "TERM")  # the whole process group; exit code 143
 shell.processes.remove(job.id)  # deletes the logs; refused while it runs
 ```
 
-The SDK makes the id, `p` and 12 hex digits: any other id raises `ValueError` before a command is sent. Every argument reaches the Cube's shell quoted. A saved pid is not trusted: after a Cube restart the number can belong to another process, so a process counts as running only when the pid is a whole number above 1 and `/proc/<pid>/cmdline` holds the process's own directory; otherwise it reads as ended and `kill` signals nothing. The SDK also refuses to follow `~/.krova`, `~/.krova/proc` or a process directory that is a symlink. The command runs under the umask your login gave it. `logs` reads by byte offset, so a client that dropped resumes from the last `LogChunk.offset`; `follow=True` polls the Cube four times a second and stops once the process has ended and its output is read. A process killed with `KILL` leaves no exit code (`exit_code` is `None`, `running` is false). A background process gets no stdin and ignores `HUP`, `INT` and `QUIT`; stop it with `kill`. While a process runs, `logs` holds back a UTF-8 character cut off at the end of the output, so `text` never splits one (a truncated character is returned once the process has ended). `wait(timeout=)` also limits each call it makes to the Cube. A process directory with no pid file yet and under 60 seconds old is a process that is still starting: `list` and `get` show it as running with `pid` set to `None`, `remove` refuses it, and `kill` raises `ProcessError` until the pid appears. After 60 seconds without a pid it reads as ended and can be removed. A call on an id that is gone raises `ProcessError`, as does `remove` on a running process. This needs `setsid`, `nohup`, `base64` and `stat` in the Cube; Ubuntu and Debian include them. It was tested against OpenSSH and `sh` in a Debian container, not yet against a live Krova Cube.
+The SDK makes the id, `p` and 12 hex digits: any other id raises `ValueError` before a command is sent. Every argument reaches the Cube's shell quoted. A saved pid is not trusted: after a Cube restart the number can belong to another process, so a process counts as running only when the pid is a whole number above 1 and `/proc/<pid>/cmdline` holds the process's own directory; otherwise it reads as ended and `kill` signals nothing. The SDK also refuses to follow `~/.krova`, `~/.krova/proc` or a process directory that is a symlink. The command runs under the umask your login gave it. `logs` reads by byte offset, so a client that dropped resumes from the last `LogChunk.offset`; `follow=True` polls the Cube four times a second and stops once the process has ended and its output is read. `kill` with `TERM` leaves exit code 143; with a signal that also ends the process's own wrapper (`KILL`, `ABRT`, `SEGV`, `ILL`, `FPE`, `PIPE`, `ALRM`, `USR1`, `USR2`) the call writes 128 plus the signal number as the exit code (137 for `KILL`) itself. A process killed from outside the SDK with `KILL` leaves no exit code (`exit_code` is `None`, `running` is false). A background process gets no stdin and ignores `HUP`, `INT` and `QUIT`; stop it with `kill`. While a process runs, `logs` holds back a UTF-8 character cut off at the end of the output, so `text` never splits one (a truncated character is returned once the process has ended). `wait(timeout=)` also limits each call it makes to the Cube. A process directory with no pid file yet and under 60 seconds old is a process that is still starting: `list` and `get` show it as running with `pid` set to `None`, `remove` refuses it, and `kill` raises `ProcessError` until the pid appears. After 60 seconds without a pid it reads as ended and can be removed. A call on an id that is gone raises `ProcessError`, as does `remove` on a running process. This needs `setsid`, `nohup`, `base64` and `stat` in the Cube; Ubuntu and Debian include them. It was tested against OpenSSH and `sh` in a Debian container, not yet against a live Krova Cube.
+
+### Exit webhook and waiting for a port
+
+`start(on_exit=ExitHook(url, secret=None))` makes the Cube send one HTTPS POST when the process exits, so you do not have to poll. `start(wait_for_port=PortWait(port))` returns only once something listens on a port inside the Cube.
+
+```python
+from krova import ExitHook, PortWait, PortWaitTimeout
+
+job = shell.processes.start(
+    ["./nightly.sh"],
+    name="nightly",
+    on_exit=ExitHook(url="https://example.com/hooks/proc", secret="whsec_..."),
+)
+print(shell.processes.get(job.id).hook)  # HookState(delivered=True, status=200, attempts=1), or None
+
+try:
+    server = shell.processes.start(
+        ["python3", "-m", "http.server", "8000"],
+        wait_for_port=PortWait(port=8000, timeout=30),  # or just wait_for_port=8000
+    )
+except PortWaitTimeout as error:
+    print(error.exited, error.exit_code, error.stderr)  # why, and the last 4 KB of stderr
+
+shell.processes.wait_for_port(5432, timeout=60)  # for a process started elsewhere
+```
+
+The webhook body is JSON: `{"type": "process.exited", "processId", "name", "exitCode", "signal", "startedAt", "exitedAt", "cubeHostname"}`, with `startedAt` and `exitedAt` as UTC `YYYY-MM-DDTHH:MM:SSZ`, `name` and `signal` `null` when there are none, and `signal` set when the process was stopped with `processes.kill`. It is sent after `exit` is written. The headers are `Content-Type: application/json`, `X-Krova-Event: process.exited` and `X-Krova-Delivery: <process id>`. With a `secret` the request is signed exactly like Krova's own webhooks, so the [`@krovacloud/webhook`](https://www.npmjs.com/package/@krovacloud/webhook) verifier accepts it: `X-Krova-Signature: t=<unix seconds>,v1=<hex>`, where `v1` is the lowercase hex of `HMAC_SHA256(secret, "<t>." + body)`, and a receiver should reject a `t` more than 300 seconds old.
+
+The Cube does the sending, from the wrapper that records the exit. It uses `curl`, else `wget`, else `python3`, and it signs with `sha256sum`, so nothing is installed. It makes up to 3 attempts, waiting 1 s then 5 s, with a 10 s timeout each, treats anything but a 2xx as a failure, never follows a redirect, then gives up. Only `https://` URLs are accepted, plus `http://` for `localhost` and `127.0.0.1`. The secret and the URL go in over stdin into mode 600 files (`hook` and `hook.url` in the process directory) and are never in a command line or in `ps`. Every attempt is logged to `hook.log` as `attempt=<n> tool=<curl|wget|python3|none> status=<code or -> at=<epoch>` and a final `gave_up at=<epoch>`; `get` and `list` read it into `ProcessInfo.hook`, a `HookState(delivered, status, attempts)`, which is `None` for a process with no webhook. A webhook still waiting on its retries keeps the wrapper running after `exit` is written, so `remove` right after an exit can cut a delivery short.
+
+`wait_for_port` reads `/proc/net/tcp` and `/proc/net/tcp6` for a LISTEN entry every 250 ms inside one script on the Cube, so a wait is a single round trip however long it takes. `host` is `127.0.0.1` (also `localhost`) or another IPv4 address: a listener on all addresses counts for any host, and one bound to a different address does not. `PortWaitTimeout` has `port`, `timeout`, `process_id`, `exited`, `exit_code` and `stderr`. When `start` raises it for a timeout the process is still running, so `kill` it by `error.process_id`.
 
 ## Agent framework tools
 
@@ -374,7 +405,7 @@ Status 429 means you hit a limit. Each API key may make 600 requests per minute.
 
 Every 429 carries a `Retry-After` header with the seconds to wait, but `KrovaError` does not keep response headers. For a create over its limit, `message` names the plan and the allowance. On a plan that allows no new Cubes the header is left out, because waiting does not help. The SDK does not retry for you, so back off before you call again.
 
-`wait_until_running` raises `WaitTimeoutError` on timeout and `CubeFailedError` if the Cube ends up in `error`, `deleted`, `stopped` or `stopping`. Both are `KrovaError` subclasses, as are `HostKeyMismatchError`, `PrivateKeyError`, `RunTimeoutError` and `ProcessError`.
+`wait_until_running` raises `WaitTimeoutError` on timeout and `CubeFailedError` if the Cube ends up in `error`, `deleted`, `stopped` or `stopping`. Both are `KrovaError` subclasses, as are `HostKeyMismatchError`, `PrivateKeyError`, `RunTimeoutError`, `ProcessError` and `PortWaitTimeout`.
 
 ## Development
 

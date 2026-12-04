@@ -37,6 +37,7 @@ class _Interface(paramiko.ServerInterface):
         self.client_key = client_key
         self.home = home
         self.path_prefix: str | None = None
+        self.path_override: str | None = None
         self.commands: list[str] = []
 
     def get_allowed_auths(self, username):
@@ -58,7 +59,7 @@ class _Interface(paramiko.ServerInterface):
         return True
 
     def _run(self, channel: paramiko.Channel, text: str) -> None:
-        path = os.environ["PATH"]
+        path = self.path_override or os.environ["PATH"]
         if self.path_prefix:
             path = f"{self.path_prefix}:{path}"
         env = {"PATH": path, "HOME": str(self.home)}

@@ -7,6 +7,10 @@ group, with its output in files under ``~/.krova/proc/<id>/`` (the directory is 
 - ``pid``: the process id of the group leader.
 - ``exit``: the exit code, written when the command ends.
 - ``name``: the name you gave it, if any.
+- ``signal``: the signal ``kill`` sent it, if it was one that is certain to end the process.
+- ``hook``, ``hook.url`` and ``hook.log``: the exit webhook's secret, URL and attempt log, when
+  ``start`` was given ``on_exit`` (mode 600). The wrapper also leaves ``hook.body`` and
+  ``hook.msg`` there only while it is sending.
 
 Everything goes over the connection you already have, with the same quoting as ``shell.run``:
 every argument reaches the Cube's shell quoted, and an id must be ``p`` and 12 hex digits, as the
@@ -19,16 +23,19 @@ up where it stopped. The Cubes' own SSH is the only channel: no agent runs in th
 from __future__ import annotations
 
 import base64
+import math
 import re
 import secrets
 import time
 from collections.abc import Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Literal, overload
+from typing import TYPE_CHECKING, Any, Literal, overload
+from urllib.parse import urlsplit
 
-from .errors import ProcessError, RunTimeoutError
-from .shell import build_command, normalize_signal
+from ._hook_script import HOOK_SENDER
+from .errors import PortWaitTimeout, ProcessError, RunTimeoutError
+from .shell import RunResult, build_command, normalize_signal
 
 if TYPE_CHECKING:
     from .shell import CubeShell
@@ -42,6 +49,29 @@ _PAGE = 1024 * 1024
 _POLL = 0.25
 # How many 50 ms checks ``start`` makes for the pid file before it gives up (5 seconds).
 _START_POLLS = 100
+# Seconds the exit webhook waits after a failed attempt (3 attempts in all, so the third number
+# is never used; it is kept so every SDK shares the one list).
+_HOOK_BACKOFF = "1 5 25"
+_URL_MAX = 2048
+_SECRET_MAX = 4096
+_STDERR_TAIL = 4096
+# Signals that end the wrapper itself (it only survives TERM, INT, HUP and QUIT), with the exit
+# code a shell reports for them: 128 plus the Linux signal number.
+_LETHAL_EXIT = {
+    "ABRT": 134,
+    "ALRM": 142,
+    "FPE": 136,
+    "ILL": 132,
+    "KILL": 137,
+    "PIPE": 141,
+    "SEGV": 139,
+    "USR1": 138,
+    "USR2": 140,
+}
+# The signals ``kill`` records for the exit webhook: the ones that are certain to end the process.
+_RECORDED = frozenset({"TERM", *_LETHAL_EXIT})
+_LOOPBACK_HOSTS = ("localhost", "127.0.0.1")
+_WILDCARD_ADDRESSES = ("00000000", "00000000000000000000000000000000")
 
 # Shell helpers shared by the scripts below. ``info ID`` sets d (the directory), p (the pid) and s
 # (R running, K gone without an exit code, E<code> exited) and fails if there is no such process,
@@ -85,9 +115,23 @@ show() {
   name=
   [ -f "$d/name" ] && name=$(cat "$d/name")
   ts=$(stat -c %Y "$d/pid" 2>/dev/null || stat -c %Y "$d")
-  printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$p" "$s" "$ts" "$name"
+  hook=-
+  if [ -f "$d/hook.log" ]; then
+    attempts=$(grep -c '^attempt=' "$d/hook.log")
+    last=$(grep '^attempt=' "$d/hook.log" | tail -n 1)
+    status=-
+    if [ -n "$last" ]; then status=${last#*status=}; status=${status%% *}; fi
+    delivered=0
+    case "$status" in 2??) delivered=1 ;; esac
+    hook="$attempts:$status:$delivered"
+  fi
+  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$p" "$s" "$ts" "$hook" "$name"
 }
 """
+
+# ``hook`` is "-" for a process with no exit webhook, else "<attempts>:<status or ->:<0 or 1>",
+# read from hook.log, where the sender writes one ``attempt=<n> tool=<tool> status=<code or ->
+# at=<epoch>`` line per try and ``gave_up at=<epoch>`` after the last failed one.
 
 # The process itself: runs the command as a child, survives a signal sent to its group so it can
 # record the exit code, and writes ``exit`` last, by rename, so a reader never sees half of it.
@@ -104,9 +148,13 @@ while :; do
   kill -0 "$c" 2>/dev/null || break
 done
 echo "$s" > "$1/exit.tmp" && mv "$1/exit.tmp" "$1/exit"
+[ -f "$1/hook.log" ] && sh -c "$3" krova-hook "$1" "$4"
 """
 
-# Arguments: id, command, name, wrapper, polls. Prints the pid once the wrapper has written it.
+# Arguments: id, command, name, wrapper, polls, hook mode, hook sender, hook backoff. Prints the
+# pid once the wrapper has written it. Hook mode 0 is no webhook, 1 a URL, 2 a URL and a secret;
+# the URL (one line) and then the secret (the rest, raw) come in on stdin, so neither is ever in
+# a command line, and are written to hook.url and hook (mode 600), with an empty hook.log.
 # The umask is tightened only inside subshells, for the parent directories, so the command
 # itself runs under the umask the login gave it. The process directory is made with mode 700,
 # which is what keeps its files private. Exit codes: 5 a directory could not be made, 6 no pid
@@ -121,7 +169,16 @@ mkdir -m 700 "$d" || exit 5
 : > "$d/out"
 : > "$d/err"
 [ -n "$3" ] && printf '%s\n' "$3" > "$d/name"
-setsid nohup sh -c "$4" krova-proc "$d" "$2" >/dev/null 2>&1 </dev/null &
+if [ "$6" != 0 ]; then
+  IFS= read -r hookurl
+  (
+    umask 077
+    printf '%s\n' "$hookurl" > "$d/hook.url"
+    : > "$d/hook.log"
+    if [ "$6" = 2 ]; then cat > "$d/hook"; fi
+  )
+fi
+setsid nohup sh -c "$4" krova-proc "$d" "$2" "$7" "$8" >/dev/null 2>&1 </dev/null &
 j=$!
 i=0
 while [ ! -s "$d/pid" ]; do
@@ -161,13 +218,71 @@ tail -c +"$(( $3 + 1 ))" "$d/$2" | head -c "$4" | base64
 """
 )
 
+# Arguments: id, signal, exit code, record, hook sender, hook backoff. ``record`` 1 writes the
+# signal's name to the ``signal`` file first, for the exit webhook. A signal that ends the
+# wrapper too leaves nobody to write ``exit`` or send the webhook, so when the exit code is
+# given (the signal always kills the wrapper) this script writes ``exit`` and starts the sender.
 _KILL = (
     _FUNCS
     + r"""
 info "$1" || exit 3
 [ "$s" = R ] || exit 0
 [ -n "$p" ] || exit 8
-kill -s "$2" -- "-$p"
+if [ "$4" = 1 ]; then ( umask 077; printf '%s\n' "$2" > "$d/signal" ); fi
+kill -s "$2" -- "-$p" || exit $?
+[ -n "$3" ] || exit 0
+i=0
+while [ "$i" -lt 40 ]; do
+  [ -f "$d/exit" ] && exit 0
+  info "$1"
+  if [ "$s" != R ]; then
+    echo "$3" > "$d/exit.tmp" && mv "$d/exit.tmp" "$d/exit"
+    if [ -f "$d/hook.log" ]; then
+      setsid nohup sh -c "$5" krova-hook "$d" "$6" >/dev/null 2>&1 </dev/null &
+    fi
+    exit 0
+  fi
+  sleep 0.05
+  i=$((i + 1))
+done
+"""
+)
+
+# Arguments: port, polls (of 250 ms), id or "", the address words that count as listening. One
+# script polls /proc/net/tcp and tcp6 for a LISTEN entry (state 0A) on the port, so a wait is a
+# single round trip. With an id it also stops as soon as that process is no longer running.
+# Exit 0 listening, 1 timed out, 3 the process ended (prints its state), 4 no such process.
+_PORTWAIT = (
+    _FUNCS
+    + r"""
+hexport=$(printf '%04X' "$1")
+i=0
+while :; do
+  for f in /proc/net/tcp /proc/net/tcp6; do
+    [ -r "$f" ] || continue
+    while read -r sl local rem st rest; do
+      [ "$st" = 0A ] || continue
+      [ "${local##*:}" = "$hexport" ] || continue
+      addr=${local%:*}
+      for a in $4; do [ "$addr" = "$a" ] && exit 0; done
+    done < "$f"
+  done
+  if [ -n "$3" ]; then
+    info "$3" || exit 4
+    if [ "$s" != R ]; then printf '%s\n' "$s"; exit 3; fi
+  fi
+  [ "$i" -ge "$2" ] && exit 1
+  sleep 0.25
+  i=$((i + 1))
+done
+"""
+)
+
+_ERR_TAIL = (
+    _FUNCS
+    + r"""
+info "$1" || exit 3
+tail -c "$2" "$d/err" | base64
 """
 )
 
@@ -207,6 +322,48 @@ class ProcessInfo:
     running: bool
     exit_code: int | None
     started_at: datetime
+    hook: HookState | None = None
+
+
+@dataclass(frozen=True)
+class HookState:
+    """Where a process's exit webhook stands, read from its ``hook.log``.
+
+    ``delivered`` is true once an attempt got a 2xx answer. ``status`` is the HTTP status of the
+    last attempt, or ``None`` if there was none or it got no answer. ``attempts`` counts the
+    tries so far, at most 3. ``ProcessInfo.hook`` is ``None`` for a process started without
+    ``on_exit``.
+    """
+
+    delivered: bool
+    status: int | None
+    attempts: int
+
+
+@dataclass(frozen=True)
+class ExitHook:
+    """``start(on_exit=...)``: where to send the webhook when the process exits, and how to sign it.
+
+    ``url`` must be ``https://``; ``http://`` is accepted only for ``localhost`` and
+    ``127.0.0.1``. With a ``secret`` the request carries Krova's own signature scheme, so
+    ``@krova/webhook`` verifies it. The secret is kept out of ``repr``.
+    """
+
+    url: str
+    secret: str | None = field(default=None, repr=False)
+
+
+@dataclass(frozen=True)
+class PortWait:
+    """``start(wait_for_port=...)``: wait until something listens on ``port`` inside the Cube.
+
+    ``host`` is ``"127.0.0.1"`` (also ``"localhost"``) or another IPv4 address; a listener on all
+    addresses always counts. ``timeout`` is in seconds.
+    """
+
+    port: int
+    host: str = "127.0.0.1"
+    timeout: float = 60.0
 
 
 @dataclass(frozen=True)
@@ -269,8 +426,102 @@ def complete_utf8_length(data: bytes) -> int:
     return length
 
 
+def _check_hook(value: ExitHook | Mapping[str, Any]) -> ExitHook:
+    """An ``ExitHook`` from itself or from a ``{"url": ..., "secret": ...}`` mapping."""
+    if isinstance(value, Mapping):
+        unknown = set(value) - {"url", "secret"}
+        if unknown or "url" not in value:
+            raise ValueError("on_exit takes a url and an optional secret")
+        value = ExitHook(url=value["url"], secret=value.get("secret"))
+    if not isinstance(value, ExitHook):
+        raise TypeError("on_exit must be an ExitHook or a mapping with url and secret")
+    url = value.url
+    if not isinstance(url, str) or not url or len(url) > _URL_MAX:
+        raise ValueError(f"invalid on_exit url: use 1 to {_URL_MAX} characters")
+    if re.search(r"[\x00-\x20\x7f]", url):
+        raise ValueError("invalid on_exit url: it must not contain spaces or control characters")
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname
+    except ValueError:
+        raise ValueError("invalid on_exit url") from None
+    if not host:
+        raise ValueError("invalid on_exit url: it has no host")
+    if parts.scheme != "https" and not (parts.scheme == "http" and host in _LOOPBACK_HOSTS):
+        raise ValueError("invalid on_exit url: it must be https (http only for localhost)")
+    secret = value.secret
+    if secret is not None and (
+        not isinstance(secret, str)
+        or not secret
+        or "\x00" in secret
+        or len(secret.encode()) > _SECRET_MAX
+    ):
+        raise ValueError(
+            f"invalid on_exit secret: use 1 to {_SECRET_MAX} bytes of text without NUL bytes"
+        )
+    return value
+
+
+def _check_port(port: int) -> int:
+    if not isinstance(port, int) or isinstance(port, bool) or not 1 <= port <= 65535:
+        raise ValueError("port must be a whole number from 1 to 65535")
+    return port
+
+
+def _check_timeout(timeout: float) -> float:
+    if (
+        not isinstance(timeout, int | float)
+        or isinstance(timeout, bool)
+        or not math.isfinite(timeout)
+        or timeout <= 0
+    ):
+        raise ValueError("timeout must be a number of seconds above 0")
+    return float(timeout)
+
+
+def _address_words(host: str) -> str:
+    """The addresses /proc/net/tcp may show for a listener that answers on ``host``."""
+    if host == "localhost":
+        host = "127.0.0.1"
+    octets = host.split(".") if isinstance(host, str) else []
+    if len(octets) != 4 or not all(o.isascii() and o.isdigit() and int(o) <= 255 for o in octets):
+        raise ValueError("host must be an IPv4 address such as 127.0.0.1, or localhost")
+    little_endian = "".join(f"{int(o):02X}" for o in reversed(octets))
+    words = [*_WILDCARD_ADDRESSES, little_endian, "0000000000000000FFFF0000" + little_endian]
+    if host == "127.0.0.1":
+        words.append("00000000000000000000000001000000")  # ::1
+    return " ".join(words)
+
+
+def _check_port_wait(value: PortWait | Mapping[str, Any] | int) -> PortWait:
+    """A ``PortWait`` from itself, a ``{"port": ..., "host": ..., "timeout": ...}`` mapping or a
+    bare port number."""
+    if isinstance(value, Mapping):
+        unknown = set(value) - {"port", "host", "timeout"}
+        if unknown or "port" not in value:
+            raise ValueError("wait_for_port takes a port, and optionally a host and a timeout")
+        value = PortWait(**value)
+    elif not isinstance(value, PortWait):
+        value = PortWait(port=value)  # type: ignore[arg-type]
+    _check_port(value.port)
+    _address_words(value.host)
+    _check_timeout(value.timeout)
+    return value
+
+
+def _parse_hook(text: str) -> HookState | None:
+    if text == "-":
+        return None
+    attempts, status, delivered = text.split(":")
+    return HookState(
+        delivered=delivered == "1",
+        status=int(status) if status.isdigit() else None,
+        attempts=int(attempts),
+    )
+
+
 def _parse_info(line: str) -> ProcessInfo:
-    process_id, pid, state, epoch, name = line.split("\t", 4)
+    process_id, pid, state, epoch, hook, name = line.split("\t", 5)
     exit_code = None
     if state.startswith("E"):
         try:
@@ -284,6 +535,7 @@ def _parse_info(line: str) -> ProcessInfo:
         running=state == "R",
         exit_code=exit_code,
         started_at=datetime.fromtimestamp(int(epoch), UTC),
+        hook=_parse_hook(hook),
     )
 
 
@@ -296,6 +548,16 @@ class CubeProcesses:
     def _sh(self, script: str, *args: str, timeout: float | None = None):
         return self._shell.run(["sh", "-c", script, "krova", *args], timeout=timeout)
 
+    def _sh_stdin(self, script: str, *args: str, stdin: bytes, timeout: float = 60.0) -> RunResult:
+        """Run a script with ``stdin`` as its input. Used for what must not be in a command line."""
+        with self._shell.spawn(["sh", "-c", script, "krova", *args]) as proc:
+            proc.write(stdin)
+            proc.close_stdin()
+            out = "".join(proc.stdout)
+            err = "".join(proc.stderr)
+            status = proc.wait(timeout=timeout)
+        return RunResult(stdout=out, stderr=err, exit_code=status.exit_code)
+
     def _no_such(self, process_id: str) -> ProcessError:
         return ProcessError(f"There is no process {process_id} on this Cube", process_id=process_id)
 
@@ -306,6 +568,8 @@ class CubeProcesses:
         name: str | None = None,
         cwd: str | None = None,
         env: Mapping[str, str] | None = None,
+        on_exit: ExitHook | Mapping[str, Any] | None = None,
+        wait_for_port: PortWait | Mapping[str, Any] | int | None = None,
     ) -> StartedProcess:
         """Start a command in the background and return its id and pid.
 
@@ -316,11 +580,38 @@ class CubeProcesses:
         control characters). The command ignores ``HUP``, ``INT`` and ``QUIT`` (it runs under
         ``nohup`` as a background job); stop it with ``kill``. It runs under the umask the login
         gave it. Raises ``ProcessError`` if it did not start; the process directory is removed.
+
+        ``on_exit=ExitHook(url, secret=None)`` (or a ``{"url": ..., "secret": ...}`` mapping) makes
+        the Cube send one HTTPS POST to ``url`` when the process exits, with the JSON body
+        ``{"type": "process.exited", "processId", "name", "exitCode", "signal", "startedAt",
+        "exitedAt", "cubeHostname"}``, after ``exit`` is written. A ``kill`` still sends it, with
+        the signal. With a ``secret`` the request is signed the way Krova's own webhooks are
+        (``X-Krova-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>." + body>``, plus
+        ``X-Krova-Event: process.exited`` and ``X-Krova-Delivery: <process id>``), so the
+        ``@krova/webhook`` verifier accepts it. The secret goes over stdin into a mode 600 file
+        and is never in a command line. The Cube sends with ``curl``, else ``wget``, else
+        ``python3``, never follows a redirect, tries 3 times (1 s, then 5 s apart, 10 s each) and
+        logs every try to ``hook.log``; read the outcome from ``get(id).hook``. ``https://`` only,
+        or ``http://`` for ``localhost`` and ``127.0.0.1``.
+
+        ``wait_for_port=PortWait(port, host="127.0.0.1", timeout=60.0)`` (or a mapping, or just
+        the port number) returns only once something listens on that port inside the Cube. If the
+        timeout passes, or the process ends first, it raises ``PortWaitTimeout`` carrying the
+        process id; a process that merely took too long is left running for you to ``kill``, and
+        one that ended also reports its exit code and the last 4 KB of its stderr.
         """
         remote = build_command(command, cwd=cwd, env=env)
         label = _check_name(name)
+        hook = None if on_exit is None else _check_hook(on_exit)
+        port_wait = None if wait_for_port is None else _check_port_wait(wait_for_port)
         process_id = "p" + secrets.token_hex(6)
-        result = self._sh(_START, process_id, remote, label, _WRAPPER, str(_START_POLLS))
+        args = (process_id, remote, label, _WRAPPER, str(_START_POLLS))
+        if hook is None:
+            result = self._sh(_START, *args, "0", HOOK_SENDER, _HOOK_BACKOFF)
+        else:
+            mode = "1" if hook.secret is None else "2"
+            stdin = hook.url.encode() + b"\n" + (hook.secret or "").encode()
+            result = self._sh_stdin(_START, *args, mode, HOOK_SENDER, _HOOK_BACKOFF, stdin=stdin)
         if result.exit_code != 0:
             detail = result.stderr.strip()
             reason = {
@@ -333,11 +624,82 @@ class CubeProcesses:
                 process_id=process_id,
             )
         try:
-            return StartedProcess(id=process_id, pid=int(result.stdout.strip()))
+            started = StartedProcess(id=process_id, pid=int(result.stdout.strip()))
         except ValueError:
             raise ProcessError(
                 "Could not start the process: no pid came back", process_id=process_id
             ) from None
+        if port_wait is not None:
+            self._wait_port(port_wait.port, port_wait.host, port_wait.timeout, process_id)
+        return started
+
+    def wait_for_port(
+        self, port: int, *, host: str = "127.0.0.1", timeout: float = 60.0
+    ) -> None:
+        """Wait until something listens on ``port`` inside the Cube, for a process started
+        elsewhere (``start(wait_for_port=...)`` does this for one it starts).
+
+        It reads ``/proc/net/tcp`` and ``tcp6`` for a LISTEN entry every 250 ms in one script on
+        the Cube, so the wait is a single round trip. ``host`` is ``"127.0.0.1"`` (also
+        ``"localhost"``) or another IPv4 address; a listener bound to all addresses always counts,
+        and one bound to a different address does not. Raises ``PortWaitTimeout`` after
+        ``timeout`` seconds; ``ValueError`` for a bad port, host or timeout, before anything is
+        sent.
+        """
+        _check_port(port)
+        _address_words(host)
+        _check_timeout(timeout)
+        self._wait_port(port, host, float(timeout), None)
+
+    def _wait_port(self, port: int, host: str, timeout: float, process_id: str | None) -> None:
+        polls = max(1, math.ceil(timeout / 0.25))
+        result = self._sh(
+            _PORTWAIT,
+            str(port),
+            str(polls),
+            process_id or "",
+            _address_words(host),
+            timeout=timeout + 30,
+        )
+        if result.exit_code == 0:
+            return
+        if result.exit_code == 3:
+            state = result.stdout.strip()
+            exit_code = int(state[1:]) if state.startswith("E") and state[1:].isdigit() else None
+            stderr = self._stderr_tail(process_id) if process_id else ""
+            raise PortWaitTimeout(
+                f"Process {process_id} ended before anything listened on port {port}"
+                + (f" (exit code {exit_code})" if exit_code is not None else ""),
+                port=port,
+                timeout=timeout,
+                process_id=process_id,
+                exited=True,
+                exit_code=exit_code,
+                stderr=stderr,
+            )
+        if result.exit_code == 1:
+            raise PortWaitTimeout(
+                f"Nothing listened on port {port} within {timeout:g}s",
+                port=port,
+                timeout=timeout,
+                process_id=process_id,
+            )
+        if result.exit_code == 4 and process_id:
+            raise self._no_such(process_id)
+        raise ProcessError(
+            f"Could not wait for port {port}: {result.stderr.strip()}", process_id=process_id
+        )
+
+    def _stderr_tail(self, process_id: str) -> str:
+        """The last 4 KB of the process's stderr, never cut inside a character."""
+        result = self._sh(_ERR_TAIL, process_id, str(_STDERR_TAIL))
+        if result.exit_code != 0:
+            return ""
+        data = base64.b64decode(result.stdout)
+        start = 0
+        while start < min(3, len(data)) and data[start] & 0xC0 == 0x80:
+            start += 1  # the cut fell inside a character: drop its tail bytes
+        return data[start:].decode("utf-8", errors="replace")
 
     def list(self) -> list[ProcessInfo]:
         """Every background process on the Cube that is still in ``~/.krova/proc``, oldest
@@ -489,12 +851,23 @@ class CubeProcesses:
         """Send a signal, by name (``"TERM"`` by default, ``"KILL"``, ``"HUP"``), to the process
         and everything it started: the whole process group. Does nothing if it has ended.
 
-        After ``TERM`` the exit code is 143. ``KILL`` leaves no exit code (``exit_code`` is
-        ``None``).
+        After ``TERM`` the exit code is 143, and after ``KILL`` 137: a signal that ends the
+        process's own wrapper (``KILL``, ``ABRT``, ``SEGV``, ``ILL``, ``FPE``, ``PIPE``,
+        ``ALRM``, ``USR1``, ``USR2``) has the exit code written for it by this call, which also
+        sends the exit webhook. For ``TERM`` and those signals the webhook says which signal it
+        was; for any other signal the process may survive, so none is claimed.
         """
         check_id(process_id)
         name = normalize_signal(signal)
-        result = self._sh(_KILL, process_id, name)
+        result = self._sh(
+            _KILL,
+            process_id,
+            name,
+            str(_LETHAL_EXIT.get(name, "")),
+            "1" if name in _RECORDED else "0",
+            HOOK_SENDER,
+            _HOOK_BACKOFF,
+        )
         if result.exit_code == 3:
             raise self._no_such(process_id)
         if result.exit_code == 8:
