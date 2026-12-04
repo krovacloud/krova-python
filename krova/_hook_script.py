@@ -1,20 +1,37 @@
-"""The shell the Cube runs to deliver a process's exit webhook.
+"""The shell the Cube runs to deliver a process's exit webhook, after the wrapper has written ``exit``:
+``sh -c "$HOOK_SENDER" krova-hook <process dir> "1 5 25"``.
 
-It is plain POSIX ``sh`` plus ``sha256sum``, ``od``, ``date`` and ``stat`` (coreutils), and one of
-``curl``, ``wget`` or ``python3`` to send the request. Nothing here is installed on the Cube.
+Byte for byte the same text as ``HOOK_SENDER`` in krova-node (``packages/sdk/src/process-hook-sender.ts``,
+where ``@{`` stands for ``${``), so a process started by either SDK delivers the same way, and the
+tests of both repos pin the same SHA-256. Change it in both repos together, or not at all.
 
-The signature is the one Krova's own webhooks carry and ``@krova/webhook`` verifies (see
-``packages/webhook/src/verify.ts`` in krova-node): the header ``X-Krova-Signature: t=<unix
-seconds>,v1=<hex>``, where ``v1`` is the lowercase hex of ``HMAC_SHA256(secret, "<t>." + body)``,
-with the other two headers ``X-Krova-Event`` and ``X-Krova-Delivery``. HMAC is built by hand from
-``sha256sum`` so the secret is read from its file and never appears in a command line or in ``ps``.
+It needs plain POSIX ``sh`` plus ``stat``, ``cut``, ``sed``, ``grep``, ``tail``, ``uname``, ``date``,
+and for a signed delivery ``od`` and ``sha256sum``, and one of ``curl``, GNU ``wget`` (``wget
+--version`` must say GNU Wget) or ``python3``; nothing is installed on the Cube. It does nothing
+unless the directory has ``hook.log`` (a hook was asked for) and ``hook.url``. It reads the exit
+code from ``exit`` and the signal from ``signal`` (the last one ``kill`` requested), POSTs the JSON
+body, retries on anything but a 2xx (3 attempts in all, waiting the first two numbers of the
+backoff, 10 s each, never following a redirect; curl runs with ``-q -g``, so no ``~/.curlrc`` and no
+URL globbing; wget and python3 run under ``timeout 12`` when ``timeout`` exists), and logs each
+attempt to ``hook.log`` as ``attempt=<n> tool=<tool> status=<code or -> at=<epoch>``, ending with
+``gave_up at=<epoch>`` if none succeeded. With a ``hook`` secret file and no ``od``, ``sha256sum``
+or ``date``, it sends nothing and writes ``attempt=1 tool=none status=- at=<epoch>
+reason=missing_<tool>`` (the first one missing, ``at=0`` if there is no ``date``) and then
+``gave_up at=<epoch>``. With no HTTP tool it writes ``tool=none`` and ``gave_up``. When it is done,
+delivered or not, it deletes ``hook`` (the secret) and ``hook.url``; ``hook.log`` stays.
+
+The signature is the one Krova's own webhooks carry and ``@krova/webhook`` verifies: ``X-Krova-Signature:
+t=<unix seconds>,v1=<hex>``, with v1 = HMAC_SHA256(secret, "<t>." + body). The HMAC is built by hand
+from ``sha256sum``, reading the secret from its file, because every ready-made HMAC tool wants the
+key on its command line, where ``ps`` would show it.
 """
+
+# The script is shared byte for byte with the Node SDK, so its lines are not wrapped to fit here.
+# ruff: noqa: E501
 
 from __future__ import annotations
 
-# ``hmac_hex KEYFILE MSGFILE`` prints the lowercase hex HMAC-SHA256 of MSGFILE, keyed with the
-# bytes of KEYFILE. RFC 2104: a key over 64 bytes is hashed first, then padded with zeros to 64.
-HMAC_FUNC = r"""
+HOOK_SENDER = r"""
 hex_to_esc() {
   rest=$1
   esc=
@@ -55,54 +72,28 @@ hmac_hex() {
   iesc=$(hex_to_esc "$inner")
   { printf "$opad"; printf "$iesc"; } | sha256sum | cut -d' ' -f1
 }
-"""
 
-# Python 3 as the last way to send the request. Redirects are refused: a 3xx is an HTTPError.
-_PY_POST = r"""
-import sys
-import urllib.error
-import urllib.request
-
-url, body_path, delivery, signature = sys.argv[1:5]
-
-
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):
-        return None
-
-
-with open(body_path, "rb") as handle:
-    data = handle.read()
-request = urllib.request.Request(url, data=data, method="POST")
-request.add_header("Content-Type", "application/json")
-request.add_header("X-Krova-Event", "process.exited")
-request.add_header("X-Krova-Delivery", delivery)
-request.add_header("User-Agent", "krova-process-hook")
-if signature:
-    request.add_header("X-Krova-Signature", signature)
-try:
-    print(urllib.request.build_opener(NoRedirect).open(request, timeout=10).status)
-except urllib.error.HTTPError as error:
-    print(error.code)
-except Exception:
-    print("-")
-"""
-
-# Arguments: the process directory, then the backoff in seconds between attempts ("1 5 25").
-# Does nothing unless the directory has a hook.log (a hook was asked for) and a hook.url. Reads
-# the exit code from ``exit`` and the signal from ``signal`` (written by ``kill`` before it
-# signals), sends the body once and retries on anything but a 2xx, three attempts in all, and
-# logs each attempt to hook.log as ``attempt=<n> tool=<tool> status=<code or -> at=<epoch>``,
-# ending with ``gave_up at=<epoch>`` if none succeeded. A redirect is never followed.
-HOOK_SENDER = (
-    HMAC_FUNC
-    + r"""
 d=$1
 backoff=$2
 [ -f "$d/hook.log" ] || exit 0
 [ -s "$d/hook.url" ] || exit 0
 url=$(cat "$d/hook.url")
 id=${d##*/}
+
+finish() { rm -f "$d/hook" "$d/hook.url" "$d/hook.body" "$d/hook.msg"; }
+
+if [ -f "$d/hook" ]; then
+  for need in od sha256sum date; do
+    if ! command -v "$need" >/dev/null 2>&1; then
+      now=$(date +%s 2>/dev/null)
+      case "$now" in "" | *[!0-9]*) now=0 ;; esac
+      printf 'attempt=1 tool=none status=- at=%s reason=missing_%s\n' "$now" "$need" >> "$d/hook.log"
+      printf 'gave_up at=%s\n' "$now" >> "$d/hook.log"
+      finish
+      exit 0
+    fi
+  done
+fi
 
 json_str() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'; }
 iso() { date -u -d "@$1" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null; }
@@ -142,15 +133,18 @@ if [ -f "$d/hook" ]; then
 fi
 
 if command -v curl >/dev/null 2>&1; then tool=curl
-elif command -v wget >/dev/null 2>&1; then tool=wget
+elif command -v wget >/dev/null 2>&1 && wget --version 2>&1 | grep -q 'GNU Wget'; then tool=wget
 elif command -v python3 >/dev/null 2>&1; then tool=python3
 else tool=none
 fi
 
+limit=
+command -v timeout >/dev/null 2>&1 && limit="timeout 12"
+
 post() {
   case "$tool" in
     curl)
-      set -- -sS -o /dev/null -w '%{http_code}' --max-time 10 -X POST \
+      set -- -q -sS -g -o /dev/null -w '%{http_code}' --max-time 10 -X POST \
         -H 'Content-Type: application/json' -H 'X-Krova-Event: process.exited' \
         -H "X-Krova-Delivery: $id" -H 'User-Agent: krova-process-hook' --data-binary "@$body"
       [ -n "$sig" ] && set -- "$@" -H "X-Krova-Signature: $sig"
@@ -161,12 +155,38 @@ post() {
         --header='Content-Type: application/json' --header='X-Krova-Event: process.exited' \
         --header="X-Krova-Delivery: $id" --user-agent='krova-process-hook' --post-file="$body"
       [ -n "$sig" ] && set -- "$@" --header="X-Krova-Signature: $sig"
-      wget "$@" "$url" 2>&1 | grep -o 'HTTP/[0-9.]* [0-9][0-9][0-9]' | tail -n 1 | cut -d' ' -f2
+      $limit wget "$@" "$url" 2>&1 | grep -o 'HTTP/[0-9.]* [0-9][0-9][0-9]' | tail -n 1 | cut -d' ' -f2
       ;;
     python3)
-      python3 -c '"""
-    + _PY_POST
-    + r"""' "$url" "$body" "$id" "$sig" 2>/dev/null
+      $limit python3 -c '
+import sys
+import urllib.error
+import urllib.request
+
+url, body_path, delivery, signature = sys.argv[1:5]
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+with open(body_path, "rb") as handle:
+    data = handle.read()
+request = urllib.request.Request(url, data=data, method="POST")
+request.add_header("Content-Type", "application/json")
+request.add_header("X-Krova-Event", "process.exited")
+request.add_header("X-Krova-Delivery", delivery)
+request.add_header("User-Agent", "krova-process-hook")
+if signature:
+    request.add_header("X-Krova-Signature", signature)
+try:
+    print(urllib.request.build_opener(NoRedirect).open(request, timeout=10).status)
+except urllib.error.HTTPError as error:
+    print(error.code)
+except Exception:
+    print("-")
+' "$url" "$body" "$id" "$sig" 2>/dev/null
       ;;
   esac
 }
@@ -187,6 +207,5 @@ while :; do
   sleep "${pause:-1}"
   n=$((n + 1))
 done
-rm -f "$d/hook.body" "$d/hook.msg"
+finish
 """
-)

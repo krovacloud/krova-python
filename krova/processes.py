@@ -7,10 +7,12 @@ group, with its output in files under ``~/.krova/proc/<id>/`` (the directory is 
 - ``pid``: the process id of the group leader.
 - ``exit``: the exit code, written when the command ends.
 - ``name``: the name you gave it, if any.
-- ``signal``: the signal ``kill`` sent it, if it was one that is certain to end the process.
+- ``signal``: the last signal ``kill`` was asked to send, the one requested and not proof that it
+  ended the process. It is written before the signal is sent and removed if the send fails.
 - ``hook``, ``hook.url`` and ``hook.log``: the exit webhook's secret, URL and attempt log, when
-  ``start`` was given ``on_exit`` (mode 600). The wrapper also leaves ``hook.body`` and
-  ``hook.msg`` there only while it is sending.
+  ``start`` was given ``on_exit`` (mode 600). The sender also makes ``hook.body`` and ``hook.msg``
+  while it sends. When it is done, delivered or not, it deletes ``hook``, ``hook.url`` and those
+  two; ``hook.log`` stays.
 
 Everything goes over the connection you already have, with the same quoting as ``shell.run``:
 every argument reaches the Cube's shell quoted, and an id must be ``p`` and 12 hex digits, as the
@@ -233,33 +235,50 @@ tail -c +"$(( $3 + 1 ))" "$d/$2" | head -c "$4" | base64
 # sent, so the wrapper cannot finish and send the webhook without it, and comes out again if the
 # signal could not be sent (so only a signal that was delivered is ever recorded). KILL ends the
 # wrapper too and leaves nobody to write ``exit`` or send the webhook, so when the exit code is
-# given (KILL only) this script writes ``exit`` and starts the sender.
+# given (KILL only) this script writes ``exit`` and starts the sender. If ``exit`` shows up some
+# other way but the wrapper is gone and hook.log is still empty, nobody sent the webhook, so it
+# starts the sender then.
 _KILL = (
     _FUNCS
     + r"""
 info "$1" || exit 3
 [ "$s" = R ] || exit 0
 [ -n "$p" ] || exit 8
+alive() {
+  c=$(tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null)
+  case "$c" in *" $d "*) return 0 ;; esac
+  return 1
+}
+send() {
+  if [ -f "$d/hook.log" ]; then
+    setsid nohup sh -c "$1" krova-hook "$d" "$2" >/dev/null 2>&1 </dev/null &
+  fi
+}
 if [ "$4" = 1 ]; then ( umask 077; printf '%s\n' "$2" > "$d/signal" ); fi
-kill -s "$2" -- "-$p"
-rc=$?
-if [ "$rc" -ne 0 ]; then
-  rm -f "$d/signal"
-  exit "$rc"
+# The group, in the form each shell accepts: busybox ash takes -pid and chokes on --, dash is the
+# reverse (and sends nothing when it refuses), then the wrapper alone. If none is sent the process
+# is gone, so there is nothing to record.
+if ! {
+  kill -s "$2" "-$p" 2>/dev/null ||
+    kill -s "$2" -- "-$p" 2>/dev/null ||
+    kill -s "$2" "$p" 2>/dev/null
+}; then
+  [ "$4" = 1 ] && rm -f "$d/signal"
+  exit 0
 fi
 [ -n "$3" ] || exit 0
 i=0
 while [ "$i" -lt 40 ]; do
-  [ -f "$d/exit" ] && exit 0
-  info "$1"
-  if [ "$s" != R ]; then
-    echo "$3" > "$d/exit.tmp" && mv "$d/exit.tmp" "$d/exit"
-    if [ -f "$d/hook.log" ]; then
-      setsid nohup sh -c "$5" krova-hook "$d" "$6" >/dev/null 2>&1 </dev/null &
-    fi
+  if [ -f "$d/exit" ]; then
+    if [ ! -s "$d/hook.log" ] && ! alive; then send "$5" "$6"; fi
     exit 0
   fi
-  sleep 0.05
+  if ! alive; then
+    echo "$3" > "$d/exit.tmp" && mv "$d/exit.tmp" "$d/exit"
+    send "$5" "$6"
+    exit 0
+  fi
+  sleep 0.05 2>/dev/null || sleep 1
   i=$((i + 1))
 done
 """
@@ -961,7 +980,9 @@ class CubeProcesses:
         ends: its exit code is 128 plus the signal number (143 after ``TERM``), the wrapper writes
         it and sends the exit webhook, and the webhook names the signal. A process that handles
         the signal keeps running and nothing is claimed. Only ``KILL`` ends the wrapper too, so
-        this call writes 137 and sends the webhook itself.
+        this call writes 137 and sends the webhook itself. The signal the webhook names is the one
+        requested, not proof that it ended the process (a command may handle ``USR1`` and exit
+        later by itself, in which case the wrapper drops the name because the exit code differs).
         """
         check_id(process_id)
         name = normalize_signal(signal)

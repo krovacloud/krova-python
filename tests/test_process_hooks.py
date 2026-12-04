@@ -29,8 +29,11 @@ import pytest
 from exec_server import ExecServer
 
 from krova import ExitHook, PortWait, PortWaitTimeout, ProcessError
-from krova._hook_script import HMAC_FUNC
+from krova._hook_script import HOOK_SENDER
 from krova.processes import HookState
+
+# The HMAC functions are the top of the sender, up to where it reads its own arguments.
+HMAC_FUNC = HOOK_SENDER.split("\nd=$1\n")[0]
 
 pytestmark = pytest.mark.skipif(
     shutil.which("setsid") is None or shutil.which("nohup") is None,
@@ -237,6 +240,14 @@ def free_port() -> int:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         return sock.getsockname()[1]
+
+
+def wget_version() -> str:
+    """What ``wget --version`` prints on this machine, empty if there is no wget."""
+    if shutil.which("wget") is None:
+        return ""
+    done = subprocess.run(["wget", "--version"], capture_output=True, text=True, check=False)
+    return done.stdout + done.stderr
 
 
 def path_without(tmp_path: Path, *names: str) -> str:
@@ -491,8 +502,8 @@ def test_a_stale_signal_is_not_reported_for_a_signal_the_process_survived(shell,
 def test_the_webhook_falls_back_to_wget_then_python3(
     shell, server, hooks, tmp_path, tool, hidden
 ):
-    if tool == "wget" and shutil.which("wget") is None:
-        pytest.skip("wget is not installed here")
+    if tool == "wget" and "GNU Wget" not in wget_version():
+        pytest.skip("GNU wget is not installed here (the sender skips any other wget)")
     server.interface.path_override = path_without(tmp_path, *hidden)
     receiver = hooks(statuses=[500, 200])
     started = shell.processes.start("exit 4", on_exit=ExitHook(url=receiver.url, secret=SECRET))
@@ -505,6 +516,18 @@ def test_the_webhook_falls_back_to_wget_then_python3(
     sig = request["headers"]["x-krova-signature"]
     assert verify_krova_webhook(request["body"], sig, SECRET) == "valid"
     assert json.loads(request["body"])["exitCode"] == 4
+
+
+def test_a_wget_that_is_not_gnu_wget_is_skipped(shell, server, hooks, tmp_path):
+    version = wget_version()
+    if not version or "GNU Wget" in version:
+        pytest.skip("this machine has no non-GNU wget (BusyBox) to skip")
+    server.interface.path_override = path_without(tmp_path, "curl")
+    receiver = hooks()
+    started = shell.processes.start("true", on_exit=ExitHook(url=receiver.url))
+
+    assert hook_state(shell, started.id).delivered
+    assert "tool=python3" in _log(tmp_path, started.id)
 
 
 def test_curl_is_preferred_when_it_is_there(shell, hooks, tmp_path):
@@ -550,9 +573,134 @@ def test_the_sender_script_is_the_one_node_ships_byte_for_byte():
     """node#114 embeds the same script; both SDKs pin its hash so neither can drift alone."""
     from krova._hook_script import HOOK_SENDER
 
-    digest = hashlib.sha256(HOOK_SENDER.encode("utf-8")).hexdigest()
+    raw = HOOK_SENDER.encode("utf-8")
 
-    assert digest == "f3e0a4e7db6f49bfa2c12d3d1eb78fcb6d1d370fa24a1c217c41a4505cf22233"
+    assert len(raw) == 5499
+    assert hashlib.sha256(raw).hexdigest() == (
+        "5ef1931fb8fa904af26964ad00d4335ce25a0363dc92107c44786cc7d70f0e4b"
+    )
+
+
+def process_directory(server, process_id: str) -> Path:
+    return server.home / ".krova" / "proc" / process_id
+
+
+def test_the_secret_and_the_url_are_deleted_once_the_webhook_is_delivered(
+    shell, server, hooks, tmp_path
+):
+    receiver = hooks()
+    started = shell.processes.start("true", on_exit=ExitHook(url=receiver.url, secret=SECRET))
+    directory = process_directory(server, started.id)
+
+    assert hook_state(shell, started.id).delivered
+
+    assert wait_for(lambda: not (directory / "hook.url").exists())
+    names = sorted(entry.name for entry in directory.iterdir())
+    assert "hook" not in names and "hook.body" not in names and "hook.msg" not in names
+    assert "hook.log" in names
+    assert shell.processes.get(started.id).hook == HookState(True, 200, 1)
+    shell.processes.remove(started.id)  # nothing is left that a delivery still needs
+
+
+def test_the_secret_and_the_url_are_deleted_when_the_webhook_gives_up(
+    shell, server, hooks, tmp_path
+):
+    receiver = hooks(statuses=[500])
+    started = shell.processes.start("true", on_exit=ExitHook(url=receiver.url, secret=SECRET))
+    directory = process_directory(server, started.id)
+
+    assert wait_for(lambda: "gave_up" in _log(tmp_path, started.id))
+
+    assert wait_for(lambda: not (directory / "hook.url").exists())
+    assert not (directory / "hook").exists()
+    assert shell.processes.get(started.id).hook == HookState(False, 500, 3)
+
+
+def test_a_missing_signing_tool_sends_nothing_and_logs_why(shell, server, hooks, tmp_path):
+    server.interface.path_override = path_without(tmp_path, "sha256sum")
+    receiver = hooks()
+    started = shell.processes.start("true", on_exit=ExitHook(url=receiver.url, secret=SECRET))
+    directory = process_directory(server, started.id)
+
+    assert wait_for(lambda: "gave_up" in _log(tmp_path, started.id))
+
+    lines = _log(tmp_path, started.id).splitlines()
+    assert len(lines) == 2
+    assert re.fullmatch(
+        r"attempt=1 tool=none status=- at=\d+ reason=missing_sha256sum", lines[0]
+    ), lines[0]
+    assert re.fullmatch(r"gave_up at=\d+", lines[1])
+    assert receiver.posts() == []
+    assert shell.processes.get(started.id).hook == HookState(False, None, 1)
+    assert wait_for(lambda: not (directory / "hook").exists())
+    assert not (directory / "hook.url").exists()
+
+
+def test_curl_runs_without_a_curlrc_and_without_url_globbing():
+    from krova._hook_script import HOOK_SENDER
+
+    assert "set -- -q -sS -g -o /dev/null" in HOOK_SENDER
+    assert "GNU Wget" in HOOK_SENDER
+    assert 'limit="timeout 12"' in HOOK_SENDER
+
+
+def planted_killable(server, receiver):
+    """A process directory whose wrapper is a stand-in sleeper, to run the kill script alone."""
+    process_id = "p" + "0" * 11 + "1"
+    directory = process_directory(server, process_id)
+    directory.mkdir(parents=True, mode=0o700)
+    fake = subprocess.Popen(
+        # Not a lone command: some shells (BusyBox) exec it and lose the directory argument.
+        ["sh", "-c", "sleep 60; true", "krova-proc", str(directory)],
+        start_new_session=True,
+    )
+    (directory / "pid").write_text(f"{fake.pid}\n")
+    (directory / "out").write_text("")
+    (directory / "err").write_text("")
+    (directory / "hook.url").write_text(receiver.url + "\n")
+    (directory / "hook.log").write_text("")
+    return process_id, directory, fake
+
+
+@pytest.mark.parametrize("wrapper_gone", [True, False])
+def test_kill_starts_the_sender_when_exit_appeared_but_the_wrapper_is_gone(
+    server, hooks, wrapper_gone
+):
+    """If ``exit`` shows up some other way and nobody is left to send the webhook, ``kill`` does;
+    while the wrapper is still there it is the wrapper's job, so ``kill`` stays out of it."""
+    from krova._hook_script import HOOK_SENDER
+    from krova.processes import _KILL
+
+    receiver = hooks()
+    process_id, directory, fake = planted_killable(server, receiver)
+    # Stands in for the signal: the exit appears, and the wrapper dies with it or is still there.
+    effect = f"command kill -9 {fake.pid}; " if wrapper_gone else ""
+    stub = f'kill() {{ {effect}echo 137 > "$d/exit"; return 0; }}\n'
+    arguments = [process_id, "KILL", "137", "1", HOOK_SENDER, "1 5 25"]
+    try:
+        subprocess.run(
+            ["sh", "-c", stub + _KILL, "krova", *arguments],
+            env={**os.environ, "HOME": str(server.home)},
+            check=True,
+            timeout=30,
+        )
+        if wrapper_gone:
+            assert wait_for(lambda: receiver.posts()), "the sender was never started"
+        else:
+            time.sleep(1.5)
+            assert receiver.posts() == []
+    finally:
+        fake.kill()
+        fake.wait()
+
+
+def test_kill_tries_the_group_in_each_form_the_shells_accept():
+    from krova.processes import _KILL
+
+    plain = _KILL.index('kill -s "$2" "-$p"')
+    dashes = _KILL.index('kill -s "$2" -- "-$p"')
+    bare = _KILL.index('kill -s "$2" "$p"')
+    assert plain < dashes < bare
 
 
 @pytest.mark.parametrize(
