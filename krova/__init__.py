@@ -1,7 +1,7 @@
 """Python SDK for the Krova Cloud API."""
 
 from .client import Krova
-from .cubes import Cube, Cubes, CubeSize, HostKey, ResizeResult, SshInfo
+from .cubes import Cube, CubePage, Cubes, CubeSize, HostKey, ResizeResult, SshInfo
 from .errors import (
     CubeFailedError,
     HostKeyMismatchError,
@@ -16,6 +16,7 @@ __all__ = [
     "Cube",
     "CubeFailedError",
     "CubeFiles",
+    "CubePage",
     "CubeShell",
     "CubeSize",
     "Cubes",

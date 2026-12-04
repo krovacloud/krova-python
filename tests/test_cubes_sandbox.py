@@ -9,7 +9,7 @@ import datetime
 import json
 
 import pytest
-from test_cubes import BASE, cube_json, json_response, make_client
+from test_cubes import cube_json, json_response, make_client
 
 from krova import KrovaError
 
@@ -257,7 +257,7 @@ def test_list_without_labels_sends_no_label_parameter():
 
     client.cubes.list()
 
-    assert str(rec.requests[0].url) == BASE
+    assert "label" not in rec.requests[0].url.params
 
 
 def test_list_with_an_empty_labels_mapping_sends_no_label_parameter():
@@ -266,7 +266,7 @@ def test_list_with_an_empty_labels_mapping_sends_no_label_parameter():
 
     client.cubes.list(labels={})
 
-    assert str(rec.requests[0].url) == BASE
+    assert "label" not in rec.requests[0].url.params
 
 
 def test_list_filters_by_labels_with_one_label_parameter_per_pair():
