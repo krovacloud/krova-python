@@ -117,13 +117,14 @@ def test_list_page_leaves_page_and_limit_to_the_api_when_not_given():
 # wake, restart ----------------------------------------------------------------------------------
 
 
-def test_wake_and_restart_post_to_their_routes():
+def test_wake_and_restart_post_to_their_routes_and_restart_returns_the_job_id():
     client, rec = make_client(
-        json_response(200, {"success": True}), json_response(200, {"success": True})
+        json_response(200, {"success": True}),
+        json_response(200, {"success": True, "jobId": "job_3"}),
     )
 
     assert client.cubes.wake("cub_1") is None
-    assert client.cubes.restart("cub_1") is None
+    assert client.cubes.restart("cub_1") == "job_3"
 
     assert [(r.method, r.url.path) for r in rec.requests] == [
         ("POST", f"{PATH}/cub_1/wake"),
@@ -144,12 +145,12 @@ def test_cube_handle_wake_restart_and_power_off_use_the_cube_id():
     client, rec = make_client(
         json_response(200, {"cube": cube_json("running")}),
         json_response(200, {"success": True}),
-        json_response(200, {"success": True}),
+        json_response(200, {"success": True, "jobId": "job_3"}),
     )
     cube = client.cubes.get("cub_1")
 
     cube.wake()
-    cube.restart()
+    assert cube.restart() == "job_3"
 
     assert [r.url.path for r in rec.requests[1:]] == [f"{PATH}/cub_1/wake", f"{PATH}/cub_1/restart"]
 

@@ -80,7 +80,7 @@ with Krova() as krova:
 | `krova.cubes.connect(id, private_key=...)` | Open an SSH connection to run commands and move files. |
 | `krova.cubes.power_off(id)` | Power the Cube off. |
 | `krova.cubes.wake(id)` | Start a stopped Cube. |
-| `krova.cubes.restart(id)` | Cold-restart a running Cube, which also picks up the host's current kernel. |
+| `krova.cubes.restart(id)` | Cold-restart a running Cube, which also picks up the host's current kernel. Returns the job id. |
 | `krova.cubes.restore(id, snapshot_id)` | Restore the Cube from one of its snapshots. |
 | `krova.cubes.delete(id)` | Delete the Cube. |
 

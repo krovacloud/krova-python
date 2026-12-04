@@ -82,7 +82,7 @@ def test_create_sends_url_events_and_description_and_returns_the_secret():
 
 
 def test_the_secret_never_shows_in_a_repr_or_on_the_webhook():
-    body = {"webhook": {**webhook_json(), "secret": "whsec_abc123"}}
+    body = {"webhook": {**webhook_json(description=None), "secret": "whsec_abc123"}}
     client, _ = make_client(json_response(201, body))
 
     created = client.webhooks.create(url="https://example.com/hook", events=["cube.running"])
@@ -96,7 +96,7 @@ def test_the_secret_never_shows_in_a_repr_or_on_the_webhook():
 
 
 def test_create_without_a_description_does_not_send_one():
-    body = {"webhook": {**webhook_json(), "secret": "whsec_abc"}}
+    body = {"webhook": {**webhook_json(description=None), "secret": "whsec_abc"}}
     client, rec = make_client(json_response(201, body))
 
     client.webhooks.create(url="https://example.com/hook", events=["cube.running"])

@@ -13,7 +13,7 @@ from .errors import (
 )
 from .imports import ImportPart
 from .shell import CubeFiles, CubeShell, RunResult
-from .webhooks import WebhookWithSecret
+from .webhooks import WebhookCreated
 
 __all__ = [
     "Cube",
@@ -35,5 +35,5 @@ __all__ = [
     "RunTimeoutError",
     "SshInfo",
     "WaitTimeoutError",
-    "WebhookWithSecret",
+    "WebhookCreated",
 ]

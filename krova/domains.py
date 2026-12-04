@@ -5,9 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Literal, Self
-
-from attrs import evolve
+from typing import Any, Literal
 
 from ._generated.api.domains import (
     delete_spaces_space_id_cubes_cube_id_domains_mapping_id as _delete_domain,
@@ -26,71 +24,20 @@ from ._generated.api.domains import (
 )
 from ._generated.models.dns_record import DnsRecord
 from ._generated.models.domain import Domain
-from ._generated.models.domain_proxy_protocol import DomainProxyProtocol
-from ._generated.models.domain_wildcard_cert_state import DomainWildcardCertState
 from ._generated.models.get_spaces_space_id_cubes_cube_id_domains_mapping_id_records_response_200 import (  # noqa: E501
     GetSpacesSpaceIdCubesCubeIdDomainsMappingIdRecordsResponse200,
 )
 from ._generated.models.post_spaces_space_id_cubes_cube_id_domains_body_origin_scheme import (
     PostSpacesSpaceIdCubesCubeIdDomainsBodyOriginScheme,
 )
-from ._generated.models.post_spaces_space_id_cubes_cube_id_domains_body_proxy_protocol import (
-    PostSpacesSpaceIdCubesCubeIdDomainsBodyProxyProtocol,
+from ._generated.models.post_spaces_space_id_cubes_cube_id_domains_body_proxy_protocol_type_0 import (  # noqa: E501
+    PostSpacesSpaceIdCubesCubeIdDomainsBodyProxyProtocolType0,
 )
 from ._generated.models.post_spaces_space_id_cubes_cube_id_domains_body_security_headers_mode import (  # noqa: E501
     PostSpacesSpaceIdCubesCubeIdDomainsBodySecurityHeadersMode,
 )
 from ._generated.types import UNSET, Unset
 from ._http import JsonBody, Transport, body_dict
-
-# TODO(krova#905): remove this workaround. The spec marks Domain.proxyProtocol and
-# wildcardCertState as nullable enums in the 3.0 form (``nullable: true``), which the generator
-# turns into a model that cannot hold null, while the API does send null: proxyProtocol when it
-# is off, wildcardCertState when the domain is not a wildcard. krova#905 is being extended to
-# write them in the 3.1 form. Once the spec is fixed and krova/_generated is regenerated, delete
-# this block and set ``_parse_domain = Domain.from_dict``.
-_NULLABLE_ENUMS: dict[str, tuple[str, Enum]] = {
-    "proxyProtocol": ("proxy_protocol", DomainProxyProtocol.V1),
-    "wildcardCertState": ("wildcard_cert_state", DomainWildcardCertState.READY),
-}
-
-
-class _NullableEnumDomain(Domain):
-    """A ``Domain`` that parses and serializes null for the two enums above.
-
-    Both directions go through a placeholder value and put the null back, so neither
-    ``from_dict`` nor ``to_dict`` raises on a domain that has a null there.
-    """
-
-    @classmethod
-    def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
-        patched = dict(src_dict)
-        nulled = []
-        for key, (attr, placeholder) in _NULLABLE_ENUMS.items():
-            if patched.get(key) is None:
-                patched[key] = placeholder.value
-                nulled.append(attr)
-        domain = super().from_dict(patched)
-        for attr in nulled:
-            setattr(domain, attr, None)
-        return domain
-
-    def to_dict(self) -> dict[str, Any]:
-        nulled = {
-            key: attr for key, (attr, _) in _NULLABLE_ENUMS.items() if getattr(self, attr) is None
-        }
-        if not nulled:
-            return super().to_dict()
-        placeholders = {attr: _NULLABLE_ENUMS[key][1] for key, attr in nulled.items()}
-        stand_in = evolve(self, **placeholders)  # a copy, so this domain is never changed
-        stand_in.additional_properties = self.additional_properties
-        data = Domain.to_dict(stand_in)
-        for key in nulled:
-            data[key] = None
-        return data
-
-
-_parse_domain = _NullableEnumDomain.from_dict
 
 
 def _enum(cls: type[Enum], value: str | None) -> str | None:
@@ -121,7 +68,7 @@ class Domains:
     def list(self, cube_id: str) -> list[Domain]:
         """List the domains attached to a Cube."""
         response = self._transport.call(_list_domains, self._space_id, cube_id)
-        return [_parse_domain(d) for d in response.json()["domains"]]
+        return [Domain.from_dict(d) for d in response.json()["domains"]]
 
     def create(
         self,
@@ -178,7 +125,7 @@ class Domains:
         )
         data = response.json()
         return DomainCreated(
-            domain=_parse_domain(data["domain"]),
+            domain=Domain.from_dict(data["domain"]),
             records=[DnsRecord.from_dict(r) for r in data["records"]],
         )
 
@@ -245,7 +192,7 @@ class Domains:
         response = self._transport.call(
             _update_domain, self._space_id, cube_id, mapping_id, body=body
         )
-        return _parse_domain(response.json()["domain"])
+        return Domain.from_dict(response.json()["domain"])
 
     def records(
         self, cube_id: str, mapping_id: str
@@ -269,7 +216,7 @@ class Domains:
         for key, enum in (
             ("security_headers_mode", PostSpacesSpaceIdCubesCubeIdDomainsBodySecurityHeadersMode),
             ("origin_scheme", PostSpacesSpaceIdCubesCubeIdDomainsBodyOriginScheme),
-            ("proxy_protocol", PostSpacesSpaceIdCubesCubeIdDomainsBodyProxyProtocol),
+            ("proxy_protocol", PostSpacesSpaceIdCubesCubeIdDomainsBodyProxyProtocolType0),
         ):
             if not isinstance(fields[key], Unset):
                 fields[key] = _enum(enum, fields[key])

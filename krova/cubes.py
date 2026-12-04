@@ -90,6 +90,9 @@ from ._generated.models.post_spaces_space_id_cubes_cube_id_resize_body_resources
 from ._generated.models.post_spaces_space_id_cubes_cube_id_resize_response_200 import (
     PostSpacesSpaceIdCubesCubeIdResizeResponse200,
 )
+from ._generated.models.post_spaces_space_id_cubes_cube_id_restart_response_200 import (
+    PostSpacesSpaceIdCubesCubeIdRestartResponse200,
+)
 from ._generated.models.post_spaces_space_id_cubes_cube_id_restore_body import (
     PostSpacesSpaceIdCubesCubeIdRestoreBody,
 )
@@ -380,9 +383,9 @@ class Cube:
         """Start this Cube if it is stopped. See ``Cubes.wake``."""
         self._cubes.wake(self.id)
 
-    def restart(self) -> None:
-        """Cold-restart this Cube. See ``Cubes.restart``."""
-        self._cubes.restart(self.id)
+    def restart(self) -> str:
+        """Cold-restart this Cube and return the job id. See ``Cubes.restart``."""
+        return self._cubes.restart(self.id)
 
     def restore(self, snapshot_id: str) -> None:
         """Restore this Cube from a snapshot. See ``Cubes.restore``."""
@@ -728,14 +731,15 @@ class Cubes:
         """Queue the start of a stopped Cube. Use ``cube.wait_until_running()`` to wait for it."""
         self._transport.call(_wake, self._space_id, cube_id)
 
-    def restart(self, cube_id: str) -> None:
-        """Queue a cold restart of a running Cube.
+    def restart(self, cube_id: str) -> str:
+        """Queue a cold restart of a running Cube and return the id of the background job.
 
         The hypervisor process is stopped and relaunched, so the Cube boots against the host's
         current kernel; disk state is kept. A Cube that is not running, or one already restarting,
         raises ``KrovaError`` with status 409.
         """
-        self._transport.call(_restart, self._space_id, cube_id)
+        response = self._transport.call(_restart, self._space_id, cube_id)
+        return PostSpacesSpaceIdCubesCubeIdRestartResponse200.from_dict(response.json()).job_id
 
     def restore(self, cube_id: str, snapshot_id: str) -> None:
         """Queue a restore of the Cube from one of its snapshots (see ``client.snapshots``)."""

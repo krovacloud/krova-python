@@ -43,9 +43,9 @@ def body_dict(**fields: Any) -> dict[str, Any]:
 class JsonBody:
     """A request body that is already a JSON-ready dict.
 
-    The generated request builders only call ``to_dict()`` on a body. Hand-built bodies use this
-    where the generated request model cannot hold a value the API accepts, such as ``null`` for
-    a nullable enum.
+    The generated request builders only call ``to_dict()`` on a body. Domains and imports use this
+    because they take many optional settings, nested mappings and ``None`` (which clears a
+    setting), and ``body_dict`` already drops the ones left unset.
     """
 
     def __init__(self, data: dict[str, Any]) -> None:

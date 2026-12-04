@@ -98,8 +98,7 @@ def test_list_returns_the_domains_of_the_cube():
 
 
 def test_a_domain_with_a_null_proxy_protocol_and_cert_state_parses():
-    """The API sends null for both when they are off or do not apply, which the spec's
-    nullable enums do not allow the generated model to hold."""
+    """The API sends null for both when they are off or do not apply."""
     client, _ = make_client(json_response(200, {"domains": [domain_json()]}))
 
     domain = client.domains.list("cub_1")[0]
