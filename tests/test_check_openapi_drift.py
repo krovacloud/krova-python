@@ -99,7 +99,9 @@ def test_a_pointer_the_live_api_already_serves_is_stale_and_fails(tmp_path, caps
     assert "remove them" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("pointer", ["", "paths", "/paths", "/components/schemas/Cube", "/paths/~1regions"])
+@pytest.mark.parametrize(
+    "pointer", ["", "paths", "/paths", "/components/schemas/Cube", "/paths/~1regions"]
+)
 def test_a_pointer_that_is_not_narrow_is_exit_2(tmp_path, pointer):
     assert run(tmp_path, spec(), spec(), {"ignore": [pointer]}) == 2
 

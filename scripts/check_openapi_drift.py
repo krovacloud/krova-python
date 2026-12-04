@@ -169,10 +169,11 @@ def required_sets(doc: Any) -> dict[str, str]:
 def report_lines(live: dict, snapshot: dict) -> list[str]:
     lines: list[str] = []
     live_paths, snap_paths = set(live.get("paths", {})), set(snapshot.get("paths", {}))
-    if live_paths - snap_paths:
-        lines.append(f"  new operations not in the snapshot: {', '.join(sorted(live_paths - snap_paths))}")
-    if snap_paths - live_paths:
-        lines.append(f"  operations the API no longer serves: {', '.join(sorted(snap_paths - live_paths))}")
+    added, removed = sorted(live_paths - snap_paths), sorted(snap_paths - live_paths)
+    if added:
+        lines.append(f"  new operations not in the snapshot: {', '.join(added)}")
+    if removed:
+        lines.append(f"  operations the API no longer serves: {', '.join(removed)}")
     live_schemas = set(live.get("components", {}).get("schemas", {}))
     snap_schemas = set(snapshot.get("components", {}).get("schemas", {}))
     if live_schemas - snap_schemas:
