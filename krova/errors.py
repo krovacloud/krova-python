@@ -90,6 +90,15 @@ class RunTimeoutError(KrovaError):
         self.stderr = stderr
 
 
+class ProcessError(KrovaError):
+    """A background process call on a Cube failed: there is no such process, it is still running
+    and cannot be removed, or it did not start. ``process_id`` is the id the call named."""
+
+    def __init__(self, message: str, *, process_id: str | None = None) -> None:
+        super().__init__(message)
+        self.process_id = process_id
+
+
 def error_from_response(response: httpx.Response) -> KrovaError:
     """Build a ``KrovaError`` from a non-2xx response.
 

@@ -5,23 +5,24 @@ The Python SDK for [Krova Cloud](https://krova.cloud). Create and manage Cubes, 
 - Every public REST operation and option: Cubes, domains, TCP mappings, snapshots, backups and backup shares, webhooks, Cube imports, the catalog and your Space. A test keeps it that way.
 - Cubes: create, get, list, update, rename, resize, set idle auto-stop, delete, power off, wake, restart, restore, set the SSH port, read SSH details and wait until running.
 - Sandboxes: Cubes that delete themselves after a deadline, when stopped or when idle, with labels to find them again.
-- Run commands and move files over the Cube's own SSH, with host keys checked on every connection.
+- Templates: keep a snapshot as a template and create new Cubes from it.
+- Run commands and move files over the Cube's own SSH, with host keys checked on every connection. Watch output live, and start background processes that keep running after you disconnect.
 - Tools for LangChain, CrewAI and the OpenAI Agents SDK, so an agent gets a Linux machine to work in.
 
 Also in Node: [`@krovacloud/sdk`](https://www.npmjs.com/package/@krovacloud/sdk), [`@krovacloud/cli`](https://www.npmjs.com/package/@krovacloud/cli) and [`@krovacloud/mcp`](https://www.npmjs.com/package/@krovacloud/mcp). The REST API is documented at [krova.cloud/docs/api](https://krova.cloud/docs/api).
 
 ## Install
 
-Python 3.11 or newer. The current release is `v0.2.1`.
+Python 3.11 or newer. The current release is `v0.3.0`.
 
 ```bash
-pip install "krova @ git+https://github.com/krovacloud/krova-python@v0.2.1"
+pip install "krova @ git+https://github.com/krovacloud/krova-python@v0.3.0"
 ```
 
 Or install the wheel attached to the release:
 
 ```bash
-pip install "https://github.com/krovacloud/krova-python/releases/download/v0.2.1/krova-0.2.1-py3-none-any.whl"
+pip install "https://github.com/krovacloud/krova-python/releases/download/v0.3.0/krova-0.3.0-py3-none-any.whl"
 ```
 
 Every release lists the SHA256 of its wheel and sdist in `SHA256SUMS`. The agent framework extras are in [Agent framework tools](#agent-framework-tools).
@@ -57,7 +58,7 @@ with Krova() as krova:
 
 `Krova(api_key=None, space_id=None, base_url=None)` falls back to `KROVA_API_KEY` and `KROVA_SPACE_ID`. `base_url` is optional: it falls back to `KROVA_BASE_URL`, then to `https://krova.cloud`, and the resolved value is `krova.base_url`.
 
-`image` is an id from the images catalog (`GET /api/v1/images`), for example `ubuntu-24.04` or `ubuntu-24.04-docker`. `create` also takes `region`, `user_data` (a cloud-init script), `termination_protection`, `idle_timeout_minutes`, the [sandbox options](#sandboxes) and `idempotency_key`.
+`image` is an id from the images catalog (`GET /api/v1/images`), for example `ubuntu-24.04` or `ubuntu-24.04-docker`. Pass exactly one of `image` and `snapshot_id`: see [Templates](#templates). `create` also takes `region`, `user_data` (a cloud-init script), `termination_protection`, `idle_timeout_minutes`, the [sandbox options](#sandboxes) and `idempotency_key`.
 
 ## Cubes
 
@@ -92,7 +93,8 @@ The SDK covers every public operation of the [REST API](https://krova.cloud/docs
 | --- | --- |
 | `krova.domains` | `list`, `create`, `update`, `records`, `delete` |
 | `krova.tcp_mappings` | `list`, `create`, `delete` |
-| `krova.snapshots` | `list`, `create`, `delete`, `restore` |
+| `krova.snapshots` | `list`, `create`, `set_template`, `delete`, `restore` |
+| `krova.templates` | `list`, `delete` |
 | `krova.backups` | `list`, `get`, `download`, `share` |
 | `krova.backup_shares` | `list`, `accept`, `decline`, `cancel` |
 | `krova.imports` | `check_config`, `initiate`, `upload_parts`, `complete`, `get`, `cancel` |
@@ -147,6 +149,31 @@ The options on `create`. Each one you leave out takes the API's default.
 A Cube with `termination_protection` can't have an auto-delete: the API answers 400, and a PATCH that sets a deadline on a protected Cube fails the same way. `set_sandbox(True)` and a repeated `set_delete_after` move the deadline every time, and `set_sandbox(True)` also turns snapshots and the delete backup off again. `set_labels` replaces every label, so send the pairs you want to keep. A sandbox option on a Cube that is already being deleted raises status 409. `list(labels=...)` raises status 503 while Krova is still applying an update that adds labels; it never returns the unfiltered list, so try again in a minute.
 
 After create, `cubes.update(id, ...)` changes any of these, and `set_delete_after`, `set_sandbox` and `set_labels` are shortcuts for the common ones. For example, `krova.cubes.update(cube.id, delete_when_stopped=True, backup_on_delete=False)`.
+
+## Templates
+
+A template is a snapshot you keep to start new Cubes from. Mark a snapshot as one, then create Cubes from it with `snapshot_id` in place of `image`.
+
+```python
+snapshot = krova.snapshots.create(cube.id, name="golden")
+# wait until its status is "completed"
+krova.snapshots.set_template(cube.id, snapshot.id, True)  # False clears the mark
+
+fork = krova.cubes.create(
+    name="worker-1",
+    snapshot_id=snapshot.id,  # the new Cube takes the snapshot's image
+    vcpu=2,
+    ram_gb=4,
+    disk_gb=40,  # at least what the snapshot needs
+    ssh_public_key=public_key,
+)
+
+for template in krova.templates.list():  # includes templates whose source Cube is gone
+    print(template.id, template.name, template.source_cube_id)
+krova.templates.delete(snapshot.id)
+```
+
+A template is a snapshot with `is_template` true, so retention and automatic pruning never remove it, and it outlives the Cube it was taken from (`source_cube_id` is then `None`). The snapshot must be `completed` and in the same Space. Creating from one needs the same permission as any create, plus access to the snapshot's source Cube while it exists. `image` and `snapshot_id` together raise `ValueError` before anything is sent, and so does passing neither; `idempotency_key` works as on any create.
 
 ## Domains, ports, snapshots and the rest
 
@@ -256,13 +283,60 @@ with krova.cubes.connect(cube.id, private_key=open("id_ed25519").read()) as shel
 
 The Cube's host keys come from the API and are checked on every connection. If the server presents any other key, or the API has no keys for the Cube yet because it is still booting, `HostKeyMismatchError` is raised and nothing is sent. Pass `host_keys=[...]` to use keys you already hold.
 
+### Live output
+
+`run` takes `on_stdout` and `on_stderr`. Each gets the output as `str` pieces while the command runs, and `run` still returns everything at the end. The callbacks run on a reader thread, one per stream, so keep them short and thread-safe. A character split across two pieces is held back until it is whole. If a callback raises, the command is cut off and the exception comes out of `run`.
+
+```python
+result = shell.run("make -j4", cwd="/srv/app", on_stdout=print, on_stderr=print)
+```
+
+`spawn` starts a command and returns at once with a handle. It takes the same `command`, `cwd` and `env` as `run`. Unlike `run`, stdin stays open until you close it.
+
+```python
+proc = shell.spawn(["python", "-u", "train.py"], cwd="/srv/app")
+for line in proc.stdout:  # str pieces as they arrive; proc.stderr works the same
+    print(line, end="")
+proc.write("stop\n")  # to stdin; a str is sent as UTF-8
+proc.close_stdin()
+proc.kill()  # "TERM" by default; "KILL", "INT" and so on by name
+status = proc.wait(timeout=30)  # ExitStatus(exit_code=..., signal=...)
+```
+
+Read `stdout` and `stderr` from separate threads when you need both live; output you do not read waits in memory. `proc.stdout.iter_bytes()` gives raw `bytes` for output that is not text. `wait` raises `RunTimeoutError` after `timeout` and the process keeps running. `signal` is the name of the signal that ended the process (`"TERM"`), and `exit_code` is -1 then. `kill` sends the SSH `signal` request, which OpenSSH 7.9 and newer honors for a limited set of signals (the OpenSSH 7.9 release notes), and not for a session that runs a forced command; it reaches the shell that started the command, so use `shell.processes` for something you need to stop with everything it started. A spawned process lives only as long as the SSH connection, and `proc.close()` (or leaving a `with` block) cuts it off.
+
+### Background processes
+
+`shell.processes` starts commands that keep running after your connection ends, so a long job survives a dropped network or a restarted script. Each runs under `setsid nohup`, in its own process group, with its output in files under `~/.krova/proc/<id>/` on the Cube (a directory only your user can open): `out`, `err`, `pid` and `exit`.
+
+```python
+job = shell.processes.start(["./nightly.sh"], name="nightly", cwd="/srv/app", env={"MODE": "full"})
+print(job.id, job.pid)
+
+# later, from this connection or a new one
+for p in shell.processes.list():  # id, name, pid, running, exit_code, started_at (UTC)
+    print(p.id, p.name, p.running, p.exit_code)
+
+chunk = shell.processes.logs(job.id)  # stream="err" for stderr
+print(chunk.text)
+more = shell.processes.logs(job.id, offset=chunk.offset)  # only what is new since then
+for piece in shell.processes.logs(job.id, offset=more.offset, follow=True):
+    print(piece.text, end="")  # until the process ends
+
+shell.processes.wait(job.id, timeout=600)  # ProcessInfo with exit_code
+shell.processes.kill(job.id, "TERM")  # the whole process group; exit code 143
+shell.processes.remove(job.id)  # deletes the logs; refused while it runs
+```
+
+The SDK makes the id, and it matches `[a-z0-9][a-z0-9-]{0,62}`: any other id raises `ValueError` before a command is sent. Every argument reaches the Cube's shell quoted. `logs` reads by byte offset, so a client that dropped resumes from the last `LogChunk.offset`; `follow=True` polls the Cube four times a second and stops once the process has ended and its output is read. A process killed with `KILL` leaves no exit code (`exit_code` is `None`, `running` is false). A background process gets no stdin and ignores `INT`. A call on an id that is gone raises `ProcessError`, as does `remove` on a running process. This needs `setsid`, `nohup`, `base64` and `stat` in the Cube; Ubuntu and Debian include them. It was tested against OpenSSH and `sh` in a Debian container, not yet against a live Krova Cube.
+
 ## Agent framework tools
 
 Give an agent three tools bound to one open `CubeShell`: `krova_run(command, cwd=None, timeout=None)`, `krova_read_file(path)` and `krova_write_file(path, content)`. Commands run in the Cube, a Linux VM, over SSH, as the user you connected with, so give each agent a Cube of its own. Each tool returns text. `krova_run` returns the exit code, stdout and stderr, and an error comes back as text starting with `Error:` so the model can react. Stdout, stderr and a file read are each cut at 32 KB, and the result says when they were; pass `max_output_bytes=` to `krova_tools` to change it. You close the shell.
 
 Each framework is an optional extra. `krova[crewai]` and `krova[openai-agents]` need different `openai` majors, so install only one of those two in an environment.
 
-LangChain (`pip install "krova[langchain] @ git+https://github.com/krovacloud/krova-python@v0.2.1"`):
+LangChain (`pip install "krova[langchain] @ git+https://github.com/krovacloud/krova-python@v0.3.0"`):
 
 ```python
 from krova.integrations.langchain import krova_tools
@@ -271,7 +345,7 @@ with krova.cubes.connect(cube.id, private_key=key) as shell:
     tools = krova_tools(shell)  # list of BaseTool, for example model.bind_tools(tools)
 ```
 
-CrewAI (`pip install "krova[crewai] @ git+https://github.com/krovacloud/krova-python@v0.2.1"`):
+CrewAI (`pip install "krova[crewai] @ git+https://github.com/krovacloud/krova-python@v0.3.0"`):
 
 ```python
 from crewai import Agent
@@ -281,7 +355,7 @@ with krova.cubes.connect(cube.id, private_key=key) as shell:
     coder = Agent(role="Engineer", goal="Fix the build", backstory="...", tools=krova_tools(shell))
 ```
 
-OpenAI Agents SDK (`pip install "krova[openai-agents] @ git+https://github.com/krovacloud/krova-python@v0.2.1"`):
+OpenAI Agents SDK (`pip install "krova[openai-agents] @ git+https://github.com/krovacloud/krova-python@v0.3.0"`):
 
 ```python
 from agents import Agent, Runner
@@ -300,7 +374,7 @@ Status 429 means you hit a limit. Each API key may make 600 requests per minute.
 
 Every 429 carries a `Retry-After` header with the seconds to wait, but `KrovaError` does not keep response headers. For a create over its limit, `message` names the plan and the allowance. On a plan that allows no new Cubes the header is left out, because waiting does not help. The SDK does not retry for you, so back off before you call again.
 
-`wait_until_running` raises `WaitTimeoutError` on timeout and `CubeFailedError` if the Cube ends up in `error`, `deleted`, `stopped` or `stopping`. Both are `KrovaError` subclasses, as are `HostKeyMismatchError`, `PrivateKeyError` and `RunTimeoutError`.
+`wait_until_running` raises `WaitTimeoutError` on timeout and `CubeFailedError` if the Cube ends up in `error`, `deleted`, `stopped` or `stopping`. Both are `KrovaError` subclasses, as are `HostKeyMismatchError`, `PrivateKeyError`, `RunTimeoutError` and `ProcessError`.
 
 ## Development
 
@@ -321,7 +395,7 @@ scripts/generate.sh
 
 CI keeps three things in step. `scripts/check_openapi_drift.py` fails when `openapi.json` no longer matches the live spec (exit 1; exit 2 means it could not reach the spec, which is a warning and never a pass). A step regenerates `krova/_generated` and fails on any diff. `tests/test_parity.py` fails when an operation or option in `openapi.json` has no Python method or keyword in `parity.json`. When the snapshot is ahead of the live API, `openapi-pending.json` lists the spec pointers allowed to differ; empty it after the API deploys.
 
-The hand-written API is `krova/client.py`, one module per resource (`cubes.py`, `domains.py`, `tcp_mappings.py`, `snapshots.py`, `backups.py`, `imports.py`, `webhooks.py` and `catalog.py`), `krova/models.py`, `krova/shell.py` and `krova/errors.py`.
+The hand-written API is `krova/client.py`, one module per resource (`cubes.py`, `domains.py`, `tcp_mappings.py`, `snapshots.py`, `templates.py`, `backups.py`, `imports.py`, `webhooks.py` and `catalog.py`), `krova/models.py`, `krova/shell.py`, `krova/processes.py` and `krova/errors.py`. The tests in `tests/test_live_exec.py` and `tests/test_processes.py` run real shell commands behind a local SSH server (`tests/exec_server.py`), and `tests/test_sshd.py` uses a real OpenSSH `sshd` when one is installed and skips otherwise; `setsid` is Linux only, so the process tests skip on macOS.
 
 ## Releasing
 
