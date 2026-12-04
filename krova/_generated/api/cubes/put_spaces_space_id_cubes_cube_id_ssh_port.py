@@ -10,6 +10,9 @@ from ...models.error import Error
 from ...models.put_spaces_space_id_cubes_cube_id_ssh_port_body import (
     PutSpacesSpaceIdCubesCubeIdSshPortBody,
 )
+from ...models.put_spaces_space_id_cubes_cube_id_ssh_port_response_200 import (
+    PutSpacesSpaceIdCubesCubeIdSshPortResponse200,
+)
 from ...types import Response
 
 
@@ -39,9 +42,12 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Any | Error | None:
+) -> Any | Error | PutSpacesSpaceIdCubesCubeIdSshPortResponse200 | None:
     if response.status_code == 200:
-        response_200 = cast(Any, None)
+        response_200 = PutSpacesSpaceIdCubesCubeIdSshPortResponse200.from_dict(
+            response.json()
+        )
+
         return response_200
 
     if response.status_code == 400:
@@ -71,7 +77,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[Any | Error]:
+) -> Response[Any | Error | PutSpacesSpaceIdCubesCubeIdSshPortResponse200]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -86,7 +92,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: PutSpacesSpaceIdCubesCubeIdSshPortBody,
-) -> Response[Any | Error]:
+) -> Response[Any | Error | PutSpacesSpaceIdCubesCubeIdSshPortResponse200]:
     """Change a Cube's SSH port
 
      Sets the port INSIDE the Cube that SSH is forwarded to — NOT the host port you connect to. The host
@@ -104,7 +110,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | Error]
+        Response[Any | Error | PutSpacesSpaceIdCubesCubeIdSshPortResponse200]
     """
 
     kwargs = _get_kwargs(
@@ -126,7 +132,7 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     body: PutSpacesSpaceIdCubesCubeIdSshPortBody,
-) -> Any | Error | None:
+) -> Any | Error | PutSpacesSpaceIdCubesCubeIdSshPortResponse200 | None:
     """Change a Cube's SSH port
 
      Sets the port INSIDE the Cube that SSH is forwarded to — NOT the host port you connect to. The host
@@ -144,7 +150,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | Error
+        Any | Error | PutSpacesSpaceIdCubesCubeIdSshPortResponse200
     """
 
     return sync_detailed(
@@ -161,7 +167,7 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: PutSpacesSpaceIdCubesCubeIdSshPortBody,
-) -> Response[Any | Error]:
+) -> Response[Any | Error | PutSpacesSpaceIdCubesCubeIdSshPortResponse200]:
     """Change a Cube's SSH port
 
      Sets the port INSIDE the Cube that SSH is forwarded to — NOT the host port you connect to. The host
@@ -179,7 +185,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | Error]
+        Response[Any | Error | PutSpacesSpaceIdCubesCubeIdSshPortResponse200]
     """
 
     kwargs = _get_kwargs(
@@ -199,7 +205,7 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     body: PutSpacesSpaceIdCubesCubeIdSshPortBody,
-) -> Any | Error | None:
+) -> Any | Error | PutSpacesSpaceIdCubesCubeIdSshPortResponse200 | None:
     """Change a Cube's SSH port
 
      Sets the port INSIDE the Cube that SSH is forwarded to — NOT the host port you connect to. The host
@@ -217,7 +223,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | Error
+        Any | Error | PutSpacesSpaceIdCubesCubeIdSshPortResponse200
     """
 
     return (

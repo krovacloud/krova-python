@@ -9,9 +9,9 @@ from attrs import field as _attrs_field
 from dateutil.parser import isoparse
 
 from ..models.domain_origin_scheme import DomainOriginScheme
-from ..models.domain_proxy_protocol import DomainProxyProtocol
+from ..models.domain_proxy_protocol_type_0 import DomainProxyProtocolType0
 from ..models.domain_security_headers_mode import DomainSecurityHeadersMode
-from ..models.domain_wildcard_cert_state import DomainWildcardCertState
+from ..models.domain_wildcard_cert_state_type_0 import DomainWildcardCertStateType0
 
 if TYPE_CHECKING:
     from ..models.domain_cors_config_type_0 import DomainCorsConfigType0
@@ -50,9 +50,9 @@ class Domain:
         basic_auth_enabled (bool):
         cors_config (DomainCorsConfigType0 | None):
         origin_scheme (DomainOriginScheme):
-        proxy_protocol (DomainProxyProtocol):
+        proxy_protocol (DomainProxyProtocolType0 | None):
         is_wildcard (bool):
-        wildcard_cert_state (DomainWildcardCertState):
+        wildcard_cert_state (DomainWildcardCertStateType0 | None):
         acme_delegation_target (None | str):
         created_at (datetime.datetime):
         updated_at (datetime.datetime):
@@ -76,9 +76,9 @@ class Domain:
     basic_auth_enabled: bool
     cors_config: DomainCorsConfigType0 | None
     origin_scheme: DomainOriginScheme
-    proxy_protocol: DomainProxyProtocol
+    proxy_protocol: DomainProxyProtocolType0 | None
     is_wildcard: bool
-    wildcard_cert_state: DomainWildcardCertState
+    wildcard_cert_state: DomainWildcardCertStateType0 | None
     acme_delegation_target: None | str
     created_at: datetime.datetime
     updated_at: datetime.datetime
@@ -157,11 +157,19 @@ class Domain:
 
         origin_scheme = self.origin_scheme.value
 
-        proxy_protocol = self.proxy_protocol.value
+        proxy_protocol: None | str
+        if isinstance(self.proxy_protocol, DomainProxyProtocolType0):
+            proxy_protocol = self.proxy_protocol.value
+        else:
+            proxy_protocol = self.proxy_protocol
 
         is_wildcard = self.is_wildcard
 
-        wildcard_cert_state = self.wildcard_cert_state.value
+        wildcard_cert_state: None | str
+        if isinstance(self.wildcard_cert_state, DomainWildcardCertStateType0):
+            wildcard_cert_state = self.wildcard_cert_state.value
+        else:
+            wildcard_cert_state = self.wildcard_cert_state
 
         acme_delegation_target: None | str
         acme_delegation_target = self.acme_delegation_target
@@ -347,11 +355,39 @@ class Domain:
 
         origin_scheme = DomainOriginScheme(d.pop("originScheme"))
 
-        proxy_protocol = DomainProxyProtocol(d.pop("proxyProtocol"))
+        def _parse_proxy_protocol(data: object) -> DomainProxyProtocolType0 | None:
+            if data is None:
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                proxy_protocol_type_0 = DomainProxyProtocolType0(data)
+
+                return proxy_protocol_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(DomainProxyProtocolType0 | None, data)
+
+        proxy_protocol = _parse_proxy_protocol(d.pop("proxyProtocol"))
 
         is_wildcard = d.pop("isWildcard")
 
-        wildcard_cert_state = DomainWildcardCertState(d.pop("wildcardCertState"))
+        def _parse_wildcard_cert_state(
+            data: object,
+        ) -> DomainWildcardCertStateType0 | None:
+            if data is None:
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                wildcard_cert_state_type_0 = DomainWildcardCertStateType0(data)
+
+                return wildcard_cert_state_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(DomainWildcardCertStateType0 | None, data)
+
+        wildcard_cert_state = _parse_wildcard_cert_state(d.pop("wildcardCertState"))
 
         def _parse_acme_delegation_target(data: object) -> None | str:
             if data is None:

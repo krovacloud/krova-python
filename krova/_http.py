@@ -7,6 +7,7 @@ from typing import Any, Protocol
 import httpx
 
 from ._generated.client import AuthenticatedClient
+from ._generated.types import UNSET
 from .errors import error_from_response
 
 API_PATH = "/api/v1"
@@ -22,6 +23,36 @@ def api_url(base_url: str) -> str:
     """Add ``/api/v1`` to a site origin; a URL that already ends in it passes through."""
     base = base_url.rstrip("/")
     return base if base.endswith(API_PATH) else base + API_PATH
+
+
+def camel(name: str) -> str:
+    """``max_request_body_mb`` becomes ``maxRequestBodyMb``, the name the API uses."""
+    head, *rest = name.split("_")
+    return head + "".join(part.capitalize() for part in rest)
+
+
+def body_dict(**fields: Any) -> dict[str, Any]:
+    """The request body for the fields that were given, under their API names.
+
+    A field left as ``UNSET`` is dropped; ``None`` stays, because for the nullable fields it is
+    the API's way to clear a setting.
+    """
+    return {camel(name): value for name, value in fields.items() if value is not UNSET}
+
+
+class JsonBody:
+    """A request body that is already a JSON-ready dict.
+
+    The generated request builders only call ``to_dict()`` on a body. Domains and imports use this
+    because they take many optional settings, nested mappings and ``None`` (which clears a
+    setting), and ``body_dict`` already drops the ones left unset.
+    """
+
+    def __init__(self, data: dict[str, Any]) -> None:
+        self._data = data
+
+    def to_dict(self) -> dict[str, Any]:
+        return dict(self._data)
 
 
 class Transport:

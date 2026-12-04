@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "krova"
-version = "0.1.2"
+version = "0.2.0"
 description = "Python SDK for the Krova Cloud API."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -29,6 +29,11 @@ dev = [
 
 [tool.hatch.build.targets.wheel]
 packages = ["krova"]
+
+[tool.hatch.build.targets.sdist]
+# Hatch already skips what .gitignore lists; this keeps the agent folder out even if that ever
+# changes, because the repo is public and the sdist is published.
+exclude = [".claude"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

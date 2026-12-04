@@ -2,7 +2,9 @@
 
 The Python SDK for [Krova Cloud](https://krova.cloud). Create and manage Cubes, run commands in them and move files, from your own code or from an AI agent.
 
-- Cubes: create, get, list, rename, resize, set idle auto-stop, delete, power off, read SSH details and wait until running.
+- Every public REST operation and option: Cubes, domains, TCP mappings, snapshots, backups and backup shares, webhooks, Cube imports, the catalog and your Space. A test keeps it that way.
+- Cubes: create, get, list, update, rename, resize, set idle auto-stop, delete, power off, wake, restart, restore, set the SSH port, read SSH details and wait until running.
+- Sandboxes: Cubes that delete themselves after a deadline, when stopped or when idle, with labels to find them again.
 - Run commands and move files over the Cube's own SSH, with host keys checked on every connection.
 - Tools for LangChain, CrewAI and the OpenAI Agents SDK, so an agent gets a Linux machine to work in.
 
@@ -10,16 +12,16 @@ Also in Node: [`@krovacloud/sdk`](https://www.npmjs.com/package/@krovacloud/sdk)
 
 ## Install
 
-Python 3.11 or newer. The current release is `v0.1.2`.
+Python 3.11 or newer. The current release is `v0.2.0`.
 
 ```bash
-pip install "krova @ git+https://github.com/krovacloud/krova-python@v0.1.2"
+pip install "krova @ git+https://github.com/krovacloud/krova-python@v0.2.0"
 ```
 
 Or install the wheel attached to the release:
 
 ```bash
-pip install "https://github.com/krovacloud/krova-python/releases/download/v0.1.2/krova-0.1.2-py3-none-any.whl"
+pip install "https://github.com/krovacloud/krova-python/releases/download/v0.2.0/krova-0.2.0-py3-none-any.whl"
 ```
 
 Every release lists the SHA256 of its wheel and sdist in `SHA256SUMS`. The agent framework extras are in [Agent framework tools](#agent-framework-tools).
@@ -55,7 +57,7 @@ with Krova() as krova:
 
 `Krova(api_key=None, space_id=None, base_url=None)` falls back to `KROVA_API_KEY` and `KROVA_SPACE_ID`. `base_url` is optional: it falls back to `KROVA_BASE_URL`, then to `https://krova.cloud`, and the resolved value is `krova.base_url`.
 
-`image` is an id from the images catalog (`GET /api/v1/images`), for example `ubuntu-24.04` or `ubuntu-24.04-docker`. `create` also takes `region`, `user_data` (a cloud-init script), `termination_protection`, `idle_timeout_minutes` and `idempotency_key`.
+`image` is an id from the images catalog (`GET /api/v1/images`), for example `ubuntu-24.04` or `ubuntu-24.04-docker`. `create` also takes `region`, `user_data` (a cloud-init script), `termination_protection`, `idle_timeout_minutes`, the [sandbox options](#sandboxes) and `idempotency_key`.
 
 ## Cubes
 
@@ -63,20 +65,175 @@ with Krova() as krova:
 | --- | --- |
 | `krova.cubes.create(...)` | Create a Cube; it starts out `pending`. |
 | `krova.cubes.get(id)` | Get one Cube. |
-| `krova.cubes.list()` | List the Space's Cubes. |
+| `krova.cubes.list(labels=None)` | List every Cube in the Space, reading each page; `labels={"team": "ml"}` keeps only the Cubes that carry every pair. |
+| `krova.cubes.list_page(page=None, limit=None, labels=None)` | One page (the API returns 10 by default, at most 100), as a `CubePage` with `cubes`, `page`, `limit`, `total` and `total_pages`. |
+| `krova.cubes.update(id, **fields)` | Change any of `name`, `termination_protection`, `idle_timeout_minutes`, `delete_after`, `sandbox`, `labels`, `delete_when_stopped`, `idle_action`, `auto_snapshots` and `backup_on_delete`; only what you pass is sent, and `None` clears the nullable ones. |
 | `krova.cubes.rename(id, name)` | Rename the Cube and return it. |
 | `krova.cubes.resize(id, vcpu=..., ram_gb=..., disk_gb=...)` | Queue a resize of the sizes you pass. Returns the queued job: `job_id`, `is_live`, `requires_restart`, `previous` and `requested`. |
 | `krova.cubes.set_idle_timeout(id, minutes)` | Set the idle auto-stop timeout (10 to 10080 minutes), or pass `None` to turn it off. |
+| `krova.cubes.set_delete_after(id, minutes)` | Set the deletion deadline (5 to 43200 minutes from now), or pass `None` to remove it. Calling it again is the keep-alive. |
+| `krova.cubes.set_sandbox(id, on)` | Turn the sandbox shortcut on or off. |
+| `krova.cubes.set_labels(id, labels)` | Replace the Cube's labels; `{}` clears them. |
+| `krova.cubes.set_termination_protection(id, on)` | Turn termination protection on or off. While it is on, deleting the Cube raises status 409. |
 | `krova.cubes.ssh(id)` | Read the Cube's SSH host, port, user and host keys. |
+| `krova.cubes.set_ssh_port(id, cube_port)` | Set the port inside the Cube that SSH forwards to (default 22). This is not the host port you connect to. |
 | `krova.cubes.connect(id, private_key=...)` | Open an SSH connection to run commands and move files. |
 | `krova.cubes.power_off(id)` | Power the Cube off. |
+| `krova.cubes.wake(id)` | Start a stopped Cube. |
+| `krova.cubes.restart(id)` | Cold-restart a running Cube, which also picks up the host's current kernel. Returns the job id. |
+| `krova.cubes.restore(id, snapshot_id)` | Restore the Cube from one of its snapshots. |
 | `krova.cubes.delete(id)` | Delete the Cube. |
 
-A `Cube` has `id`, `name`, `state`, `public_ipv4`, `ssh_user`, `idle_timeout_minutes` and `last_active_at`, and the same actions as methods: `cube.refresh()`, `cube.rename(name)`, `cube.resize(...)`, `cube.set_idle_timeout(minutes)`, `cube.ssh()`, `cube.connect(...)`, `cube.power_off()`, `cube.delete()` and `cube.wait_until_running(timeout=300)`.
+A `Cube` has `id`, `name`, `state`, `public_ipv4`, `ssh_user`, `idle_timeout_minutes`, `last_active_at` and the sandbox fields `sandbox`, `delete_after`, `delete_at`, `delete_when_stopped`, `idle_action`, `auto_snapshots`, `backup_on_delete` and `labels`, and the same actions as methods: `cube.refresh()`, `cube.update(...)`, `cube.rename(name)`, `cube.resize(...)`, `cube.set_idle_timeout(minutes)`, `cube.set_delete_after(minutes)`, `cube.set_sandbox(on)`, `cube.set_labels(labels)`, `cube.set_termination_protection(on)`, `cube.ssh()`, `cube.set_ssh_port(port)`, `cube.connect(...)`, `cube.power_off()`, `cube.wake()`, `cube.restart()`, `cube.restore(snapshot_id)`, `cube.delete()` and `cube.wait_until_running(timeout=300)`.
 
-The SDK covers Cubes, the SSH session into them and the agent tools built on it. It has no calls for waking or restarting a Cube, domains, snapshots, TCP mappings, backups, webhooks, imports, the images and regions catalogs, or turning termination protection on or off after create. Use the [REST API](https://krova.cloud/docs/api) or the `@krovacloud/cli` for those.
+The SDK covers every public operation of the [REST API](https://krova.cloud/docs/api), with every option as a keyword argument, and the SSH session into Cubes and the agent tools built on it. `tests/test_parity.py` checks `openapi.json` against `parity.json`, which maps each operation and each field to a Python method and keyword, so a new API option cannot ship without one. The one part of the API the SDK leaves out is the device login flow behind `krova login`, because you already hold an API key. The models the calls return are importable from `krova.models`.
+
+| Resource | Calls |
+| --- | --- |
+| `krova.domains` | `list`, `create`, `update`, `records`, `delete` |
+| `krova.tcp_mappings` | `list`, `create`, `delete` |
+| `krova.snapshots` | `list`, `create`, `delete`, `restore` |
+| `krova.backups` | `list`, `get`, `download`, `share` |
+| `krova.backup_shares` | `list`, `accept`, `decline`, `cancel` |
+| `krova.imports` | `check_config`, `initiate`, `upload_parts`, `complete`, `get`, `cancel` |
+| `krova.webhooks` | `list`, `get`, `create`, `delete`, `deliveries` |
+| `krova.catalog` | `regions`, `images`, `pricing` |
+| `krova.get_space()` | The Space your API key belongs to |
+
+Every call that creates something takes an `idempotency_key` where the API supports one (Cubes, resizes, domains, TCP mappings, snapshots and backup shares), so a retry returns the original instead of making a second one.
 
 Idle auto-stop powers a Cube off after the number of idle minutes you set, and keeps its disk. Set it when you create the Cube (`idle_timeout_minutes=30`) or any time after with `set_idle_timeout`. A resize only changes the sizes you pass; the Cube keeps its current size until the queued job finishes, and disk can only grow.
+
+## Sandboxes
+
+A sandbox is a Cube that deletes itself, for a CI run, a code-execution step or an agent's scratch machine. Pass `sandbox=True` and the Cube deletes itself after 24 hours, with automatic snapshots and the backup kept on delete off.
+
+```python
+cube = krova.cubes.create(
+    name="ci-run-42",
+    image="ubuntu-24.04",
+    vcpu=2,
+    ram_gb=4,
+    disk_gb=20,
+    ssh_public_key=public_key,
+    sandbox=True,
+    delete_after=120,  # whole minutes, 5 to 43200: replaces the 24-hour default
+    labels={"team": "ml", "ci": "run-42"},
+)
+print(cube.delete_at)  # when Krova deletes it
+
+cube.set_delete_after(120)  # keep it alive: a new deadline 120 minutes from now
+cube.set_delete_after(None)  # remove the deadline
+cube.set_sandbox(False)  # make it permanent, with snapshots and the delete backup back on
+
+for box in krova.cubes.list(labels={"ci": "run-42"}):
+    box.delete()
+```
+
+The options on `create`. Each one you leave out takes the API's default.
+
+| Option | What it does |
+| --- | --- |
+| `sandbox` | The shortcut above. Anything else you pass wins over it, but a sandbox must still delete itself: keep the 24-hour deadline, or pass `delete_when_stopped=True` or `idle_action="delete"` in its place. |
+| `delete_after` | Delete the Cube this many whole minutes from now, 5 to 43200 (30 days). The response carries the deadline as `cube.delete_at`. |
+| `delete_when_stopped` | Delete the Cube when it stops, instead of keeping it stopped. |
+| `idle_action` | `"stop"` (the default) or `"delete"` when the Cube has been idle for `idle_timeout_minutes`. `"delete"` needs `idle_timeout_minutes`. |
+| `auto_snapshots` | Automatic snapshots on your plan's schedule. Defaults to true. |
+| `backup_on_delete` | Keep a backup of the Cube when Krova deletes it for you. Defaults to true. Backups are billed by stored size. |
+| `labels` | Key/value pairs, up to 32 per Cube. Keys use lowercase letters, digits, dots, underscores and hyphens, up to 63 characters, and can't start with `krova.`. |
+
+`cube.sandbox` is true when the Cube will delete itself in any of these ways, so it says nothing about snapshots or the delete backup: read `auto_snapshots` and `backup_on_delete`. `delete_after` is the number of minutes the deadline was set to and does not count down; `delete_at` is the deadline. A Cube that is resizing, moving or taking a snapshot at the deadline is deleted once it finishes.
+
+A Cube with `termination_protection` can't have an auto-delete: the API answers 400, and a PATCH that sets a deadline on a protected Cube fails the same way. `set_sandbox(True)` and a repeated `set_delete_after` move the deadline every time, and `set_sandbox(True)` also turns snapshots and the delete backup off again. `set_labels` replaces every label, so send the pairs you want to keep. A sandbox option on a Cube that is already being deleted raises status 409. `list(labels=...)` raises status 503 while Krova is still applying an update that adds labels; it never returns the unfiltered list, so try again in a minute.
+
+After create, `cubes.update(id, ...)` changes any of these, and `set_delete_after`, `set_sandbox` and `set_labels` are shortcuts for the common ones. For example, `krova.cubes.update(cube.id, delete_when_stopped=True, backup_on_delete=False)`.
+
+## Domains, ports, snapshots and the rest
+
+Everything below takes the Cube id first where it belongs to a Cube. A failed call raises `KrovaError`, see [Errors](#errors).
+
+Domains. `create` returns the domain and the DNS records you must publish. Every setting is optional and is a keyword on both `create` and `update`: `security_headers_mode`, `response_header_timeout_secs`, `response_header_overrides`, `request_header_overrides`, `max_request_body_mb`, `cors_config`, `origin_scheme`, `proxy_protocol`, `confirm_mixed_proxy_protocol`, `response_compression`, `ip_allow_list`, `ip_deny_list`, `basic_auth_user` and `basic_auth_password`. `None` clears the nullable ones.
+
+```python
+created = krova.domains.create(cube.id, domain="app.example.com", port=3000, response_compression=True)
+for record in created.records:
+    print(record.type_.value, record.host, record.value)
+
+krova.domains.update(
+    cube.id,
+    created.domain.id,
+    ip_allow_list=["203.0.113.0/24"],
+    cors_config={"allowedOrigins": ["https://example.com"]},
+)
+print(krova.domains.records(cube.id, created.domain.id).summary.complete)  # is the DNS published?
+krova.domains.delete(cube.id, created.domain.id)
+```
+
+TCP mappings and snapshots:
+
+```python
+mapping = krova.tcp_mappings.create(cube.id, cube_port=5432, label="db", whitelisted_ips=["203.0.113.7"])
+print(mapping.host_port)  # the port Krova allocated on the host
+
+snapshot = krova.snapshots.create(cube.id, name="before-upgrade", idempotency_key="upgrade-1")
+krova.snapshots.restore(cube.id, snapshot.id)  # or cube.restore(snapshot.id)
+```
+
+Backups, and copies of them in other Spaces. Backup calls need the Backups permissions on the API key's member.
+
+```python
+for backup in krova.backups.list():
+    print(backup.id, backup.original_cube_name, backup.status.value)
+
+download = krova.backups.download(backup.id)  # a short-lived URL: fetch it without your API key
+share = krova.backups.share(backup.id, destination_space_id="spc_other")  # the other Space accepts it
+incoming = krova.backup_shares.list().incoming  # in the other Space: krova.backup_shares.accept(id)
+```
+
+Webhooks. The signing secret comes back once, on create.
+
+```python
+created = krova.webhooks.create(
+    url="https://example.com/hooks/krova",
+    events=["cube.running", "cube.deleted"],
+    description="CI",
+)
+print(created.secret)  # store it now: it is not returned again
+for delivery in krova.webhooks.deliveries(created.webhook.id, limit=20):
+    print(delivery.event, delivery.status.value, delivery.response_status)
+```
+
+Importing a `.cube` archive. `check_config` checks the size and image against what the API accepts, before you upload. `upload_parts` sends the file to the upload URLs, four parts at a time and without your API key, and `complete` takes the size and image the archive's manifest holds. The upload URLs expire after an hour, and a failed upload cancels the import so nothing half-uploaded stays behind. A refused `complete` does not: the import stays open for you to fix the cause and call `complete` again, and the server clears stale imports.
+
+```python
+import os
+
+krova.imports.check_config(vcpus=2, ram_mb=2048, disk_limit_gb=20, image_id="ubuntu-24.04")
+started = krova.imports.initiate(
+    name="legacy-box",
+    file_size_bytes=os.path.getsize("legacy.cube"),
+    ssh_public_key=public_key,
+)
+parts = krova.imports.upload_parts(started, "legacy.cube")
+done = krova.imports.complete(
+    started.import_id,
+    parts=parts,
+    vcpus=2,
+    ram_mb=2048,
+    disk_limit_gb=20,
+    image_id="ubuntu-24.04",
+)
+print(krova.imports.get(started.import_id).status.value, done.cube_id)
+```
+
+Catalog and Space:
+
+```python
+print([region.slug for region in krova.catalog.regions()])
+print([image.id for image in krova.catalog.images()])
+print(krova.catalog.pricing().rates.vcpu_per_hour)
+print(krova.get_space().name)
+```
 
 ## Run commands and move files
 
@@ -105,7 +262,7 @@ Give an agent three tools bound to one open `CubeShell`: `krova_run(command, cwd
 
 Each framework is an optional extra. `krova[crewai]` and `krova[openai-agents]` need different `openai` majors, so install only one of those two in an environment.
 
-LangChain (`pip install "krova[langchain] @ git+https://github.com/krovacloud/krova-python@v0.1.2"`):
+LangChain (`pip install "krova[langchain] @ git+https://github.com/krovacloud/krova-python@v0.2.0"`):
 
 ```python
 from krova.integrations.langchain import krova_tools
@@ -114,7 +271,7 @@ with krova.cubes.connect(cube.id, private_key=key) as shell:
     tools = krova_tools(shell)  # list of BaseTool, for example model.bind_tools(tools)
 ```
 
-CrewAI (`pip install "krova[crewai] @ git+https://github.com/krovacloud/krova-python@v0.1.2"`):
+CrewAI (`pip install "krova[crewai] @ git+https://github.com/krovacloud/krova-python@v0.2.0"`):
 
 ```python
 from crewai import Agent
@@ -124,7 +281,7 @@ with krova.cubes.connect(cube.id, private_key=key) as shell:
     coder = Agent(role="Engineer", goal="Fix the build", backstory="...", tools=krova_tools(shell))
 ```
 
-OpenAI Agents SDK (`pip install "krova[openai-agents] @ git+https://github.com/krovacloud/krova-python@v0.1.2"`):
+OpenAI Agents SDK (`pip install "krova[openai-agents] @ git+https://github.com/krovacloud/krova-python@v0.2.0"`):
 
 ```python
 from agents import Agent, Runner
@@ -162,11 +319,13 @@ curl -fsSL https://krova.cloud/api/v1/openapi.json -o openapi.json
 scripts/generate.sh
 ```
 
-The hand-written API is `krova/client.py`, `krova/cubes.py`, `krova/shell.py` and `krova/errors.py`.
+CI keeps three things in step. `scripts/check_openapi_drift.py` fails when `openapi.json` no longer matches the live spec (exit 1; exit 2 means it could not reach the spec, which is a warning and never a pass). A step regenerates `krova/_generated` and fails on any diff. `tests/test_parity.py` fails when an operation or option in `openapi.json` has no Python method or keyword in `parity.json`. When the snapshot is ahead of the live API, `openapi-pending.json` lists the spec pointers allowed to differ; empty it after the API deploys.
+
+The hand-written API is `krova/client.py`, one module per resource (`cubes.py`, `domains.py`, `tcp_mappings.py`, `snapshots.py`, `backups.py`, `imports.py`, `webhooks.py` and `catalog.py`), `krova/models.py`, `krova/shell.py` and `krova/errors.py`.
 
 ## Releasing
 
-Bump `version` in `pyproject.toml`, merge, then push a tag that matches it, for example `v0.1.3`. The `Release` workflow builds the wheel and sdist, checks the tag against `pyproject.toml`, and attaches both to a GitHub Release with a `SHA256SUMS` file.
+Bump `version` in `pyproject.toml`, merge, then push a tag that matches it, for example `v0.2.0`. The `Release` workflow builds the wheel and sdist, checks the tag against `pyproject.toml`, and attaches both to a GitHub Release with a `SHA256SUMS` file.
 
 ## License
 

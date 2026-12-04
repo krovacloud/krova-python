@@ -1,7 +1,7 @@
 from enum import Enum
 
 
-class PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyProxyProtocol(str, Enum):
+class PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyProxyProtocolType0(str, Enum):
     V1 = "v1"
     V2 = "v2"
 

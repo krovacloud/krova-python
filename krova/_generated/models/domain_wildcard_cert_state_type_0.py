@@ -1,7 +1,7 @@
 from enum import Enum
 
 
-class DomainWildcardCertState(str, Enum):
+class DomainWildcardCertStateType0(str, Enum):
     FAILED = "failed"
     ISSUING = "issuing"
     PENDING_DELEGATION = "pending_delegation"

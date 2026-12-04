@@ -9,8 +9,8 @@ from attrs import field as _attrs_field
 from ..models.patch_spaces_space_id_cubes_cube_id_domains_mapping_id_body_origin_scheme import (
     PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyOriginScheme,
 )
-from ..models.patch_spaces_space_id_cubes_cube_id_domains_mapping_id_body_proxy_protocol import (
-    PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyProxyProtocol,
+from ..models.patch_spaces_space_id_cubes_cube_id_domains_mapping_id_body_proxy_protocol_type_0 import (
+    PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyProxyProtocolType0,
 )
 from ..models.patch_spaces_space_id_cubes_cube_id_domains_mapping_id_body_security_headers_mode import (
     PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodySecurityHeadersMode,
@@ -56,12 +56,12 @@ class PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBody:
             be reached over cleartext at all. Visitors are on HTTPS either way. The dial port is derived: https on the
             default port 80 connects on 443; a deliberate custom port is honored exactly. Applied as saved: if the cube does
             not serve this hostname over HTTPS, requests to the domain fail until you set it back to http.
-        proxy_protocol (PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyProxyProtocol | Unset): Send a PROXY protocol
-            header (v1 text or v2 binary) at the start of every connection to the cube, so the app reads the visitor's
-            address from the connection itself, as on a plain VPS. Null (default) = off. The app must accept PROXY protocol
-            on this port, or every request to the domain fails; it is applied as saved. Every domain on the same cube port
-            must use the same setting: a save that would mix them is refused with 409 unless confirmMixedProxyProtocol is
-            true.
+        proxy_protocol (None | PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyProxyProtocolType0 | Unset): Send a
+            PROXY protocol header (v1 text or v2 binary) at the start of every connection to the cube, so the app reads the
+            visitor's address from the connection itself, as on a plain VPS. Null (default) = off. The app must accept PROXY
+            protocol on this port, or every request to the domain fails; it is applied as saved. Every domain on the same
+            cube port must use the same setting: a save that would mix them is refused with 409 unless
+            confirmMixedProxyProtocol is true.
         confirm_mixed_proxy_protocol (bool | Unset): Accept a save that leaves domains on the same cube port with
             different proxyProtocol settings (for an app that handles both on one port, or mid-migration). Not stored.
         response_compression (bool | Unset): Edge gzip/zstd compression. Default false (domains behind a CDN are already
@@ -97,7 +97,9 @@ class PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBody:
         PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyOriginScheme | Unset
     ) = UNSET
     proxy_protocol: (
-        PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyProxyProtocol | Unset
+        None
+        | PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyProxyProtocolType0
+        | Unset
     ) = UNSET
     confirm_mixed_proxy_protocol: bool | Unset = UNSET
     response_compression: bool | Unset = UNSET
@@ -167,9 +169,16 @@ class PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBody:
         if not isinstance(self.origin_scheme, Unset):
             origin_scheme = self.origin_scheme.value
 
-        proxy_protocol: str | Unset = UNSET
-        if not isinstance(self.proxy_protocol, Unset):
+        proxy_protocol: None | str | Unset
+        if isinstance(self.proxy_protocol, Unset):
+            proxy_protocol = UNSET
+        elif isinstance(
+            self.proxy_protocol,
+            PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyProxyProtocolType0,
+        ):
             proxy_protocol = self.proxy_protocol.value
+        else:
+            proxy_protocol = self.proxy_protocol
 
         confirm_mixed_proxy_protocol = self.confirm_mixed_proxy_protocol
 
@@ -381,18 +390,37 @@ class PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBody:
                 )
             )
 
-        _proxy_protocol = d.pop("proxyProtocol", UNSET)
-        proxy_protocol: (
-            PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyProxyProtocol | Unset
-        )
-        if isinstance(_proxy_protocol, Unset):
-            proxy_protocol = UNSET
-        else:
-            proxy_protocol = (
-                PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyProxyProtocol(
-                    _proxy_protocol
+        def _parse_proxy_protocol(
+            data: object,
+        ) -> (
+            None
+            | PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyProxyProtocolType0
+            | Unset
+        ):
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                proxy_protocol_type_0 = (
+                    PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyProxyProtocolType0(
+                        data
+                    )
                 )
+
+                return proxy_protocol_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(
+                None
+                | PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyProxyProtocolType0
+                | Unset,
+                data,
             )
+
+        proxy_protocol = _parse_proxy_protocol(d.pop("proxyProtocol", UNSET))
 
         confirm_mixed_proxy_protocol = d.pop("confirmMixedProxyProtocol", UNSET)
 

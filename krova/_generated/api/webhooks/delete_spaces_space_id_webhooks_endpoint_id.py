@@ -1,11 +1,14 @@
 from http import HTTPStatus
-from typing import Any, cast
+from typing import Any
 from urllib.parse import quote
 
 import httpx
 
 from ... import errors
 from ...client import AuthenticatedClient, Client
+from ...models.delete_spaces_space_id_webhooks_endpoint_id_response_200 import (
+    DeleteSpacesSpaceIdWebhooksEndpointIdResponse200,
+)
 from ...models.error import Error
 from ...types import Response
 
@@ -28,9 +31,12 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Any | Error | None:
+) -> DeleteSpacesSpaceIdWebhooksEndpointIdResponse200 | Error | None:
     if response.status_code == 200:
-        response_200 = cast(Any, None)
+        response_200 = DeleteSpacesSpaceIdWebhooksEndpointIdResponse200.from_dict(
+            response.json()
+        )
+
         return response_200
 
     if response.status_code == 429:
@@ -46,7 +52,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[Any | Error]:
+) -> Response[DeleteSpacesSpaceIdWebhooksEndpointIdResponse200 | Error]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -60,7 +66,7 @@ def sync_detailed(
     endpoint_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Any | Error]:
+) -> Response[DeleteSpacesSpaceIdWebhooksEndpointIdResponse200 | Error]:
     """Delete a webhook (cascades deliveries)
 
     Args:
@@ -72,7 +78,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | Error]
+        Response[DeleteSpacesSpaceIdWebhooksEndpointIdResponse200 | Error]
     """
 
     kwargs = _get_kwargs(
@@ -92,7 +98,7 @@ def sync(
     endpoint_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Any | Error | None:
+) -> DeleteSpacesSpaceIdWebhooksEndpointIdResponse200 | Error | None:
     """Delete a webhook (cascades deliveries)
 
     Args:
@@ -104,7 +110,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | Error
+        DeleteSpacesSpaceIdWebhooksEndpointIdResponse200 | Error
     """
 
     return sync_detailed(
@@ -119,7 +125,7 @@ async def asyncio_detailed(
     endpoint_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Any | Error]:
+) -> Response[DeleteSpacesSpaceIdWebhooksEndpointIdResponse200 | Error]:
     """Delete a webhook (cascades deliveries)
 
     Args:
@@ -131,7 +137,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | Error]
+        Response[DeleteSpacesSpaceIdWebhooksEndpointIdResponse200 | Error]
     """
 
     kwargs = _get_kwargs(
@@ -149,7 +155,7 @@ async def asyncio(
     endpoint_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Any | Error | None:
+) -> DeleteSpacesSpaceIdWebhooksEndpointIdResponse200 | Error | None:
     """Delete a webhook (cascades deliveries)
 
     Args:
@@ -161,7 +167,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | Error
+        DeleteSpacesSpaceIdWebhooksEndpointIdResponse200 | Error
     """
 
     return (
