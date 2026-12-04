@@ -10,11 +10,14 @@ import httpx
 from ._generated.api.spaces import get_space as _get_space
 from ._generated.models.space import Space
 from ._http import Transport
+from .backups import Backups, BackupShares
 from .catalog import Catalog
 from .cubes import Cubes
 from .domains import Domains
+from .imports import Imports
 from .snapshots import Snapshots
 from .tcp_mappings import TcpMappings
+from .webhooks import Webhooks
 
 DEFAULT_BASE_URL = "https://krova.cloud"
 
@@ -37,8 +40,10 @@ class Krova:
     ``/api/v1``. ``client.base_url`` holds the value as resolved, before ``/api/v1`` is added.
     ``transport`` replaces the HTTP transport, which is how the tests run without a network.
 
-    Resources hang off the client (``client.cubes``). Commands and files run through a Cube's
-    SSH connection: ``client.cubes.connect(...)`` returns a ``CubeShell`` with ``run`` and
+    Resources hang off the client: ``cubes``, ``domains``, ``tcp_mappings``, ``snapshots``,
+    ``backups``, ``backup_shares``, ``imports``, ``webhooks`` and ``catalog``, plus
+    ``get_space()``. The Cube-level ones take the Cube's id. Commands and files run through a
+    Cube's SSH connection: ``client.cubes.connect(...)`` returns a ``CubeShell`` with ``run`` and
     ``files``.
     """
 
@@ -46,6 +51,10 @@ class Krova:
     domains: Domains
     tcp_mappings: TcpMappings
     snapshots: Snapshots
+    backups: Backups
+    backup_shares: BackupShares
+    imports: Imports
+    webhooks: Webhooks
     catalog: Catalog
     space_id: str
     base_url: str
@@ -74,6 +83,10 @@ class Krova:
         self.domains = Domains(self._transport, resolved_space)
         self.tcp_mappings = TcpMappings(self._transport, resolved_space)
         self.snapshots = Snapshots(self._transport, resolved_space)
+        self.backups = Backups(self._transport, resolved_space)
+        self.backup_shares = BackupShares(self._transport, resolved_space)
+        self.imports = Imports(self._transport, resolved_space, transport)
+        self.webhooks = Webhooks(self._transport, resolved_space)
         self.catalog = Catalog(self._transport)
 
     def get_space(self) -> Space:
