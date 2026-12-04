@@ -22,6 +22,13 @@ T = TypeVar("T", bound="PostSpacesSpaceIdCubesImportsResponse201")
 @_attrs_define
 class PostSpacesSpaceIdCubesImportsResponse201:
     """
+    Example:
+        {'importId': 'im8c4t1zx6nb3qk9wjd5ahre', 'uploadId': 'VXBsb2FkSWQtMDFKQ1o4TjRXMw', 'key':
+            'production/imports/ck9w3p0n5h2rj8t4yq6dbxe7/im8c4t1zx6nb3qk9wjd5ahre.cube', 'chunkSizeBytes': 8388608, 'parts':
+            [{'partNumber': 1, 'url': 'https://storage.example.net/production/imports/ck9w3p0n5h2rj8t4yq6dbxe7/im8c4t1zx6nb3
+            qk9wjd5ahre.cube?partNumber=1&uploadId=VXBsb2FkSWQtMDFKQ1o4TjRXMw&X-Amz-Expires=3600'}], 'expiresAt':
+            '2026-01-01T01:00:00Z'}
+
     Attributes:
         import_id (str | Unset):
         upload_id (str | Unset):

@@ -17,9 +17,9 @@ T = TypeVar("T", bound="DeleteSpacesSpaceIdCubesCubeIdResponse409ErrorCube")
 class DeleteSpacesSpaceIdCubesCubeIdResponse409ErrorCube:
     """
     Attributes:
-        id (str | Unset):
+        id (str | Unset):  Example: tz4a98xxat96iws9zmbrgj3a.
         termination_protection_changed_at (datetime.datetime | None | Unset):
-        termination_protection_changed_by (None | str | Unset):
+        termination_protection_changed_by (None | str | Unset):  Example: user:ck9w3p0n5h2rj8t4yq6dbxe7.
     """
 
     id: str | Unset = UNSET

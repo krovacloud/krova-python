@@ -71,7 +71,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
 ) -> Response[Any | DeleteSpacesSpaceIdCubesImportsImportIdResponse200 | Error]:
-    """Cancel an in-flight upload (only allowed in 'uploading' state)
+    """Cancel an import whose upload is still in progress
 
     Args:
         space_id (str):
@@ -103,7 +103,7 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
 ) -> Any | DeleteSpacesSpaceIdCubesImportsImportIdResponse200 | Error | None:
-    """Cancel an in-flight upload (only allowed in 'uploading' state)
+    """Cancel an import whose upload is still in progress
 
     Args:
         space_id (str):
@@ -130,7 +130,7 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
 ) -> Response[Any | DeleteSpacesSpaceIdCubesImportsImportIdResponse200 | Error]:
-    """Cancel an in-flight upload (only allowed in 'uploading' state)
+    """Cancel an import whose upload is still in progress
 
     Args:
         space_id (str):
@@ -160,7 +160,7 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
 ) -> Any | DeleteSpacesSpaceIdCubesImportsImportIdResponse200 | Error | None:
-    """Cancel an in-flight upload (only allowed in 'uploading' state)
+    """Cancel an import whose upload is still in progress
 
     Args:
         space_id (str):

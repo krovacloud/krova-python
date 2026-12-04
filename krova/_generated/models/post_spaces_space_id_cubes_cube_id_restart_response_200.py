@@ -12,6 +12,9 @@ T = TypeVar("T", bound="PostSpacesSpaceIdCubesCubeIdRestartResponse200")
 @_attrs_define
 class PostSpacesSpaceIdCubesCubeIdRestartResponse200:
     """
+    Example:
+        {'success': True, 'jobId': 'p3k8w1x7ma9s2dhq4vnz6tbe'}
+
     Attributes:
         success (bool):
         job_id (str): The id of the queued restart job.

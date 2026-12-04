@@ -17,7 +17,10 @@ T = TypeVar("T", bound="PostSpacesSpaceIdBackupSharesShareIdDeclineResponse200")
 class PostSpacesSpaceIdBackupSharesShareIdDeclineResponse200:
     """
     Attributes:
-        share (BackupShare):
+        share (BackupShare):  Example: {'id': 'sh3q9v6mf1xk4ze8ntd2wyab', 'status': 'pending', 'backupId':
+            'bk5n8d2xw0q7ja1ctm3yrhze', 'backupName': 'my-cube backup', 'sourceSpaceId': 'ck9w3p0n5h2rj8t4yq6dbxe7',
+            'destinationSpaceId': 'dq7m2x5ja9wc1ke4rtz8nhbp', 'counterpartySpaceName': 'Staging', 'copyBackupId': None,
+            'expiresAt': '2026-01-03T00:00:00Z', 'createdAt': '2026-01-01T00:00:00Z'}.
     """
 
     share: BackupShare

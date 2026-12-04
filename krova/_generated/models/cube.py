@@ -23,6 +23,14 @@ T = TypeVar("T", bound="Cube")
 @_attrs_define
 class Cube:
     """
+    Example:
+        {'id': 'tz4a98xxat96iws9zmbrgj3a', 'name': 'my-cube', 'state': 'running', 'publicIpv4': None, 'resources':
+            {'vcpu': 1, 'ramGb': 1, 'diskGb': 5}, 'image': 'ubuntu-24.04', 'sshUser': 'ubuntu', 'costPerHour': 0.0041,
+            'terminationProtection': False, 'terminationProtectionChangedAt': None, 'terminationProtectionChangedBy': None,
+            'idleTimeoutMinutes': None, 'lastActiveAt': '2026-01-01T00:05:00Z', 'deleteAfter': None, 'deleteAt': None,
+            'deleteWhenStopped': False, 'idleAction': 'stop', 'autoSnapshots': True, 'backupOnDelete': True, 'labels': {},
+            'sandbox': False, 'createdAt': '2026-01-01T00:00:00Z', 'updatedAt': '2026-01-01T00:05:00Z'}
+
     Attributes:
         id (str):
         name (str):
@@ -31,7 +39,7 @@ class Cube:
         resources (CubeResources):
         image (str):
         ssh_user (str): The account to SSH in as: `ubuntu` or `debian` on Cubes created from images that ship a default
-            user, `root` on Cubes created before that change or imported from a rootfs without one. The same value on
+            user, `root` on Cubes created before that change or imported from an archive that has none. The same value on
             create, GET and GET .../ssh (`user`). Recorded while the Cube provisions; the create response reports the
             image's default user, which is what the recorded value will be.
         cost_per_hour (float):
@@ -41,7 +49,7 @@ class Cube:
         termination_protection_changed_at (datetime.datetime | None): ISO8601 timestamp of the most recent toggle of
             `terminationProtection`. Null when the flag has never been turned on.
         termination_protection_changed_by (None | str): Identifies the actor that last toggled the flag: `"user:<id>"`
-            for a customer, `"admin:<id>"` for an operator, `"system:<job-name>"` for a worker-driven write. Null when the
+            for a customer, `"admin:<id>"` for an operator, `"system:<job-name>"` for an automated change. Null when the
             flag has never been turned on.
         idle_timeout_minutes (int | None): Minutes without activity after which Krova powers the Cube off, or deletes it
             when idleAction is "delete". Null (the default) turns it off, which isn't allowed while idleAction is "delete".

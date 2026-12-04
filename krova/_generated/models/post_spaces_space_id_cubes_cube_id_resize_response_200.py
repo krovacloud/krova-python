@@ -25,6 +25,10 @@ T = TypeVar("T", bound="PostSpacesSpaceIdCubesCubeIdResizeResponse200")
 @_attrs_define
 class PostSpacesSpaceIdCubesCubeIdResizeResponse200:
     """
+    Example:
+        {'success': True, 'state': 'queued', 'jobId': 'p3k8w1x7ma9s2dhq4vnz6tbe', 'isLive': False, 'requiresRestart':
+            True, 'previous': {'vcpu': 1, 'ramGb': 1, 'diskGb': 5}, 'requested': {'vcpu': 4, 'ramGb': 8, 'diskGb': 40}}
+
     Attributes:
         success (bool):
         state (PostSpacesSpaceIdCubesCubeIdResizeResponse200State):

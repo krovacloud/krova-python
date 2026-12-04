@@ -27,12 +27,12 @@ class PostSpacesSpaceIdCubesImportsBody:
         name (str):
         file_size_bytes (int):
         ssh_key_mode (PostSpacesSpaceIdCubesImportsBodySshKeyMode | Unset): What to do with SSH access on the imported
-            rootfs. `replace` (default) writes `sshPublicKey` to the login user's authorized_keys and requires
+            archive. `replace` (default) writes `sshPublicKey` to the login user's authorized_keys and requires
             `sshPublicKey` to be set. `keep` leaves the image's own authorized_keys and sshd configuration completely
             untouched — nothing is written — so you must already hold a private key that the image accepts, or you will not
             be able to log in. Default: PostSpacesSpaceIdCubesImportsBodySshKeyMode.REPLACE.
         ssh_public_key (None | str | Unset): Public key to install when `sshKeyMode` is `replace`. Written to the login
-            user's `~/.ssh/authorized_keys` — which user that is comes from the imported rootfs itself, so an image without
+            user's `~/.ssh/authorized_keys` — which user that is comes from the imported archive itself, so an image without
             a Krova default user keeps logging in as root. Ignored when `sshKeyMode` is `keep`.
         region (None | str | Unset):
         vcpus_override (int | None | Unset):

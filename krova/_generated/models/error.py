@@ -12,6 +12,9 @@ T = TypeVar("T", bound="Error")
 @_attrs_define
 class Error:
     """
+    Example:
+        {'error': 'Cube not found'}
+
     Attributes:
         error (str):
     """

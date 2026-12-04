@@ -12,6 +12,9 @@ T = TypeVar("T", bound="PutSpacesSpaceIdCubesCubeIdSshPortResponse200")
 @_attrs_define
 class PutSpacesSpaceIdCubesCubeIdSshPortResponse200:
     """
+    Example:
+        {'success': True, 'cubePort': 2222}
+
     Attributes:
         success (bool):
         cube_port (int): The port inside the Cube that sshd now maps to.

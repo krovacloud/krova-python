@@ -13,8 +13,9 @@ T = TypeVar("T", bound="PostAuthCliPollResponse200")
 class PostAuthCliPollResponse200:
     """
     Attributes:
-        api_key (str): The full API key. Shown once and never returned again — store it securely.
-        space_id (str): The Space the key is scoped to.
+        api_key (str): The full API key. Shown once and never returned again — store it securely. Example:
+            kro_vT8mQ2xLr5ZcHn0aWd7Ye3JbGf9SiUk6OqA1zRp4NhX.
+        space_id (str): The Space the key is scoped to. Example: ck9w3p0n5h2rj8t4yq6dbxe7.
     """
 
     api_key: str

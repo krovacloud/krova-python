@@ -20,6 +20,12 @@ T = TypeVar("T", bound="TcpMapping")
 @_attrs_define
 class TcpMapping:
     """
+    Example:
+        {'id': 'h3v8nq5yc1xkz7te0pbj4wra', 'cubeId': 'tz4a98xxat96iws9zmbrgj3a', 'cubePort': 5432, 'host':
+            'cube.example.com', 'hostPort': 20123, 'label': 'postgres', 'status': 'active', 'isSsh': False, 'udpEnabled':
+            False, 'createdAt': '2026-01-01T00:00:00Z', 'updatedAt': '2026-01-01T00:00:00Z', 'whitelistedIps': [{'id':
+            'n4x7c1qj9e3vb8k2ytw0szmd', 'cidr': '203.0.113.4/32'}]}
+
     Attributes:
         id (str):
         cube_id (str):

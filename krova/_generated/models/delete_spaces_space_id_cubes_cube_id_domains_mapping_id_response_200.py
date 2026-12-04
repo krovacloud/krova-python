@@ -12,6 +12,9 @@ T = TypeVar("T", bound="DeleteSpacesSpaceIdCubesCubeIdDomainsMappingIdResponse20
 @_attrs_define
 class DeleteSpacesSpaceIdCubesCubeIdDomainsMappingIdResponse200:
     """
+    Example:
+        {'success': True}
+
     Attributes:
         success (bool):
     """

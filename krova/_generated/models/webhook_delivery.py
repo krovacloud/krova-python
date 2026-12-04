@@ -16,6 +16,10 @@ T = TypeVar("T", bound="WebhookDelivery")
 @_attrs_define
 class WebhookDelivery:
     """
+    Example:
+        {'id': 'w0c5ykg2ph8trj3d7vxnbs6a', 'event': 'cube.running', 'status': 'delivered', 'attempts': 1,
+            'lastAttemptAt': '2026-01-01T00:00:05Z', 'responseStatus': 200, 'createdAt': '2026-01-01T00:00:00Z'}
+
     Attributes:
         id (str):
         event (str):

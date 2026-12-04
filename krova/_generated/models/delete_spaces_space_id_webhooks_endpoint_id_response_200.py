@@ -12,6 +12,9 @@ T = TypeVar("T", bound="DeleteSpacesSpaceIdWebhooksEndpointIdResponse200")
 @_attrs_define
 class DeleteSpacesSpaceIdWebhooksEndpointIdResponse200:
     """
+    Example:
+        {'success': True}
+
     Attributes:
         success (bool):
     """

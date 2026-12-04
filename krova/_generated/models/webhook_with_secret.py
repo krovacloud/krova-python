@@ -14,6 +14,12 @@ T = TypeVar("T", bound="WebhookWithSecret")
 @_attrs_define
 class WebhookWithSecret:
     """
+    Example:
+        {'id': 'b9r4ed7m1xwk0zsa6jqhnc2f', 'url': 'https://example.com/hooks/krova', 'description': 'Cube state
+            changes', 'events': ['cube.running', 'cube.stopped'], 'enabled': True, 'createdAt': '2026-01-01T00:00:00Z',
+            'updatedAt': '2026-01-01T00:00:00Z', 'secret':
+            '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'}
+
     Attributes:
         id (str):
         url (str):

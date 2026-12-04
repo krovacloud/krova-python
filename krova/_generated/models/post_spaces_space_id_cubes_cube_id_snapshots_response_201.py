@@ -17,7 +17,9 @@ T = TypeVar("T", bound="PostSpacesSpaceIdCubesCubeIdSnapshotsResponse201")
 class PostSpacesSpaceIdCubesCubeIdSnapshotsResponse201:
     """
     Attributes:
-        snapshot (Snapshot):
+        snapshot (Snapshot):  Example: {'id': 'zq1l7vb3ndm5k0cx8ahs2ypr', 'cubeId': 'tz4a98xxat96iws9zmbrgj3a', 'name':
+            'nightly', 'sizeBytes': 1073741824, 'status': 'complete', 'kind': 'manual', 'createdAt':
+            '2026-01-01T00:00:00Z'}.
     """
 
     snapshot: Snapshot

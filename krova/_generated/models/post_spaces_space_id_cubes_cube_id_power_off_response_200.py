@@ -12,6 +12,9 @@ T = TypeVar("T", bound="PostSpacesSpaceIdCubesCubeIdPowerOffResponse200")
 @_attrs_define
 class PostSpacesSpaceIdCubesCubeIdPowerOffResponse200:
     """
+    Example:
+        {'success': True}
+
     Attributes:
         success (bool):
     """

@@ -19,7 +19,7 @@ class GetSpacesSpaceIdCubesResponse200:
     """
     Attributes:
         cubes (list[Cube]):
-        pagination (Pagination):
+        pagination (Pagination):  Example: {'page': 1, 'limit': 10, 'total': 1, 'totalPages': 1}.
     """
 
     cubes: list[Cube]

@@ -16,6 +16,10 @@ T = TypeVar("T", bound="GetSpacesSpaceIdBackupsBackupIdDownloadResponse200")
 @_attrs_define
 class GetSpacesSpaceIdBackupsBackupIdDownloadResponse200:
     """
+    Example:
+        {'url': 'https://storage.example.net/production/backups/bk5n8d2xw0q7ja1ctm3yrhze.cube?X-Amz-Expires=900',
+            'filename': 'my-cube-20260101-000000.cube', 'sizeBytes': 1073741824, 'expiresAt': '2026-01-01T00:15:00Z'}
+
     Attributes:
         url (str | Unset):
         filename (str | Unset):

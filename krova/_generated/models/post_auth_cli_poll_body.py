@@ -13,7 +13,7 @@ T = TypeVar("T", bound="PostAuthCliPollBody")
 class PostAuthCliPollBody:
     """
     Attributes:
-        device_code (str): The device code from /auth/cli/start.
+        device_code (str): The device code from /auth/cli/start. Example: Xk2vQ9mTt7rLw3HcZp0aNd5uYbJe8GfSiOq1AzRh4Wy.
     """
 
     device_code: str

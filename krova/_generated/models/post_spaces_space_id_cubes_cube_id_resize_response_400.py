@@ -21,7 +21,7 @@ T = TypeVar("T", bound="PostSpacesSpaceIdCubesCubeIdResizeResponse400")
 class PostSpacesSpaceIdCubesCubeIdResizeResponse400:
     """
     Attributes:
-        error (str):
+        error (str):  Example: resources must include at least one of vcpu, ramGb, diskGb.
         code (PostSpacesSpaceIdCubesCubeIdResizeResponse400Code | Unset):
         dimension (PostSpacesSpaceIdCubesCubeIdResizeResponse400Dimension | Unset):
     """

@@ -17,6 +17,10 @@ T = TypeVar("T", bound="DnsRecord")
 @_attrs_define
 class DnsRecord:
     """
+    Example:
+        {'id': 'routing', 'type': 'CNAME', 'host': 'app.example.com', 'value': 'dns.krova.cloud', 'purpose': 'routing',
+            'note': None, 'mustBeGrey': False, 'proxyOk': True}
+
     Attributes:
         id (DnsRecordId):
         type_ (DnsRecordType):

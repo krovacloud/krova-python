@@ -25,7 +25,7 @@ class DeleteSpacesSpaceIdCubesCubeIdResponse409Error:
     """
     Attributes:
         code (DeleteSpacesSpaceIdCubesCubeIdResponse409ErrorCode):
-        message (str):
+        message (str):  Example: This Cube has termination protection on. Turn it off before deleting..
         cube (DeleteSpacesSpaceIdCubesCubeIdResponse409ErrorCube | Unset):
     """
 

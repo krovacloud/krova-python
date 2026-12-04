@@ -58,10 +58,9 @@ class PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBody:
             not serve this hostname over HTTPS, requests to the domain fail until you set it back to http.
         proxy_protocol (None | PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyProxyProtocolType0 | Unset): Send a
             PROXY protocol header (v1 text or v2 binary) at the start of every connection to the cube, so the app reads the
-            visitor's address from the connection itself, as on a plain VPS. Null (default) = off. The app must accept PROXY
-            protocol on this port, or every request to the domain fails; it is applied as saved. Every domain on the same
-            cube port must use the same setting: a save that would mix them is refused with 409 unless
-            confirmMixedProxyProtocol is true.
+            visitor's address from the connection itself. Null (default) = off. The app must accept PROXY protocol on this
+            port, or every request to the domain fails; it is applied as saved. Every domain on the same cube port must use
+            the same setting: a save that would mix them is refused with 409 unless confirmMixedProxyProtocol is true.
         confirm_mixed_proxy_protocol (bool | Unset): Accept a save that leaves domains on the same cube port with
             different proxyProtocol settings (for an app that handles both on one port, or mid-migration). Not stored.
         response_compression (bool | Unset): Edge gzip/zstd compression. Default false (domains behind a CDN are already

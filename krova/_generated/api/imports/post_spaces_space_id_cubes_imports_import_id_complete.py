@@ -99,7 +99,7 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     body: PostSpacesSpaceIdCubesImportsImportIdCompleteBody,
 ) -> Response[Any | PostSpacesSpaceIdCubesImportsImportIdCompleteResponse200]:
-    """Finalize a .cube import: complete multipart upload + create cube row + enqueue provisioning
+    """Finish a .cube import: complete the upload and start creating the Cube
 
     Args:
         space_id (str):
@@ -134,7 +134,7 @@ def sync(
     client: AuthenticatedClient | Client,
     body: PostSpacesSpaceIdCubesImportsImportIdCompleteBody,
 ) -> Any | PostSpacesSpaceIdCubesImportsImportIdCompleteResponse200 | None:
-    """Finalize a .cube import: complete multipart upload + create cube row + enqueue provisioning
+    """Finish a .cube import: complete the upload and start creating the Cube
 
     Args:
         space_id (str):
@@ -164,7 +164,7 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     body: PostSpacesSpaceIdCubesImportsImportIdCompleteBody,
 ) -> Response[Any | PostSpacesSpaceIdCubesImportsImportIdCompleteResponse200]:
-    """Finalize a .cube import: complete multipart upload + create cube row + enqueue provisioning
+    """Finish a .cube import: complete the upload and start creating the Cube
 
     Args:
         space_id (str):
@@ -197,7 +197,7 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     body: PostSpacesSpaceIdCubesImportsImportIdCompleteBody,
 ) -> Any | PostSpacesSpaceIdCubesImportsImportIdCompleteResponse200 | None:
-    """Finalize a .cube import: complete multipart upload + create cube row + enqueue provisioning
+    """Finish a .cube import: complete the upload and start creating the Cube
 
     Args:
         space_id (str):

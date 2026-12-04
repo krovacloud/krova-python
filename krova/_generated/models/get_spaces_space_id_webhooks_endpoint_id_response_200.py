@@ -17,7 +17,9 @@ T = TypeVar("T", bound="GetSpacesSpaceIdWebhooksEndpointIdResponse200")
 class GetSpacesSpaceIdWebhooksEndpointIdResponse200:
     """
     Attributes:
-        webhook (Webhook):
+        webhook (Webhook):  Example: {'id': 'b9r4ed7m1xwk0zsa6jqhnc2f', 'url': 'https://example.com/hooks/krova',
+            'description': 'Cube state changes', 'events': ['cube.running', 'cube.stopped'], 'enabled': True, 'createdAt':
+            '2026-01-01T00:00:00Z', 'updatedAt': '2026-01-01T00:00:00Z'}.
     """
 
     webhook: Webhook
