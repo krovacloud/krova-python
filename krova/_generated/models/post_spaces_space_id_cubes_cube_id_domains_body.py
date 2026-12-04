@@ -42,7 +42,7 @@ class PostSpacesSpaceIdCubesCubeIdDomainsBody:
             sets platform security headers (HSTS, X-Frame-Options, …); app_managed = the app's own headers pass through.
             Default enforced.
         response_header_timeout_secs (int | Unset): Seconds the app may take to send response headers (streaming
-            unaffected). Default 60.
+            unaffected). Default 300.
         response_header_overrides (None | PostSpacesSpaceIdCubesCubeIdDomainsBodyResponseHeaderOverridesType0 | Unset):
             Header rewrites: `set` adds/overwrites, `remove` deletes. Null clears all.
         request_header_overrides (None | PostSpacesSpaceIdCubesCubeIdDomainsBodyRequestHeaderOverridesType0 | Unset):
