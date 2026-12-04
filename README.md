@@ -95,7 +95,7 @@ The SDK covers every public operation of the [REST API](https://krova.cloud/docs
 | `krova.snapshots` | `list`, `create`, `delete`, `restore` |
 | `krova.backups` | `list`, `get`, `download`, `share` |
 | `krova.backup_shares` | `list`, `accept`, `decline`, `cancel` |
-| `krova.imports` | `initiate`, `upload_parts`, `complete`, `get`, `cancel` |
+| `krova.imports` | `check_config`, `initiate`, `upload_parts`, `complete`, `get`, `cancel` |
 | `krova.webhooks` | `list`, `get`, `create`, `delete`, `deliveries` |
 | `krova.catalog` | `regions`, `images`, `pricing` |
 | `krova.get_space()` | The Space your API key belongs to |
@@ -203,7 +203,7 @@ for delivery in krova.webhooks.deliveries(created.webhook.id, limit=20):
     print(delivery.event, delivery.status.value, delivery.response_status)
 ```
 
-Importing a `.cube` archive. `check_config` checks the size and image against what the API accepts, before you upload. `upload_parts` sends the file to the upload URLs, four parts at a time and without your API key, and `complete` takes the size and image the archive's manifest holds. The upload URLs expire after an hour, and a failed upload or a refused `complete` cancels the import so nothing half-uploaded stays behind.
+Importing a `.cube` archive. `check_config` checks the size and image against what the API accepts, before you upload. `upload_parts` sends the file to the upload URLs, four parts at a time and without your API key, and `complete` takes the size and image the archive's manifest holds. The upload URLs expire after an hour, and a failed upload cancels the import so nothing half-uploaded stays behind. A refused `complete` does not: the import stays open for you to fix the cause and call `complete` again, and the server clears stale imports.
 
 ```python
 import os

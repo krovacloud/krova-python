@@ -258,50 +258,46 @@ def test_check_config_checks_the_sizes_before_asking_the_catalog():
     assert rec.requests == []
 
 
-def test_complete_cancels_the_import_when_it_fails():
+@pytest.mark.parametrize(
+    "status,message",
+    [
+        (400, "config.vcpus out of range"),
+        (403, "Verification required"),
+        (409, "Import is not in uploading state"),
+        (422, "Not enough credit"),
+        (429, "Too many requests"),
+    ],
+)
+def test_a_refused_complete_leaves_the_import_alone_so_it_can_be_retried(status, message):
+    """A refusal before the import is claimed leaves it uploading, and one after it marks the
+    import failed (and a cancel would answer 409), so a cancel only destroys retryable uploads."""
+    client, rec = make_client(json_response(status, {"error": message}))
+
+    with pytest.raises(KrovaError) as caught:
+        client.imports.complete("imp_1", **COMPLETE_ARGS)
+
+    assert caught.value.status == status
+    assert [(r.method, r.url.path) for r in rec.requests] == [("POST", f"{PATH}/imp_1/complete")]
+
+
+def test_complete_can_be_called_again_after_a_refusal():
     client, rec = make_client(
-        json_response(403, {"error": "Plan limit reached"}), json_response(200, {"success": True})
+        json_response(429, {"error": "Too many requests"}),
+        json_response(200, {"importId": "imp_1", "cubeId": "cub_9", "status": "provisioning"}),
     )
-
-    with pytest.raises(KrovaError) as caught:
-        client.imports.complete("imp_1", **COMPLETE_ARGS)
-
-    assert caught.value.status == 403
-    assert [(r.method, r.url.path) for r in rec.requests] == [
-        ("POST", f"{PATH}/imp_1/complete"),
-        ("DELETE", f"{PATH}/imp_1"),
-    ]
-
-
-def test_complete_does_not_cancel_on_a_409_because_the_import_is_past_uploading():
-    client, rec = make_client(json_response(409, {"error": "Import is not in uploading state"}))
-
-    with pytest.raises(KrovaError) as caught:
-        client.imports.complete("imp_1", **COMPLETE_ARGS)
-
-    assert caught.value.status == 409
-    assert len(rec.requests) == 1
-
-
-def test_a_failed_cancel_after_complete_does_not_hide_the_complete_error():
-    client, _ = make_client(
-        json_response(422, {"error": "Not enough credit"}),
-        json_response(409, {"error": "Import is not in uploading state"}),
-    )
-
-    with pytest.raises(KrovaError) as caught:
-        client.imports.complete("imp_1", **COMPLETE_ARGS)
-
-    assert caught.value.status == 422
-
-
-def test_complete_can_leave_the_import_open_on_failure():
-    client, rec = make_client(json_response(403, {"error": "Plan limit reached"}))
 
     with pytest.raises(KrovaError):
-        client.imports.complete("imp_1", **COMPLETE_ARGS, cancel_on_failure=False)
+        client.imports.complete("imp_1", **COMPLETE_ARGS)
+    done = client.imports.complete("imp_1", **COMPLETE_ARGS)
 
-    assert len(rec.requests) == 1
+    assert done.cube_id == "cub_9"
+    assert [r.method for r in rec.requests] == ["POST", "POST"]
+
+
+def test_complete_has_no_cancel_option():
+    import inspect
+
+    assert "cancel_on_failure" not in inspect.signature(Imports.complete).parameters
 
 
 # upload_parts -----------------------------------------------------------------------------------

@@ -312,7 +312,6 @@ class Imports:
         disk_limit_gb: int,
         image_id: str,
         user_data: str | None | Unset = UNSET,
-        cancel_on_failure: bool = True,
     ) -> PostSpacesSpaceIdCubesImportsImportIdCompleteResponse200:
         """Finish an uploaded import: Krova provisions the Cube. Returns ``cube_id`` and status.
 
@@ -323,10 +322,12 @@ class Imports:
         import stays open to try again; ``check_config`` also checks the image, and is best run
         before ``initiate``.
 
-        When the API refuses the call, the import is cancelled so the uploaded archive does not
-        stay behind (pass ``cancel_on_failure=False`` to keep it). A 409 means the import is
-        already past uploading, so there is nothing to cancel. The API answers 422 when the
-        Space cannot afford an hour of that size.
+        A refused call does not cancel the import. When the API refuses before it starts the
+        import (400 for a bad body, size or image, 403, 429), the import stays ``uploading``, so
+        fix the cause and call ``complete`` again with the same parts. After it starts (422 when
+        the Space cannot afford an hour of that size, or any later failure) the import is marked
+        ``failed`` and cannot be completed again (409); start a new import. Stale imports are
+        cleared by the server, so there is nothing to clean up here.
         """
         _check_sizes(vcpus, ram_mb, disk_limit_gb)
         config = PostSpacesSpaceIdCubesImportsImportIdCompleteBodyConfig(
@@ -345,12 +346,7 @@ class Imports:
             ],
             config=config,
         )
-        try:
-            response = self._transport.call(_complete_import, self._space_id, import_id, body=body)
-        except KrovaError as err:
-            if cancel_on_failure and err.status != 409:
-                self._cancel_quietly(import_id)
-            raise
+        response = self._transport.call(_complete_import, self._space_id, import_id, body=body)
         return PostSpacesSpaceIdCubesImportsImportIdCompleteResponse200.from_dict(response.json())
 
     def check_config(
