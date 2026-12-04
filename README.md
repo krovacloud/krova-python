@@ -164,16 +164,16 @@ fork = krova.cubes.create(
     snapshot_id=snapshot.id,  # the new Cube takes the snapshot's image
     vcpu=2,
     ram_gb=4,
-    disk_gb=40,  # at least what the snapshot needs
+    disk_gb=40,  # optional here: it defaults to the source Cube's disk, and can't be smaller
     ssh_public_key=public_key,
 )
 
 for template in krova.templates.list():
     print(template.id, template.name, template.source_cube_id)
-krova.templates.delete(snapshot.id)
+krova.templates.delete(template)  # or delete(snapshot.id, source_cube_id=cube.id)
 ```
 
-A template is a snapshot with `is_template` true, so retention and automatic pruning never remove it. Deleting the source Cube deletes its templates. The snapshot must be `completed` and in the same Space. Creating from one needs the same permission as any create, plus access to the snapshot's source Cube while it exists. `image` and `snapshot_id` together raise `ValueError` before anything is sent, and so does passing neither; `idempotency_key` works as on any create.
+A template is a snapshot with `is_template` true, so retention and automatic pruning never remove it. Deleting the source Cube deletes its templates. The snapshot must be `completed` and in the same Space. Creating from one needs the same permission as any create, plus access to the snapshot's source Cube. `image` and `snapshot_id` together raise `ValueError` before anything is sent, and so does passing neither, or leaving out `disk_gb` without a `snapshot_id`; `idempotency_key` works as on any create. There is no template-only delete route: `templates.delete` calls the snapshot delete (`DELETE /cubes/{cubeId}/snapshots/{snapshotId}`), so it needs the template's `source_cube_id`, which a template from `templates.list()` carries. `templates.list()` returns every template in the Space, newest first, and the API does not page it.
 
 ## Domains, ports, snapshots and the rest
 
@@ -328,7 +328,7 @@ shell.processes.kill(job.id, "TERM")  # the whole process group; exit code 143
 shell.processes.remove(job.id)  # deletes the logs; refused while it runs
 ```
 
-The SDK makes the id, `p` and 12 hex digits: any other id raises `ValueError` before a command is sent. Every argument reaches the Cube's shell quoted. A saved pid is not trusted: after a Cube restart the number can belong to another process, so a process counts as running only when the pid is a whole number above 1 and `/proc/<pid>/cmdline` holds the process's own directory; otherwise it reads as ended and `kill` signals nothing. The SDK also refuses to follow `~/.krova`, `~/.krova/proc` or a process directory that is a symlink. The command runs under the umask your login gave it. `logs` reads by byte offset, so a client that dropped resumes from the last `LogChunk.offset`; `follow=True` polls the Cube four times a second and stops once the process has ended and its output is read. A process killed with `KILL` leaves no exit code (`exit_code` is `None`, `running` is false). A background process gets no stdin and ignores `HUP`, `INT` and `QUIT`; stop it with `kill`. While a process runs, `logs` holds back a UTF-8 character cut off at the end of the output, so `text` never splits one (a truncated character is returned once the process has ended). `wait(timeout=)` also limits each call it makes to the Cube. A call on an id that is gone raises `ProcessError`, as does `remove` on a running process. This needs `setsid`, `nohup`, `base64` and `stat` in the Cube; Ubuntu and Debian include them. It was tested against OpenSSH and `sh` in a Debian container, not yet against a live Krova Cube.
+The SDK makes the id, `p` and 12 hex digits: any other id raises `ValueError` before a command is sent. Every argument reaches the Cube's shell quoted. A saved pid is not trusted: after a Cube restart the number can belong to another process, so a process counts as running only when the pid is a whole number above 1 and `/proc/<pid>/cmdline` holds the process's own directory; otherwise it reads as ended and `kill` signals nothing. The SDK also refuses to follow `~/.krova`, `~/.krova/proc` or a process directory that is a symlink. The command runs under the umask your login gave it. `logs` reads by byte offset, so a client that dropped resumes from the last `LogChunk.offset`; `follow=True` polls the Cube four times a second and stops once the process has ended and its output is read. A process killed with `KILL` leaves no exit code (`exit_code` is `None`, `running` is false). A background process gets no stdin and ignores `HUP`, `INT` and `QUIT`; stop it with `kill`. While a process runs, `logs` holds back a UTF-8 character cut off at the end of the output, so `text` never splits one (a truncated character is returned once the process has ended). `wait(timeout=)` also limits each call it makes to the Cube. A process directory with no pid file yet and under 60 seconds old is a process that is still starting: `list` and `get` show it as running with `pid` set to `None`, `remove` refuses it, and `kill` raises `ProcessError` until the pid appears. After 60 seconds without a pid it reads as ended and can be removed. A call on an id that is gone raises `ProcessError`, as does `remove` on a running process. This needs `setsid`, `nohup`, `base64` and `stat` in the Cube; Ubuntu and Debian include them. It was tested against OpenSSH and `sh` in a Debian container, not yet against a live Krova Cube.
 
 ## Agent framework tools
 

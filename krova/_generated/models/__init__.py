@@ -41,9 +41,6 @@ from .delete_spaces_space_id_cubes_cube_id_tcp_mappings_mapping_id_response_200 
 from .delete_spaces_space_id_cubes_imports_import_id_response_200 import (
     DeleteSpacesSpaceIdCubesImportsImportIdResponse200,
 )
-from .delete_spaces_space_id_templates_snapshot_id_response_200 import (
-    DeleteSpacesSpaceIdTemplatesSnapshotIdResponse200,
-)
 from .delete_spaces_space_id_webhooks_endpoint_id_response_200 import (
     DeleteSpacesSpaceIdWebhooksEndpointIdResponse200,
 )
@@ -362,7 +359,6 @@ __all__ = (
     "DeleteSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200",
     "DeleteSpacesSpaceIdCubesCubeIdTcpMappingsMappingIdResponse200",
     "DeleteSpacesSpaceIdCubesImportsImportIdResponse200",
-    "DeleteSpacesSpaceIdTemplatesSnapshotIdResponse200",
     "DeleteSpacesSpaceIdWebhooksEndpointIdResponse200",
     "DnsRecord",
     "DnsRecordId",

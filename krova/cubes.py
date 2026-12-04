@@ -448,8 +448,8 @@ class Cubes:
         name: str,
         vcpu: float,
         ram_gb: float,
-        disk_gb: float,
         ssh_public_key: str,
+        disk_gb: float | None = None,
         image: str | None = None,
         snapshot_id: str | None = None,
         region: str | None = None,
@@ -469,9 +469,11 @@ class Cubes:
 
         Pass exactly one of ``image`` and ``snapshot_id``. ``snapshot_id`` creates the Cube from a
         completed snapshot in this Space (a template, or any other snapshot): the new Cube takes
-        the snapshot's image, and ``disk_gb`` must be at least what the snapshot needs. It needs
-        the same permission as a normal create, plus access to the snapshot's source Cube while
-        that Cube exists. Passing both, or neither, raises ``ValueError`` before anything is sent.
+        the snapshot's image, and ``disk_gb`` may be left out: it then defaults to the source
+        Cube's disk and cannot be smaller. It needs the same permission as a normal create, plus
+        access to the snapshot's source Cube. Passing both ``image`` and ``snapshot_id``, or
+        neither, or leaving out ``disk_gb`` without a ``snapshot_id``, raises ``ValueError``
+        before anything is sent.
 
         ``ssh_public_key`` is written to the Cube's login user at boot. ``region`` is a slug from
         the regions catalog. ``user_data`` is a cloud-init script (16 KB at most).
@@ -498,12 +500,16 @@ class Cubes:
         """
         if (image is None) == (snapshot_id is None):
             raise ValueError("Pass exactly one of image or snapshot_id")
+        if disk_gb is None and snapshot_id is None:
+            raise ValueError("disk_gb is required unless snapshot_id is given")
         body = PostSpacesSpaceIdCubesBody(
             name=name,
             image=UNSET if image is None else image,
             snapshot_id=UNSET if snapshot_id is None else snapshot_id,
             resources=PostSpacesSpaceIdCubesBodyResources(
-                vcpu=vcpu, ram_gb=ram_gb, disk_gb=disk_gb
+                vcpu=vcpu,
+                ram_gb=ram_gb,
+                disk_gb=UNSET if disk_gb is None else disk_gb,
             ),
             ssh_public_key=ssh_public_key,
             region=UNSET if region is None else region,

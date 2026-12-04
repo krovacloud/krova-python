@@ -50,13 +50,23 @@ _START_POLLS = 100
 # A saved pid is not trusted on its own: after a Cube restart the number can belong to some other
 # process. It counts as running only if it is all digits, above 1, and /proc/<pid>/cmdline holds
 # this process's own directory, which the wrapper below is started with as an argument.
+#
+# A directory with no pid file yet is a process that is still starting if it is under 60 seconds
+# old: it reads as running with no pid, and it cannot be removed. Older than that it never
+# started, and reads as ended.
 _FUNCS = r"""
 info() {
   d="$HOME/.krova/proc/$1"
   if [ -L "$HOME/.krova" ] || [ -L "$HOME/.krova/proc" ] || [ -L "$d" ]; then return 1; fi
-  [ -s "$d/pid" ] || return 1
-  p=$(cat "$d/pid")
+  [ -d "$d" ] || return 1
+  p=
   s=K
+  if [ ! -s "$d/pid" ]; then
+    t=$(stat -c %Y "$d")
+    if [ $(( $(date +%s) - t )) -lt 60 ]; then s=R; fi
+    return 0
+  fi
+  p=$(cat "$d/pid")
   if [ -f "$d/exit" ]; then
     s="E$(cat "$d/exit")"
   else
@@ -74,7 +84,8 @@ info() {
 show() {
   name=
   [ -f "$d/name" ] && name=$(cat "$d/name")
-  printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$p" "$s" "$(stat -c %Y "$d/pid")" "$name"
+  ts=$(stat -c %Y "$d/pid" 2>/dev/null || stat -c %Y "$d")
+  printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$p" "$s" "$ts" "$name"
 }
 """
 
@@ -155,6 +166,7 @@ _KILL = (
     + r"""
 info "$1" || exit 3
 [ "$s" = R ] || exit 0
+[ -n "$p" ] || exit 8
 kill -s "$2" -- "-$p"
 """
 )
@@ -184,12 +196,14 @@ class ProcessInfo:
 
     ``running`` is false once it has ended. ``exit_code`` is its exit code then; it is ``None``
     while it runs, and also when it was killed with ``KILL`` (or lost) before it could write one.
-    ``started_at`` is in UTC.
+    ``started_at`` is in UTC. ``pid`` is ``None`` while the process is still starting (its
+    directory is under 60 seconds old and has no pid file yet): it then reads as running and
+    cannot be removed. A directory that stays without a pid for longer reads as ended.
     """
 
     id: str
     name: str | None
-    pid: int
+    pid: int | None
     running: bool
     exit_code: int | None
     started_at: datetime
@@ -266,7 +280,7 @@ def _parse_info(line: str) -> ProcessInfo:
     return ProcessInfo(
         id=process_id,
         name=name or None,
-        pid=int(pid) if pid.isascii() and pid.isdigit() else 0,  # 0: the file held no usable pid
+        pid=int(pid) if pid.isascii() and pid.isdigit() else None,
         running=state == "R",
         exit_code=exit_code,
         started_at=datetime.fromtimestamp(int(epoch), UTC),
@@ -483,6 +497,11 @@ class CubeProcesses:
         result = self._sh(_KILL, process_id, name)
         if result.exit_code == 3:
             raise self._no_such(process_id)
+        if result.exit_code == 8:
+            raise ProcessError(
+                f"Process {process_id} has no pid yet (it is still starting): try again shortly",
+                process_id=process_id,
+            )
         if result.exit_code != 0:
             raise ProcessError(
                 f"Could not signal process {process_id}: {result.stderr.strip()}",

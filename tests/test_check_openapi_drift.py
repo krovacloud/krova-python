@@ -106,6 +106,17 @@ def test_a_pointer_that_is_not_narrow_is_exit_2(tmp_path, pointer):
     assert run(tmp_path, spec(), spec(), {"ignore": [pointer]}) == 2
 
 
+def test_a_pending_pointer_may_name_the_required_list_of_one_schema(tmp_path):
+    snapshot = spec()
+    snapshot["components"]["schemas"]["Cube"]["required"] = ["id", "name", "isTemplate"]
+    pointer = "/components/schemas/Cube/required"
+
+    assert run(tmp_path, spec(), snapshot, {"ignore": [pointer]}) == 0
+    elsewhere = tmp_path / "no-pending"
+    elsewhere.mkdir()
+    assert run(elsewhere, spec(), snapshot) == 1  # without the pointer it is drift
+
+
 @pytest.mark.parametrize("pending", ["not json", {"ignore": "x"}, {"ignore": [1]}, {}])
 def test_a_malformed_pending_file_is_exit_2(tmp_path, pending):
     assert run(tmp_path, spec(), spec(), pending) == 2

@@ -139,7 +139,6 @@
   },
 
   "GET /spaces/{spaceId}/templates": { "method": "templates.list" },
-  "DELETE /spaces/{spaceId}/templates/{snapshotId}": { "method": "templates.delete" },
 
   "GET /spaces/{spaceId}/backups": { "method": "backups.list" },
   "GET /spaces/{spaceId}/backups/{backupId}": { "method": "backups.get" },

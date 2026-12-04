@@ -24,6 +24,8 @@ def snapshot_json(snapshot_id: str = "snap_1", **overrides: object) -> dict:
         "createdAt": "2026-12-04T09:00:00.000Z",
         "isTemplate": True,
         "sourceCubeId": "cub_1",
+        "spaceId": "spc_1",
+        "completedAt": "2026-12-04T09:05:00.000Z",
         **overrides,
     }
 
@@ -136,18 +138,75 @@ def test_templates_list_returns_the_spaces_templates():
     ]
 
 
-def test_templates_delete_removes_the_template_by_snapshot_id():
+def test_templates_delete_takes_the_template_and_calls_the_snapshot_delete_route():
+    client, rec = make_client(
+        json_response(200, {"templates": [snapshot_json(sourceCubeId="cub_9")]}),
+        json_response(200, {"success": True}),
+    )
+    template = client.templates.list()[0]
+
+    assert client.templates.delete(template) is None
+
+    request = rec.requests[1]
+    assert (request.method, request.url.path) == (
+        "DELETE",
+        f"{SPACE}/cubes/cub_9/snapshots/snap_1",
+    )
+
+
+def test_templates_delete_takes_an_id_with_its_source_cube():
     client, rec = make_client(json_response(200, {"success": True}))
 
-    assert client.templates.delete("snap_1") is None
+    client.templates.delete("snap_1", source_cube_id="cub_1")
 
     request = rec.requests[0]
-    assert (request.method, request.url.path) == ("DELETE", f"{SPACE}/templates/snap_1")
+    assert (request.method, request.url.path) == (
+        "DELETE",
+        f"{SPACE}/cubes/cub_1/snapshots/snap_1",
+    )
+
+
+def test_templates_delete_needs_the_source_cube_and_sends_nothing_without_it():
+    client, rec = make_client()
+    orphan = Snapshot.from_dict(snapshot_json(sourceCubeId=None, spaceId="spc_1", completedAt=None))
+
+    with pytest.raises(ValueError, match="source_cube_id"):
+        client.templates.delete("snap_1")
+    with pytest.raises(ValueError, match="source_cube_id"):
+        client.templates.delete(orphan)
+    assert rec.requests == []
 
 
 def test_templates_delete_raises_on_not_found():
-    client, _ = make_client(json_response(404, {"error": "Template not found"}))
+    client, _ = make_client(json_response(404, {"error": "Snapshot not found"}))
 
     with pytest.raises(KrovaError) as caught:
-        client.templates.delete("snap_x")
+        client.templates.delete("snap_x", source_cube_id="cub_1")
     assert caught.value.status == 404
+
+
+def test_the_template_route_for_delete_is_gone_from_the_spec():
+    import json
+    from pathlib import Path
+
+    spec = json.loads((Path(__file__).resolve().parent.parent / "openapi.json").read_text())
+
+    assert "/spaces/{spaceId}/templates/{snapshotId}" not in spec["paths"]
+
+
+def test_create_from_a_snapshot_may_leave_the_disk_out_so_it_defaults_to_the_sources():
+    client, rec = make_client(json_response(201, {"cube": cube_json()}))
+
+    client.cubes.create(name="fork", snapshot_id="snap_1", ssh_public_key=KEY, vcpu=2, ram_gb=4)
+
+    assert json.loads(rec.requests[0].content)["resources"] == {"vcpu": 2, "ramGb": 4}
+
+
+def test_create_from_an_image_still_needs_the_disk_and_sends_nothing_without_it():
+    client, rec = make_client()
+
+    with pytest.raises(ValueError, match="disk_gb"):
+        client.cubes.create(
+            name="a", image="ubuntu-24.04", ssh_public_key=KEY, vcpu=2, ram_gb=4
+        )
+    assert rec.requests == []

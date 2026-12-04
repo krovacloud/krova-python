@@ -408,6 +408,41 @@ def plant(tmp_path, pid_text: str, process_id: str = PLANTED):
     return directory
 
 
+def plant_without_pid(tmp_path, age: float = 0, process_id: str = PLANTED):
+    directory = tmp_path / ".krova" / "proc" / process_id
+    directory.mkdir(parents=True)
+    if age:
+        stamp = time.time() - age
+        os.utime(directory, (stamp, stamp))
+    return directory
+
+
+def test_a_young_directory_with_no_pid_file_is_listed_as_starting(shell, tmp_path):
+    directory = plant_without_pid(tmp_path, age=30)
+
+    info = shell.processes.get(PLANTED)
+
+    assert (info.running, info.pid, info.exit_code) == (True, None, None)
+    assert abs(info.started_at.timestamp() - (time.time() - 30)) < 5
+    assert [(p.id, p.running, p.pid) for p in shell.processes.list()] == [(PLANTED, True, None)]
+    with pytest.raises(ProcessError, match="running"):
+        shell.processes.remove(PLANTED)
+    assert directory.exists()
+    with pytest.raises(ProcessError, match="no pid"):
+        shell.processes.kill(PLANTED)
+
+
+def test_an_old_directory_with_no_pid_file_reads_as_ended_and_can_be_removed(shell, tmp_path):
+    directory = plant_without_pid(tmp_path, age=120)
+
+    info = shell.processes.get(PLANTED)
+
+    assert (info.running, info.pid, info.exit_code) == (False, None, None)
+    assert [(p.id, p.running) for p in shell.processes.list()] == [(PLANTED, False)]
+    shell.processes.remove(PLANTED)
+    assert not directory.exists()
+
+
 @pytest.fixture
 def stranger():
     """A live process that is not one of ours, leading its own process group."""

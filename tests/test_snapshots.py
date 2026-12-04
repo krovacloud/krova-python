@@ -21,6 +21,10 @@ def snapshot_json(snapshot_id: str = "snap_1", **overrides: object) -> dict:
         "status": "pending",
         "kind": "manual",
         "createdAt": "2026-11-01T09:00:00.000Z",
+        "isTemplate": False,
+        "sourceCubeId": "cub_1",
+        "spaceId": "spc_1",
+        "completedAt": None,
         **overrides,
     }
 

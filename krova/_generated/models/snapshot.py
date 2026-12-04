@@ -8,8 +8,6 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 from dateutil.parser import isoparse
 
-from ..types import UNSET, Unset
-
 T = TypeVar("T", bound="Snapshot")
 
 
@@ -28,10 +26,11 @@ class Snapshot:
         status (str):
         kind (str):
         created_at (datetime.datetime):
-        is_template (bool | Unset): True when the snapshot is a template: a snapshot kept for creating new Cubes from.
-            Retention and automatic pruning never remove a template.
-        source_cube_id (None | str | Unset): The Cube the snapshot was taken from. Deleting that Cube deletes its
-            templates.
+        is_template (bool): True when the snapshot is a template: a snapshot kept for creating new Cubes from. Retention
+            and automatic pruning never remove a template.
+        source_cube_id (None | str): The Cube the snapshot was taken from. Deleting that Cube deletes its templates.
+        space_id (str):
+        completed_at (datetime.datetime | None): When the snapshot finished, or null while it is still pending.
     """
 
     id: str
@@ -41,8 +40,10 @@ class Snapshot:
     status: str
     kind: str
     created_at: datetime.datetime
-    is_template: bool | Unset = UNSET
-    source_cube_id: None | str | Unset = UNSET
+    is_template: bool
+    source_cube_id: None | str
+    space_id: str
+    completed_at: datetime.datetime | None
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -63,11 +64,16 @@ class Snapshot:
 
         is_template = self.is_template
 
-        source_cube_id: None | str | Unset
-        if isinstance(self.source_cube_id, Unset):
-            source_cube_id = UNSET
+        source_cube_id: None | str
+        source_cube_id = self.source_cube_id
+
+        space_id = self.space_id
+
+        completed_at: None | str
+        if isinstance(self.completed_at, datetime.datetime):
+            completed_at = self.completed_at.isoformat()
         else:
-            source_cube_id = self.source_cube_id
+            completed_at = self.completed_at
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -80,12 +86,12 @@ class Snapshot:
                 "status": status,
                 "kind": kind,
                 "createdAt": created_at,
+                "isTemplate": is_template,
+                "sourceCubeId": source_cube_id,
+                "spaceId": space_id,
+                "completedAt": completed_at,
             }
         )
-        if is_template is not UNSET:
-            field_dict["isTemplate"] = is_template
-        if source_cube_id is not UNSET:
-            field_dict["sourceCubeId"] = source_cube_id
 
         return field_dict
 
@@ -111,16 +117,31 @@ class Snapshot:
 
         created_at = isoparse(d.pop("createdAt"))
 
-        is_template = d.pop("isTemplate", UNSET)
+        is_template = d.pop("isTemplate")
 
-        def _parse_source_cube_id(data: object) -> None | str | Unset:
+        def _parse_source_cube_id(data: object) -> None | str:
             if data is None:
                 return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
+            return cast(None | str, data)
 
-        source_cube_id = _parse_source_cube_id(d.pop("sourceCubeId", UNSET))
+        source_cube_id = _parse_source_cube_id(d.pop("sourceCubeId"))
+
+        space_id = d.pop("spaceId")
+
+        def _parse_completed_at(data: object) -> datetime.datetime | None:
+            if data is None:
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                completed_at_type_0 = isoparse(data)
+
+                return completed_at_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None, data)
+
+        completed_at = _parse_completed_at(d.pop("completedAt"))
 
         snapshot = cls(
             id=id,
@@ -132,6 +153,8 @@ class Snapshot:
             created_at=created_at,
             is_template=is_template,
             source_cube_id=source_cube_id,
+            space_id=space_id,
+            completed_at=completed_at,
         )
 
         snapshot.additional_properties = d

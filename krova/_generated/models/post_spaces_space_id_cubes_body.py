@@ -35,9 +35,9 @@ class PostSpacesSpaceIdCubesBody:
             ed25519, ssh-rsa, ecdsa-sha2-*, ssh-dss, or sk-*@openssh.com.
         image (str | Unset):
         snapshot_id (str | Unset): Create the Cube from a completed snapshot in this Space instead of from an image. The
-            new Cube takes the snapshot's image, so sending image as well is a 400 (validation_error). resources.diskGb must
-            be at least what the snapshot needs. Needs the same permission as a normal create, plus access to the snapshot's
-            source Cube while it exists. Idempotency-Key works as on a normal create.
+            new Cube takes the snapshot's image, so sending image as well is a 400 (validation_error). resources.diskGb is
+            optional then: it defaults to the snapshot source's disk and cannot be smaller. Needs the same permission as a
+            normal create, plus access to the snapshot's source Cube. Idempotency-Key works as on a normal create.
         region (str | Unset): Region slug from /v1/regions (optional).
         user_data (str | Unset): cloud-init script (max 16 KB, optional).
         termination_protection (bool | Unset): Create the Cube with termination protection already on, so it is never
