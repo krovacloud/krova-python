@@ -35,7 +35,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Literal, overload
 from urllib.parse import quote
 
-from ._hook_script import HOOK_SENDER
+from ._hook_script import COMMAND_PRELUDE, HOOK_SENDER
 from .errors import PortWaitTimeout, ProcessError, RunTimeoutError
 from .shell import RunResult, build_command, normalize_signal
 
@@ -141,10 +141,19 @@ show() {
 # nohup and as a background job it ignores HUP, INT and QUIT, and so does its command.
 # A ``signal`` file that ``kill`` wrote is kept only if the exit code is the one that signal
 # gives (128 plus its number); a command that handled the signal and ended another way loses it.
-_WRAPPER = r"""
+#
+# The command runs as ``sh -c "<prelude>\n<command>"``: the prelude (COMMAND_PRELUDE, shared with
+# the Node SDK) keeps that shell alive when the group is sent a signal the program may handle, so
+# the program is what decides whether the process ends, and the exit code is the program's.
+_WRAPPER = (
+    r"""
 trap : TERM INT USR1 USR2 ALRM PIPE ABRT FPE ILL SEGV
 echo $$ > "$1/pid"
-sh -c "$2" > "$1/out" 2> "$1/err" < /dev/null &
+pre='"""
+    + COMMAND_PRELUDE
+    + r"""'
+sh -c "$pre
+$2" > "$1/out" 2> "$1/err" < /dev/null &
 c=$!
 while :; do
   wait "$c"
@@ -162,6 +171,7 @@ if [ -f "$1/signal" ]; then
 fi
 [ -f "$1/hook.log" ] && sh -c "$3" krova-hook "$1" "$4"
 """
+)
 
 # Arguments: id, command, name, wrapper, polls, hook mode, hook sender, hook backoff. Prints the
 # pid once the wrapper has written it. Hook mode 0 is no webhook, 1 a URL, 2 a URL and a secret;

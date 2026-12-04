@@ -703,6 +703,148 @@ def test_kill_tries_the_group_in_each_form_the_shells_accept():
     assert plain < dashes < bare
 
 
+# ------------------------------------------- the command prelude, with real python3 programs
+
+HANDLES_USR1 = """
+import pathlib, signal, time
+signal.signal(signal.SIGUSR1, lambda *a: pathlib.Path("seen").write_text("x"))
+pathlib.Path("ready").write_text("")
+while not pathlib.Path("stop").exists():
+    time.sleep(0.1)
+"""
+
+HANDLES_TERM_SLOWLY = """
+import pathlib, signal, sys, time
+def handler(*a):
+    pathlib.Path("seen").write_text("x")
+    time.sleep(1)
+    sys.exit(5)
+signal.signal(signal.SIGTERM, handler)
+pathlib.Path("ready").write_text("")
+while True:
+    time.sleep(0.1)
+"""
+
+IGNORES_TERM = """
+import pathlib, signal, time
+signal.signal(signal.SIGTERM, signal.SIG_IGN)
+pathlib.Path("ready").write_text("")
+while True:
+    time.sleep(0.1)
+"""
+
+# A command with a second statement is never exec'd by dash, so the shell that runs it stays in
+# the process group and takes the group's signal itself; a lone command may be exec'd.
+PROGRAM_FORMS = ["python3 prog.py", "python3 prog.py; true", "python3 prog.py; exit $?"]
+
+
+def run_program(shell, tmp_path, source, form, **options):
+    (tmp_path / "prog.py").write_text(source)
+    started = shell.processes.start(form, **options)
+    assert wait_for(lambda: (tmp_path / "ready").exists()), "the program never started"
+    return started
+
+
+def test_the_command_prelude_is_the_one_node_ships_byte_for_byte():
+    from krova._hook_script import COMMAND_PRELUDE
+    from krova.processes import _WRAPPER
+
+    assert COMMAND_PRELUDE.splitlines() == [
+        "trap : USR1 USR2 ALRM PIPE ABRT FPE ILL SEGV",
+        'trap "exit \\$?" TERM INT',
+    ]
+    assert hashlib.sha256(COMMAND_PRELUDE.encode("utf-8")).hexdigest() == (
+        "513ce65bad1c2082868bab7705e335b1f1d3c8c4db7c5ec6b3382497369a4b0c"
+    )
+    assert f"pre='{COMMAND_PRELUDE}'" in _WRAPPER
+    assert 'sh -c "$pre\n$2"' in _WRAPPER
+
+
+@pytest.mark.parametrize("form", PROGRAM_FORMS)
+def test_a_program_that_handles_usr1_stays_running_and_the_sdk_says_so(
+    shell, hooks, tmp_path, form
+):
+    receiver = hooks()
+    started = run_program(
+        shell, tmp_path, HANDLES_USR1, form, on_exit=ExitHook(url=receiver.url)
+    )
+
+    shell.processes.kill(started.id, "USR1")
+
+    assert wait_for(lambda: (tmp_path / "seen").exists()), "the program never got USR1"
+    time.sleep(0.7)
+    info = shell.processes.get(started.id)
+    assert (info.running, info.exit_code) == (True, None)
+    assert receiver.posts() == []
+    (tmp_path / "stop").write_text("")
+    assert hook_state(shell, started.id).delivered
+    payload = json.loads(receiver.posts()[0]["body"])
+    assert (payload["exitCode"], payload["signal"]) == (0, None)
+
+
+@pytest.mark.parametrize("form", ["python3 prog.py", "python3 prog.py; exit $?"])
+def test_a_program_that_handles_term_gracefully_is_waited_for_and_its_exit_code_reported(
+    shell, hooks, tmp_path, form
+):
+    receiver = hooks()
+    started = run_program(
+        shell, tmp_path, HANDLES_TERM_SLOWLY, form, on_exit=ExitHook(url=receiver.url)
+    )
+
+    shell.processes.kill(started.id, "TERM")
+
+    assert wait_for(lambda: (tmp_path / "seen").exists()), "the program never got TERM"
+    assert shell.processes.get(started.id).running  # it is still shutting down
+    assert hook_state(shell, started.id).delivered
+    payload = json.loads(receiver.posts()[0]["body"])
+    assert (payload["exitCode"], payload["signal"]) == (5, None)
+    assert shell.processes.get(started.id).exit_code == 5
+
+
+@pytest.mark.parametrize("form", PROGRAM_FORMS)
+def test_a_program_that_ignores_term_keeps_running_until_kill_ends_it_with_137(
+    shell, hooks, tmp_path, form
+):
+    receiver = hooks()
+    started = run_program(shell, tmp_path, IGNORES_TERM, form, on_exit=ExitHook(url=receiver.url))
+
+    shell.processes.kill(started.id, "TERM")
+
+    time.sleep(1.0)
+    assert shell.processes.get(started.id).running
+    assert receiver.posts() == []
+    shell.processes.kill(started.id, "KILL")
+    assert hook_state(shell, started.id).delivered
+    payload = json.loads(receiver.posts()[0]["body"])
+    assert (payload["exitCode"], payload["signal"]) == (137, "KILL")
+
+
+def test_term_stops_a_shell_sequence_after_the_current_step_with_143(shell, hooks, tmp_path):
+    receiver = hooks()
+    started = shell.processes.start(
+        "sleep 300; touch after", on_exit=ExitHook(url=receiver.url)
+    )
+    time.sleep(0.5)
+
+    shell.processes.kill(started.id, "TERM")
+
+    assert hook_state(shell, started.id).delivered
+    payload = json.loads(receiver.posts()[0]["body"])
+    assert (payload["exitCode"], payload["signal"]) == (143, "TERM")
+    assert not (tmp_path / "after").exists()
+
+
+def test_a_program_that_exits_by_itself_reports_its_own_exit_code(shell, hooks, tmp_path):
+    receiver = hooks()
+    started = shell.processes.start(
+        "python3 -c 'raise SystemExit(7)'; exit $?", on_exit=ExitHook(url=receiver.url)
+    )
+
+    assert hook_state(shell, started.id).delivered
+    payload = json.loads(receiver.posts()[0]["body"])
+    assert (payload["exitCode"], payload["signal"]) == (7, None)
+
+
 @pytest.mark.parametrize(
     "url",
     [

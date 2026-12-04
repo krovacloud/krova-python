@@ -31,6 +31,19 @@ key on its command line, where ``ps`` would show it.
 
 from __future__ import annotations
 
+# Run in front of the user's command, inside the shell that runs it: ``sh -c "<prelude>\n<command>"``.
+# That shell is not always exec'd away (dash keeps it), so a signal sent to the process group would
+# otherwise kill it, the wrapper would record an exit, and the program would keep running unseen.
+# The first line makes this shell survive the signals a program may handle itself (a trapped signal
+# is reset to its default in children, and a program that installs its own handler keeps it). The
+# second makes TERM and INT ``exit $?``, which runs once the program it is waiting for has ended: a
+# shell loop is still stopped by TERM, a program that handles TERM gracefully is waited for and its
+# own exit status is reported, and one that ignores TERM keeps running and keeps being tracked.
+# ``\$?`` is escaped so it is read when the trap runs. Byte for byte ``COMMAND_PRELUDE`` in krova-node
+# (``packages/sdk/src/process-hook-sender.ts``), and both repos pin its SHA-256.
+COMMAND_PRELUDE = r"""trap : USR1 USR2 ALRM PIPE ABRT FPE ILL SEGV
+trap "exit \$?" TERM INT"""
+
 HOOK_SENDER = r"""
 hex_to_esc() {
   rest=$1
