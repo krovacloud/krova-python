@@ -42,6 +42,16 @@ def test_list_walks_every_page_at_limit_100():
     assert {r.url.path for r in rec.requests} == {PATH}
 
 
+def test_list_returns_a_cube_once_when_it_shows_up_on_two_pages():
+    """A Cube created while the walk runs shifts later ones down a page, so one is seen twice."""
+    client, _ = make_client(
+        json_response(200, page_body(["a", "b"], page=1, total_pages=2, total=3)),
+        json_response(200, page_body(["b", "c"], page=2, total_pages=2, total=3)),
+    )
+
+    assert [c.id for c in client.cubes.list()] == ["a", "b", "c"]
+
+
 def test_list_makes_one_request_when_there_is_one_page():
     client, rec = make_client(json_response(200, page_body(["a"], page=1, total_pages=1)))
 

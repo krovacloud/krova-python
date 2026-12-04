@@ -564,14 +564,20 @@ class Cubes:
         to 10 pairs), and applies to every page. The API answers 503 to a label filter while Krova
         is still applying an update that adds labels, and never returns the list unfiltered: try
         again.
+
+        The pages are read one after another, so a Cube created or deleted while the walk runs
+        shifts the ones after it. A Cube that moves down a page is seen twice and returned once.
+        One that moves up a page can be missed, and the API gives no way to detect that: call
+        ``list`` again if the Space is changing while you read it.
         """
-        cubes: list[Cube] = []
+        cubes: dict[str, Cube] = {}
         page = 1
         while True:
             result = self.list_page(page=page, limit=_MAX_PAGE_SIZE, labels=labels)
-            cubes.extend(result.cubes)
+            for cube in result.cubes:
+                cubes.setdefault(cube.id, cube)
             if page >= result.total_pages:
-                return cubes
+                return list(cubes.values())
             page += 1
 
     def update(

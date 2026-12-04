@@ -35,6 +35,8 @@ from ._generated.api.imports import (
 from ._generated.api.imports import (
     post_spaces_space_id_cubes_imports_import_id_complete as _complete_import,
 )
+from ._generated.api.public import get_images as _get_images
+from ._generated.models.get_images_response_200 import GetImagesResponse200
 from ._generated.models.get_spaces_space_id_cubes_imports_import_id_response_200 import (
     GetSpacesSpaceIdCubesImportsImportIdResponse200,
 )
@@ -68,6 +70,31 @@ from .errors import KrovaError
 _PART_PARALLELISM = 4
 _PART_ATTEMPTS = 3
 _RETRY_DELAYS = (0.5, 1.5)
+
+
+# The ranges the API accepts for an imported Cube (``config/platform.ts`` in krova-cloud): vCPUs
+# 1 to 32; RAM 1024 to 131072 MB in steps of 1024; disk 5 to 64000 GB in steps of 5. The API stays
+# the authority; these only catch a typo before an upload or a call.
+_CPU_RANGE = (1, 32, 1)
+_RAM_MB_RANGE = (1024, 131_072, 1024)
+_DISK_GB_RANGE = (5, 64_000, 5)
+
+
+def _check_range(name: str, value: int, low_high_step: tuple[int, int, int]) -> None:
+    low, high, step = low_high_step
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int)
+        or not low <= value <= high
+        or (value - low) % step
+    ):
+        raise ValueError(f"{name} must be a whole number from {low} to {high} in steps of {step}")
+
+
+def _check_sizes(vcpus: int, ram_mb: int, disk_limit_gb: int) -> None:
+    _check_range("vcpus", vcpus, _CPU_RANGE)
+    _check_range("ram_mb", ram_mb, _RAM_MB_RANGE)
+    _check_range("disk_limit_gb", disk_limit_gb, _DISK_GB_RANGE)
 
 
 def _read_chunk(stream: BinaryIO, size: int) -> bytes:
@@ -192,13 +219,14 @@ class Imports:
         ``chunk_size_bytes`` pieces, in order, with no more than four parts in memory and in
         flight at once. A part is tried three times when storage answers 5xx or the connection
         drops; a 4xx (an expired or refused URL) is not retried. The URLs belong to the storage
-        service, not to the API, so this does not send your API key to them.
+        service, not to the API, so this does not send your API key to them. ``timeout`` is the
+        limit in seconds on each part's request, for connecting, sending and waiting each.
 
         The URLs expire one hour after ``initiate``. For a file that takes longer, start the
         import again rather than resuming. The file must hold exactly the number of bytes the
         import was started with: a shorter file, or one with bytes left after the last part,
         raises ``KrovaError``, as does storage refusing a part or answering without an ETag.
-        On any failure the import is cancelled so the half-uploaded parts do not stay behind
+        On any failure the import is canceled so the half-uploaded parts do not stay behind
         (pass ``cancel_on_failure=False`` to keep it); a failed cancel never hides the error.
         """
         parts = initiated.parts if not isinstance(initiated.parts, Unset) else []
@@ -213,10 +241,7 @@ class Imports:
             return self._send_parts(ordered, chunk_size, stream, timeout)
         except Exception:
             if cancel_on_failure and not isinstance(initiated.import_id, Unset):
-                try:
-                    self.cancel(initiated.import_id)
-                except Exception:  # noqa: S110 - the upload error is the one to report
-                    pass
+                self._cancel_quietly(initiated.import_id)
             raise
         finally:
             if opened:
@@ -287,15 +312,23 @@ class Imports:
         disk_limit_gb: int,
         image_id: str,
         user_data: str | None | Unset = UNSET,
+        cancel_on_failure: bool = True,
     ) -> PostSpacesSpaceIdCubesImportsImportIdCompleteResponse200:
         """Finish an uploaded import: Krova provisions the Cube. Returns ``cube_id`` and status.
 
         ``parts`` is what ``upload_parts`` returned. ``vcpus``, ``ram_mb``, ``disk_limit_gb`` and
         ``image_id`` are the Cube's final size and image; the disk cannot be smaller than the
-        archive's, and must equal ``disk_gb_override`` if you set one at ``initiate``. The API
-        answers 409 unless the import is still ``uploading``, and 422 when the Space cannot afford
-        an hour of that size.
+        archive's, and must equal ``disk_gb_override`` if you set one at ``initiate``. A size
+        outside the ranges the API accepts raises ``ValueError`` before anything is sent, so the
+        import stays open to try again; ``check_config`` also checks the image, and is best run
+        before ``initiate``.
+
+        When the API refuses the call, the import is cancelled so the uploaded archive does not
+        stay behind (pass ``cancel_on_failure=False`` to keep it). A 409 means the import is
+        already past uploading, so there is nothing to cancel. The API answers 422 when the
+        Space cannot afford an hour of that size.
         """
+        _check_sizes(vcpus, ram_mb, disk_limit_gb)
         config = PostSpacesSpaceIdCubesImportsImportIdCompleteBodyConfig(
             vcpus=vcpus,
             ram_mb=ram_mb,
@@ -312,8 +345,35 @@ class Imports:
             ],
             config=config,
         )
-        response = self._transport.call(_complete_import, self._space_id, import_id, body=body)
+        try:
+            response = self._transport.call(_complete_import, self._space_id, import_id, body=body)
+        except KrovaError as err:
+            if cancel_on_failure and err.status != 409:
+                self._cancel_quietly(import_id)
+            raise
         return PostSpacesSpaceIdCubesImportsImportIdCompleteResponse200.from_dict(response.json())
+
+    def check_config(
+        self, *, vcpus: int, ram_mb: int, disk_limit_gb: int, image_id: str
+    ) -> None:
+        """Check a Cube's size and image against what ``complete`` accepts, before you upload.
+
+        Raises ``ValueError`` naming the problem. The sizes are checked locally first; the image
+        needs one request to the public images catalog. The API stays the authority: this only
+        spares you an upload that ``complete`` would refuse.
+        """
+        _check_sizes(vcpus, ram_mb, disk_limit_gb)
+        response = self._transport.call(_get_images)
+        images = [i.id for i in GetImagesResponse200.from_dict(response.json()).images]
+        if image_id not in images:
+            raise ValueError(f"image_id must be one of: {', '.join(images)}")
+
+    def _cancel_quietly(self, import_id: str) -> None:
+        """Cancel an import after a failure. The failure is the error to report, not this."""
+        try:
+            self.cancel(import_id)
+        except Exception:  # noqa: S110
+            pass
 
     def get(self, import_id: str) -> GetSpacesSpaceIdCubesImportsImportIdResponse200Import:
         """Get an import: ``status`` is uploading, finalizing, provisioning, complete, failed or

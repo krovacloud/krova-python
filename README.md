@@ -203,9 +203,12 @@ for delivery in krova.webhooks.deliveries(created.webhook.id, limit=20):
     print(delivery.event, delivery.status.value, delivery.response_status)
 ```
 
-Importing a `.cube` archive. `upload_parts` sends the file to the upload URLs, without your API key, and `complete` takes the size and image the archive's manifest holds.
+Importing a `.cube` archive. `check_config` checks the size and image against what the API accepts, before you upload. `upload_parts` sends the file to the upload URLs, four parts at a time and without your API key, and `complete` takes the size and image the archive's manifest holds. The upload URLs expire after an hour, and a failed upload or a refused `complete` cancels the import so nothing half-uploaded stays behind.
 
 ```python
+import os
+
+krova.imports.check_config(vcpus=2, ram_mb=2048, disk_limit_gb=20, image_id="ubuntu-24.04")
 started = krova.imports.initiate(
     name="legacy-box",
     file_size_bytes=os.path.getsize("legacy.cube"),
@@ -322,7 +325,7 @@ The hand-written API is `krova/client.py`, one module per resource (`cubes.py`, 
 
 ## Releasing
 
-Bump `version` in `pyproject.toml`, merge, then push a tag that matches it, for example `v0.1.3`. The `Release` workflow builds the wheel and sdist, checks the tag against `pyproject.toml`, and attaches both to a GitHub Release with a `SHA256SUMS` file.
+Bump `version` in `pyproject.toml`, merge, then push a tag that matches it, for example `v0.2.0`. The `Release` workflow builds the wheel and sdist, checks the tag against `pyproject.toml`, and attaches both to a GitHub Release with a `SHA256SUMS` file.
 
 ## License
 

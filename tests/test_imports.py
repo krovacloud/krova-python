@@ -186,6 +186,124 @@ def test_an_import_not_in_uploading_state_raises_the_api_error():
     assert caught.value.status == 409
 
 
+COMPLETE_ARGS = dict(
+    parts=[ImportPart(1, "e")], vcpus=2, ram_mb=2048, disk_limit_gb=20, image_id="ubuntu-24.04"
+)
+
+
+def images_json(*ids: str) -> dict:
+    return {
+        "images": [
+            {"id": i, "name": i, "version": "1", "description": "d", "defaultUser": "ubuntu"}
+            for i in ids
+        ]
+    }
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"vcpus": 0},
+        {"vcpus": 33},
+        {"ram_mb": 512},
+        {"ram_mb": 1500},
+        {"ram_mb": 131_072 + 1024},
+        {"disk_limit_gb": 4},
+        {"disk_limit_gb": 22},
+        {"disk_limit_gb": 64_005},
+    ],
+)
+def test_complete_refuses_a_size_the_api_would_refuse_before_sending_anything(bad: dict):
+    client, rec = make_client()
+
+    with pytest.raises(ValueError):
+        client.imports.complete("imp_1", **{**COMPLETE_ARGS, **bad})
+
+    assert rec.requests == []
+
+
+def test_complete_accepts_the_edges_of_the_ranges():
+    client, rec = make_client(
+        json_response(200, {"importId": "imp_1", "cubeId": "cub_9", "status": "provisioning"})
+    )
+
+    client.imports.complete(
+        "imp_1", **{**COMPLETE_ARGS, "vcpus": 32, "ram_mb": 131_072, "disk_limit_gb": 64_000}
+    )
+
+    assert len(rec.requests) == 1
+
+
+def test_check_config_passes_a_good_config_after_asking_the_catalog():
+    client, rec = make_client(json_response(200, images_json("ubuntu-24.04", "debian-12")))
+
+    client.imports.check_config(vcpus=2, ram_mb=2048, disk_limit_gb=20, image_id="debian-12")
+
+    assert [(r.method, r.url.path) for r in rec.requests] == [("GET", "/api/v1/images")]
+
+
+def test_check_config_names_the_images_the_api_accepts():
+    client, _ = make_client(json_response(200, images_json("ubuntu-24.04", "debian-12")))
+
+    with pytest.raises(ValueError, match="ubuntu-24.04, debian-12"):
+        client.imports.check_config(vcpus=2, ram_mb=2048, disk_limit_gb=20, image_id="arch")
+
+
+def test_check_config_checks_the_sizes_before_asking_the_catalog():
+    client, rec = make_client()
+
+    with pytest.raises(ValueError):
+        client.imports.check_config(vcpus=64, ram_mb=2048, disk_limit_gb=20, image_id="x")
+
+    assert rec.requests == []
+
+
+def test_complete_cancels_the_import_when_it_fails():
+    client, rec = make_client(
+        json_response(403, {"error": "Plan limit reached"}), json_response(200, {"success": True})
+    )
+
+    with pytest.raises(KrovaError) as caught:
+        client.imports.complete("imp_1", **COMPLETE_ARGS)
+
+    assert caught.value.status == 403
+    assert [(r.method, r.url.path) for r in rec.requests] == [
+        ("POST", f"{PATH}/imp_1/complete"),
+        ("DELETE", f"{PATH}/imp_1"),
+    ]
+
+
+def test_complete_does_not_cancel_on_a_409_because_the_import_is_past_uploading():
+    client, rec = make_client(json_response(409, {"error": "Import is not in uploading state"}))
+
+    with pytest.raises(KrovaError) as caught:
+        client.imports.complete("imp_1", **COMPLETE_ARGS)
+
+    assert caught.value.status == 409
+    assert len(rec.requests) == 1
+
+
+def test_a_failed_cancel_after_complete_does_not_hide_the_complete_error():
+    client, _ = make_client(
+        json_response(422, {"error": "Not enough credit"}),
+        json_response(409, {"error": "Import is not in uploading state"}),
+    )
+
+    with pytest.raises(KrovaError) as caught:
+        client.imports.complete("imp_1", **COMPLETE_ARGS)
+
+    assert caught.value.status == 422
+
+
+def test_complete_can_leave_the_import_open_on_failure():
+    client, rec = make_client(json_response(403, {"error": "Plan limit reached"}))
+
+    with pytest.raises(KrovaError):
+        client.imports.complete("imp_1", **COMPLETE_ARGS, cancel_on_failure=False)
+
+    assert len(rec.requests) == 1
+
+
 # upload_parts -----------------------------------------------------------------------------------
 
 
@@ -472,6 +590,21 @@ def test_upload_parts_fills_every_part_even_when_reads_come_back_short():
         "/imports/part2": b"BBBB",
         "/imports/part3": b"CC",
     }
+
+
+def test_the_timeout_limits_each_part_request():
+    seen: list[dict] = []
+
+    def put(request: httpx.Request) -> httpx.Response:
+        seen.append(request.extensions["timeout"])
+        return httpx.Response(200, headers={"ETag": '"e"'})
+
+    client = storage_client(Storage(put))
+    started = InitiatedImport.from_dict(initiated_json(parts=2, chunk=4))
+
+    client.imports.upload_parts(started, io.BytesIO(b"AAAABB"), timeout=12)
+
+    assert seen == [{"connect": 12, "read": 12, "write": 12, "pool": 12}] * 2
 
 
 def test_the_upload_urls_expire_after_an_hour_and_the_docstring_says_so():

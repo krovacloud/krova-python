@@ -50,7 +50,7 @@ class Snapshots:
         name: str | None = None,
         idempotency_key: str | None = None,
     ) -> Snapshot:
-        """Take a snapshot of a Cube. It starts out ``creating``; poll ``list`` for its status.
+        """Take a snapshot of a Cube. It starts out ``pending``; poll ``list`` for its status.
 
         An ``idempotency_key`` makes a retried create return the original snapshot.
         """
