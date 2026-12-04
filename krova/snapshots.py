@@ -1,0 +1,74 @@
+"""Snapshots of a Cube: list, create, delete and restore."""
+
+from __future__ import annotations
+
+from ._generated.api.snapshots import (
+    delete_spaces_space_id_cubes_cube_id_snapshots_snapshot_id as _delete_snapshot,
+)
+from ._generated.api.snapshots import (
+    get_spaces_space_id_cubes_cube_id_snapshots as _list_snapshots,
+)
+from ._generated.api.snapshots import (
+    post_spaces_space_id_cubes_cube_id_restore as _restore,
+)
+from ._generated.api.snapshots import (
+    post_spaces_space_id_cubes_cube_id_snapshots as _create_snapshot,
+)
+from ._generated.models.get_spaces_space_id_cubes_cube_id_snapshots_response_200 import (
+    GetSpacesSpaceIdCubesCubeIdSnapshotsResponse200,
+)
+from ._generated.models.post_spaces_space_id_cubes_cube_id_restore_body import (
+    PostSpacesSpaceIdCubesCubeIdRestoreBody,
+)
+from ._generated.models.post_spaces_space_id_cubes_cube_id_snapshots_body import (
+    PostSpacesSpaceIdCubesCubeIdSnapshotsBody,
+)
+from ._generated.models.post_spaces_space_id_cubes_cube_id_snapshots_response_201 import (
+    PostSpacesSpaceIdCubesCubeIdSnapshotsResponse201,
+)
+from ._generated.models.snapshot import Snapshot
+from ._generated.types import UNSET
+from ._http import Transport
+
+
+class Snapshots:
+    """``client.snapshots``: point-in-time copies of a Space's Cubes."""
+
+    def __init__(self, transport: Transport, space_id: str) -> None:
+        self._transport = transport
+        self._space_id = space_id
+
+    def list(self, cube_id: str) -> list[Snapshot]:
+        """List a Cube's snapshots, automatic ones included."""
+        response = self._transport.call(_list_snapshots, self._space_id, cube_id)
+        return GetSpacesSpaceIdCubesCubeIdSnapshotsResponse200.from_dict(response.json()).snapshots
+
+    def create(
+        self,
+        cube_id: str,
+        *,
+        name: str | None = None,
+        idempotency_key: str | None = None,
+    ) -> Snapshot:
+        """Take a snapshot of a Cube. It starts out ``creating``; poll ``list`` for its status.
+
+        An ``idempotency_key`` makes a retried create return the original snapshot.
+        """
+        body = UNSET if name is None else PostSpacesSpaceIdCubesCubeIdSnapshotsBody(name=name)
+        response = self._transport.call(
+            _create_snapshot,
+            self._space_id,
+            cube_id,
+            body=body,
+            idempotency_key=UNSET if idempotency_key is None else idempotency_key,
+        )
+        return PostSpacesSpaceIdCubesCubeIdSnapshotsResponse201.from_dict(response.json()).snapshot
+
+    def delete(self, cube_id: str, snapshot_id: str) -> None:
+        """Delete a snapshot."""
+        self._transport.call(_delete_snapshot, self._space_id, cube_id, snapshot_id)
+
+    def restore(self, cube_id: str, snapshot_id: str) -> None:
+        """Queue a restore of the Cube from a snapshot. Same call as ``cubes.restore``."""
+        body = PostSpacesSpaceIdCubesCubeIdRestoreBody(snapshot_id=snapshot_id)
+        self._transport.call(_restore, self._space_id, cube_id, body=body)

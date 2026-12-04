@@ -7,8 +7,14 @@ from types import TracebackType
 
 import httpx
 
+from ._generated.api.spaces import get_space as _get_space
+from ._generated.models.space import Space
 from ._http import Transport
+from .catalog import Catalog
 from .cubes import Cubes
+from .domains import Domains
+from .snapshots import Snapshots
+from .tcp_mappings import TcpMappings
 
 DEFAULT_BASE_URL = "https://krova.cloud"
 
@@ -37,6 +43,10 @@ class Krova:
     """
 
     cubes: Cubes
+    domains: Domains
+    tcp_mappings: TcpMappings
+    snapshots: Snapshots
+    catalog: Catalog
     space_id: str
     base_url: str
 
@@ -61,6 +71,16 @@ class Krova:
             api_key=resolved_key, base_url=self.base_url, timeout=timeout, transport=transport
         )
         self.cubes = Cubes(self._transport, resolved_space)
+        self.domains = Domains(self._transport, resolved_space)
+        self.tcp_mappings = TcpMappings(self._transport, resolved_space)
+        self.snapshots = Snapshots(self._transport, resolved_space)
+        self.catalog = Catalog(self._transport)
+
+    def get_space(self) -> Space:
+        """The Space this API key is scoped to: its id, name and plan tier, plus the key's own
+        name and expiry. The API resolves it from the key alone, so it needs no ``space_id``."""
+        response = self._transport.call(_get_space)
+        return Space.from_dict(response.json())
 
     def close(self) -> None:
         self._transport.close()
