@@ -1,0 +1,185 @@
+{
+  "GET /regions": { "method": "catalog.regions" },
+  "GET /images": { "method": "catalog.images" },
+  "GET /pricing": { "method": "catalog.pricing" },
+  "POST /auth/cli/start": { "skip": "The device login flow belongs to the Krova CLI (krova login); an SDK user holds an API key already." },
+  "POST /auth/cli/poll": { "skip": "The device login flow belongs to the Krova CLI (krova login); an SDK user holds an API key already." },
+  "GET /space": { "method": "get_space" },
+
+  "GET /spaces/{spaceId}/cubes": {
+    "method": "cubes.list_page",
+    "query": { "page": "page", "limit": "limit", "label": "labels" }
+  },
+  "POST /spaces/{spaceId}/cubes": {
+    "method": "cubes.create",
+    "headers": { "Idempotency-Key": "idempotency_key" },
+    "body": {
+      "name": "name",
+      "image": "image",
+      "resources": ["vcpu", "ram_gb", "disk_gb"],
+      "sshPublicKey": "ssh_public_key",
+      "region": "region",
+      "userData": "user_data",
+      "terminationProtection": "termination_protection",
+      "idleTimeoutMinutes": "idle_timeout_minutes",
+      "sandbox": "sandbox",
+      "deleteAfter": "delete_after",
+      "deleteWhenStopped": "delete_when_stopped",
+      "idleAction": "idle_action",
+      "autoSnapshots": "auto_snapshots",
+      "backupOnDelete": "backup_on_delete",
+      "labels": "labels"
+    }
+  },
+  "GET /spaces/{spaceId}/cubes/{cubeId}": { "method": "cubes.get" },
+  "PATCH /spaces/{spaceId}/cubes/{cubeId}": {
+    "method": "cubes.update",
+    "body": {
+      "name": "name",
+      "terminationProtection": "termination_protection",
+      "idleTimeoutMinutes": "idle_timeout_minutes",
+      "sandbox": "sandbox",
+      "deleteAfter": "delete_after",
+      "deleteWhenStopped": "delete_when_stopped",
+      "idleAction": "idle_action",
+      "autoSnapshots": "auto_snapshots",
+      "backupOnDelete": "backup_on_delete",
+      "labels": "labels"
+    }
+  },
+  "DELETE /spaces/{spaceId}/cubes/{cubeId}": { "method": "cubes.delete" },
+  "POST /spaces/{spaceId}/cubes/{cubeId}/power-off": { "method": "cubes.power_off" },
+  "POST /spaces/{spaceId}/cubes/{cubeId}/wake": { "method": "cubes.wake" },
+  "POST /spaces/{spaceId}/cubes/{cubeId}/restart": { "method": "cubes.restart" },
+  "POST /spaces/{spaceId}/cubes/{cubeId}/resize": {
+    "method": "cubes.resize",
+    "headers": { "Idempotency-Key": "idempotency_key" },
+    "body": { "resources": ["vcpu", "ram_gb", "disk_gb"] }
+  },
+  "PUT /spaces/{spaceId}/cubes/{cubeId}/ssh-port": {
+    "method": "cubes.set_ssh_port",
+    "body": { "cubePort": "cube_port" }
+  },
+  "GET /spaces/{spaceId}/cubes/{cubeId}/ssh": { "method": "cubes.ssh" },
+
+  "GET /spaces/{spaceId}/cubes/{cubeId}/domains": { "method": "domains.list" },
+  "POST /spaces/{spaceId}/cubes/{cubeId}/domains": {
+    "method": "domains.create",
+    "headers": { "Idempotency-Key": "idempotency_key" },
+    "body": {
+      "domain": "domain",
+      "port": "port",
+      "securityHeadersMode": "security_headers_mode",
+      "responseHeaderTimeoutSecs": "response_header_timeout_secs",
+      "responseHeaderOverrides": "response_header_overrides",
+      "requestHeaderOverrides": "request_header_overrides",
+      "maxRequestBodyMb": "max_request_body_mb",
+      "corsConfig": "cors_config",
+      "originScheme": "origin_scheme",
+      "proxyProtocol": "proxy_protocol",
+      "confirmMixedProxyProtocol": "confirm_mixed_proxy_protocol",
+      "responseCompression": "response_compression",
+      "ipAllowList": "ip_allow_list",
+      "ipDenyList": "ip_deny_list",
+      "basicAuthUser": "basic_auth_user",
+      "basicAuthPassword": "basic_auth_password"
+    }
+  },
+  "GET /spaces/{spaceId}/cubes/{cubeId}/domains/{mappingId}/records": { "method": "domains.records" },
+  "PATCH /spaces/{spaceId}/cubes/{cubeId}/domains/{mappingId}": {
+    "method": "domains.update",
+    "body": {
+      "securityHeadersMode": "security_headers_mode",
+      "responseHeaderTimeoutSecs": "response_header_timeout_secs",
+      "responseHeaderOverrides": "response_header_overrides",
+      "requestHeaderOverrides": "request_header_overrides",
+      "maxRequestBodyMb": "max_request_body_mb",
+      "corsConfig": "cors_config",
+      "originScheme": "origin_scheme",
+      "proxyProtocol": "proxy_protocol",
+      "confirmMixedProxyProtocol": "confirm_mixed_proxy_protocol",
+      "responseCompression": "response_compression",
+      "ipAllowList": "ip_allow_list",
+      "ipDenyList": "ip_deny_list",
+      "basicAuthUser": "basic_auth_user",
+      "basicAuthPassword": "basic_auth_password"
+    }
+  },
+  "DELETE /spaces/{spaceId}/cubes/{cubeId}/domains/{mappingId}": { "method": "domains.delete" },
+
+  "GET /spaces/{spaceId}/cubes/{cubeId}/tcp-mappings": { "method": "tcp_mappings.list" },
+  "POST /spaces/{spaceId}/cubes/{cubeId}/tcp-mappings": {
+    "method": "tcp_mappings.create",
+    "headers": { "Idempotency-Key": "idempotency_key" },
+    "body": {
+      "cubePort": "cube_port",
+      "label": "label",
+      "whitelistedIps": "whitelisted_ips",
+      "whitelistIps": { "skip": "Deprecated alias of whitelistedIps, kept by the API for old clients; the SDK sends only whitelistedIps." },
+      "udpEnabled": "udp_enabled"
+    }
+  },
+  "DELETE /spaces/{spaceId}/cubes/{cubeId}/tcp-mappings/{mappingId}": { "method": "tcp_mappings.delete" },
+
+  "GET /spaces/{spaceId}/cubes/{cubeId}/snapshots": { "method": "snapshots.list" },
+  "POST /spaces/{spaceId}/cubes/{cubeId}/snapshots": {
+    "method": "snapshots.create",
+    "headers": { "Idempotency-Key": "idempotency_key" },
+    "body": { "name": "name" }
+  },
+  "DELETE /spaces/{spaceId}/cubes/{cubeId}/snapshots/{snapshotId}": { "method": "snapshots.delete" },
+  "POST /spaces/{spaceId}/cubes/{cubeId}/restore": {
+    "method": "snapshots.restore",
+    "body": { "snapshotId": "snapshot_id" }
+  },
+
+  "GET /spaces/{spaceId}/backups": { "method": "backups.list" },
+  "GET /spaces/{spaceId}/backups/{backupId}": { "method": "backups.get" },
+  "GET /spaces/{spaceId}/backups/{backupId}/download": { "method": "backups.download" },
+  "POST /spaces/{spaceId}/backups/{backupId}/shares": {
+    "method": "backups.share",
+    "headers": { "Idempotency-Key": "idempotency_key" },
+    "body": { "destinationSpaceId": "destination_space_id" }
+  },
+  "GET /spaces/{spaceId}/backup-shares": { "method": "backup_shares.list" },
+  "POST /spaces/{spaceId}/backup-shares/{shareId}/accept": { "method": "backup_shares.accept" },
+  "POST /spaces/{spaceId}/backup-shares/{shareId}/decline": { "method": "backup_shares.decline" },
+  "POST /spaces/{spaceId}/backup-shares/{shareId}/cancel": { "method": "backup_shares.cancel" },
+
+  "POST /spaces/{spaceId}/cubes/imports": {
+    "method": "imports.initiate",
+    "body": {
+      "name": "name",
+      "fileSizeBytes": "file_size_bytes",
+      "sshKeyMode": "ssh_key_mode",
+      "sshPublicKey": "ssh_public_key",
+      "region": "region",
+      "vcpusOverride": "vcpus_override",
+      "ramMbOverride": "ram_mb_override",
+      "diskGbOverride": "disk_gb_override",
+      "userData": "user_data",
+      "expectedConfig": "expected_config"
+    }
+  },
+  "GET /spaces/{spaceId}/cubes/imports/{importId}": { "method": "imports.get" },
+  "DELETE /spaces/{spaceId}/cubes/imports/{importId}": { "method": "imports.cancel" },
+  "POST /spaces/{spaceId}/cubes/imports/{importId}/complete": {
+    "method": "imports.complete",
+    "body": {
+      "parts": "parts",
+      "config": ["vcpus", "ram_mb", "disk_limit_gb", "image_id", "user_data"]
+    }
+  },
+
+  "GET /spaces/{spaceId}/webhooks": { "method": "webhooks.list" },
+  "POST /spaces/{spaceId}/webhooks": {
+    "method": "webhooks.create",
+    "body": { "url": "url", "description": "description", "events": "events" }
+  },
+  "GET /spaces/{spaceId}/webhooks/{endpointId}": { "method": "webhooks.get" },
+  "DELETE /spaces/{spaceId}/webhooks/{endpointId}": { "method": "webhooks.delete" },
+  "GET /spaces/{spaceId}/webhooks/{endpointId}/deliveries": {
+    "method": "webhooks.deliveries",
+    "query": { "limit": "limit" }
+  }
+}
