@@ -424,6 +424,58 @@ def test_killing_with_kill_sends_the_webhook_too_and_records_the_exit(shell, hoo
     assert verify_krova_webhook(receiver.posts()[0]["body"], sig, SECRET) == "valid"
 
 
+@pytest.mark.parametrize("name", ["USR1", "USR2", "ALRM", "PIPE", "ABRT", "FPE", "ILL", "SEGV"])
+def test_a_process_that_handles_a_signal_stays_running_with_no_webhook(
+    shell, hooks, tmp_path, name
+):
+    receiver = hooks()
+    handler = f"trap 'echo got-{name} >> seen.log' {name}; "
+    command = handler + "while [ ! -f stop ]; do sleep 0.1; done"
+    started = shell.processes.start(command, on_exit=ExitHook(url=receiver.url))
+    time.sleep(0.5)
+
+    shell.processes.kill(started.id, name)
+
+    assert wait_for(lambda: (tmp_path / "seen.log").exists()), "the process never got the signal"
+    time.sleep(0.5)
+    info = shell.processes.get(started.id)
+    assert (info.running, info.exit_code, info.hook) == (True, None, HookState(False, None, 0))
+    assert receiver.posts() == []
+    with pytest.raises(ProcessError, match="running"):
+        shell.processes.remove(started.id)
+
+    (tmp_path / "stop").write_text("")  # now it ends on its own, with exit code 0
+    assert hook_state(shell, started.id).delivered
+    payload = json.loads(receiver.posts()[0]["body"])
+    assert (payload["exitCode"], payload["signal"]) == (0, None)  # the signal it survived is gone
+
+
+@pytest.mark.parametrize("name, code", [("USR1", 138), ("ABRT", 134), ("TERM", 143)])
+def test_a_signal_that_ends_the_process_is_reported_with_its_exit_code(
+    shell, hooks, name, code
+):
+    receiver = hooks()
+    started = shell.processes.start("sleep 300", on_exit=ExitHook(url=receiver.url))
+
+    shell.processes.kill(started.id, name)
+
+    assert hook_state(shell, started.id).delivered
+    payload = json.loads(receiver.posts()[0]["body"])
+    assert (payload["exitCode"], payload["signal"]) == (code, name)
+    assert shell.processes.get(started.id).exit_code == code
+
+
+def test_only_kill_takes_the_path_that_writes_the_exit_for_the_wrapper():
+    from krova.processes import _LETHAL_EXIT, _RECORDED, _WRAPPER
+
+    assert _LETHAL_EXIT == {"KILL": 137}
+    assert _RECORDED == set("TERM KILL ABRT ALRM FPE ILL PIPE SEGV USR1 USR2".split())
+    traps = next(line for line in _WRAPPER.splitlines() if line.startswith("trap"))
+    assert traps.split()[2:] == [
+        "TERM", "INT", "USR1", "USR2", "ALRM", "PIPE", "ABRT", "FPE", "ILL", "SEGV",
+    ]  # fmt: skip
+
+
 def test_a_stale_signal_is_not_reported_for_a_signal_the_process_survived(shell, hooks):
     receiver = hooks()
     started = shell.processes.start("sleep 1; exit 0", on_exit=ExitHook(url=receiver.url))
@@ -646,6 +698,49 @@ def test_https_anywhere_and_http_only_for_loopback_are_accepted(shell, url):
     assert shell.processes.get(started.id).hook is not None
 
 
+@pytest.mark.parametrize(
+    "given, stored",
+    [
+        ("http://127.1:9/hook", "http://127.0.0.1:9/hook"),
+        ("http://0x7f.1:9/hook", "http://127.0.0.1:9/hook"),
+        ("http://2130706433:9/hook", "http://127.0.0.1:9/hook"),
+        ("http://0177.0.0.1/hook", "http://127.0.0.1/hook"),
+        ("http://LOCALHOST:9/hook", "http://localhost:9/hook"),
+        ("https://203.0.113.7:8443/h?x=1", "https://203.0.113.7:8443/h?x=1"),
+        ("https://0xcb.0.113.7/h", "https://203.0.113.7/h"),
+    ],
+)
+def test_an_ipv4_spelling_is_normalized_the_way_a_url_parser_does_as_in_node(
+    shell, tmp_path, given, stored
+):
+    """Node reads the URL with ``new URL`` and keeps its ``href``, so ``http://127.1/`` is loopback
+    there; Python accepts exactly the same spellings and stores the same canonical host."""
+    started = shell.processes.start("sleep 30", on_exit=ExitHook(url=given))
+
+    saved = (tmp_path / ".krova" / "proc" / started.id / "hook.url").read_text().strip()
+    assert saved == stored
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://127.0.0.2/hook",  # another loopback address: http is only for 127.0.0.1, localhost
+        "http://127.1.1/hook",  # 127.1.0.1, not 127.0.0.1
+        "http://[::1]/hook",
+        "http://localhost./hook",
+        "http://example.com@127.0.0.1/hook",
+        "http://0x7f.1.2.3.4/hook",
+        "http://256.0.0.1/hook",
+    ],
+)
+def test_http_is_refused_unless_the_host_is_exactly_localhost_or_127_0_0_1(shell, server, url):
+    before = len(server.interface.commands)
+
+    with pytest.raises(ValueError, match="url"):
+        shell.processes.start("true", on_exit=ExitHook(url=url))
+    assert len(server.interface.commands) == before
+
+
 def test_a_bad_secret_or_hook_is_refused_before_sending(shell, server):
     before = len(server.interface.commands)
 
@@ -791,6 +886,51 @@ def test_the_port_is_validated_before_anything_is_sent(shell, server, port):
         with pytest.raises(ValueError, match="port"):
             shell.processes.start("true", wait_for_port=port)  # type: ignore[arg-type]
     assert len(server.interface.commands) == before
+
+
+def test_an_ssh_timeout_during_the_wait_surfaces_as_port_wait_timeout():
+    from types import SimpleNamespace
+
+    from krova import RunTimeoutError
+    from krova.processes import CubeProcesses
+
+    def run(command, timeout=None, **kwargs):
+        raise RunTimeoutError("The command did not finish within 31s", timeout=31.0)
+
+    processes = CubeProcesses(SimpleNamespace(run=run))  # type: ignore[arg-type]
+
+    with pytest.raises(PortWaitTimeout) as caught:
+        processes.wait_for_port(8080, timeout=1)
+    assert (caught.value.port, caught.value.timeout, caught.value.exited) == (8080, 1, False)
+
+    with pytest.raises(PortWaitTimeout) as caught:
+        processes._wait_port(8080, "127.0.0.1", 1.0, "pabcdef012345")
+    assert caught.value.process_id == "pabcdef012345"
+
+
+def test_the_poll_pause_falls_back_to_a_whole_second_like_node():
+    from krova.processes import _PORTWAIT
+
+    assert "sleep 0.25 || sleep 1" in _PORTWAIT
+
+
+def test_a_listener_on_ipv6_loopback_only_counts_for_127_0_0_1(shell):
+    port = free_port()
+    shell.processes.start(
+        "exec python3 -c 'import socket,time; s=socket.socket(socket.AF_INET6); "
+        f's.bind(("::1",{port})); s.listen(); time.sleep(300)\''
+    )
+    time.sleep(0.5)
+
+    assert shell.processes.wait_for_port(port, host="127.0.0.1", timeout=10) is None
+    with pytest.raises(PortWaitTimeout):
+        shell.processes.wait_for_port(port, host="203.0.113.9", timeout=1)
+
+
+@pytest.mark.parametrize("bad", ["127.00.0.1", "01.2.3.4", "1.2.3.04", "1.2.3.00", "127.0.0.001"])
+def test_an_octet_with_a_leading_zero_is_refused_as_node_does(shell, bad):
+    with pytest.raises(ValueError, match="host"):
+        shell.processes.wait_for_port(80, host=bad)
 
 
 @pytest.mark.parametrize("bad", ["::1", "no host", "1.2.3", "a;b", "", "1.2.3.4.5", "999.1.1.1"])

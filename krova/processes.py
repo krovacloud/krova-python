@@ -31,7 +31,7 @@ from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Literal, overload
-from urllib.parse import urlsplit
+from urllib.parse import quote
 
 from ._hook_script import HOOK_SENDER
 from .errors import PortWaitTimeout, ProcessError, RunTimeoutError
@@ -59,21 +59,15 @@ _HOOK_PENDING_SECONDS = 120
 _URL_MAX = 2048
 _SECRET_MAX = 4096
 _STDERR_TAIL = 4096
-# Signals that end the wrapper itself (it only survives TERM, INT, HUP and QUIT), with the exit
-# code a shell reports for them: 128 plus the Linux signal number.
-_LETHAL_EXIT = {
-    "ABRT": 134,
-    "ALRM": 142,
-    "FPE": 136,
-    "ILL": 132,
-    "KILL": 137,
-    "PIPE": 141,
-    "SEGV": 139,
-    "USR1": 138,
-    "USR2": 140,
-}
-# The signals ``kill`` records for the exit webhook: the ones that are certain to end the process.
-_RECORDED = frozenset({"TERM", *_LETHAL_EXIT})
+# The one signal that ends the wrapper itself (it traps every other one ``kill`` takes), with the
+# exit code a shell reports for it: 128 plus the Linux signal number. ``kill`` writes that exit
+# code, and sends the exit webhook, for the wrapper that can no longer do so.
+_LETHAL_EXIT = {"KILL": 137}
+# The signals ``kill`` records for the exit webhook, which the wrapper keeps only if the command
+# really ended with that signal's exit code.
+_RECORDED = frozenset(
+    {"TERM", "KILL", "ABRT", "ALRM", "FPE", "ILL", "PIPE", "SEGV", "USR1", "USR2"}
+)
 _LOOPBACK_HOSTS = ("localhost", "127.0.0.1")
 _WILDCARD_ADDRESSES = ("00000000", "00000000000000000000000000000000")
 
@@ -140,9 +134,13 @@ show() {
 # The process itself: runs the command as a child, survives a signal sent to its group so it can
 # record the exit code, and writes ``exit`` last, by rename, so a reader never sees half of it.
 # The trap comes before the pid file, so a TERM sent the moment the pid is readable is survived.
-# Under nohup and as a background job it ignores HUP, INT and QUIT, and so does its command.
+# It covers every signal ``kill`` accepts that would otherwise end the wrapper, so only KILL can:
+# the command alone decides what to do with the others (a handled USR1 leaves it running). Under
+# nohup and as a background job it ignores HUP, INT and QUIT, and so does its command.
+# A ``signal`` file that ``kill`` wrote is kept only if the exit code is the one that signal
+# gives (128 plus its number); a command that handled the signal and ended another way loses it.
 _WRAPPER = r"""
-trap : TERM INT
+trap : TERM INT USR1 USR2 ALRM PIPE ABRT FPE ILL SEGV
 echo $$ > "$1/pid"
 sh -c "$2" > "$1/out" 2> "$1/err" < /dev/null &
 c=$!
@@ -152,6 +150,14 @@ while :; do
   kill -0 "$c" 2>/dev/null || break
 done
 echo "$s" > "$1/exit.tmp" && mv "$1/exit.tmp" "$1/exit"
+if [ -f "$1/signal" ]; then
+  case "$(cat "$1/signal")" in
+    TERM) n=143 ;; KILL) n=137 ;; ABRT) n=134 ;; ALRM) n=142 ;; FPE) n=136 ;;
+    ILL) n=132 ;; PIPE) n=141 ;; SEGV) n=139 ;; USR1) n=138 ;; USR2) n=140 ;;
+    *) n= ;;
+  esac
+  [ "$n" = "$s" ] || rm -f "$1/signal"
+fi
 [ -f "$1/hook.log" ] && sh -c "$3" krova-hook "$1" "$4"
 """
 
@@ -222,10 +228,12 @@ tail -c +"$(( $3 + 1 ))" "$d/$2" | head -c "$4" | base64
 """
 )
 
-# Arguments: id, signal, exit code, record, hook sender, hook backoff. ``record`` 1 writes the
-# signal's name to the ``signal`` file first, for the exit webhook. A signal that ends the
-# wrapper too leaves nobody to write ``exit`` or send the webhook, so when the exit code is
-# given (the signal always kills the wrapper) this script writes ``exit`` and starts the sender.
+# Arguments: id, signal, exit code, record, hook sender, hook backoff. ``record`` 1 puts the
+# signal's name in the ``signal`` file for the exit webhook. It goes in just before the signal is
+# sent, so the wrapper cannot finish and send the webhook without it, and comes out again if the
+# signal could not be sent (so only a signal that was delivered is ever recorded). KILL ends the
+# wrapper too and leaves nobody to write ``exit`` or send the webhook, so when the exit code is
+# given (KILL only) this script writes ``exit`` and starts the sender.
 _KILL = (
     _FUNCS
     + r"""
@@ -233,7 +241,12 @@ info "$1" || exit 3
 [ "$s" = R ] || exit 0
 [ -n "$p" ] || exit 8
 if [ "$4" = 1 ]; then ( umask 077; printf '%s\n' "$2" > "$d/signal" ); fi
-kill -s "$2" -- "-$p" || exit $?
+kill -s "$2" -- "-$p"
+rc=$?
+if [ "$rc" -ne 0 ]; then
+  rm -f "$d/signal"
+  exit "$rc"
+fi
 [ -n "$3" ] || exit 0
 i=0
 while [ "$i" -lt 40 ]; do
@@ -276,7 +289,7 @@ while :; do
     if [ "$s" != R ]; then printf '%s\n' "$s"; exit 3; fi
   fi
   [ "$i" -ge "$2" ] && exit 1
-  sleep 0.25
+  sleep 0.25 || sleep 1
   i=$((i + 1))
 done
 """
@@ -434,6 +447,84 @@ def complete_utf8_length(data: bytes) -> int:
     return length
 
 
+def _ipv4_number(part: str) -> int | None:
+    """One part of a URL's IPv4 host (decimal, 0x hex or leading-zero octal), or None."""
+    if part == "":
+        return None
+    base = 10
+    if part[:2] in ("0x", "0X"):
+        part, base = part[2:], 16
+        if part == "":
+            return 0
+    elif len(part) > 1 and part[0] == "0":
+        part, base = part[1:], 8
+    digits = {10: "0123456789", 8: "01234567", 16: "0123456789abcdefABCDEF"}[base]
+    if not all(c in digits for c in part):
+        return None
+    return int(part, base)
+
+
+def _canonical_host(host: str) -> str:
+    """A URL host the way ``new URL`` writes it: lowercase, and an IPv4 address spelled in any of
+    the short, hex, octal or single-number forms becomes four decimal parts. Raises ``ValueError``
+    for a host that ends in a number but is not an IPv4 address, as a URL parser does."""
+    host = host.lower()
+    labels = host.split(".")
+    if len(labels) > 1 and labels[-1] == "":
+        labels = labels[:-1]
+    last = labels[-1]
+    if not (last.isascii() and last.isdigit()) and not re.fullmatch(r"0x[0-9a-f]*", last):
+        return host
+    numbers = [_ipv4_number(p) for p in labels]
+    if len(labels) > 4 or any(n is None for n in numbers):
+        raise ValueError("invalid on_exit url: the host is not a valid IPv4 address")
+    values = [n for n in numbers if n is not None]
+    if any(n > 255 for n in values[:-1]) or values[-1] >= 256 ** (5 - len(values)):
+        raise ValueError("invalid on_exit url: the host is not a valid IPv4 address")
+    total = values[-1] + sum(n * 256 ** (3 - i) for i, n in enumerate(values[:-1]))
+    return ".".join(str(total >> shift & 255) for shift in (24, 16, 8, 0))
+
+
+def _normalize_hook_url(url: str) -> tuple[str, str, str]:
+    """Check a hook URL and write it the way Node's ``new URL(url).href`` does.
+
+    Returns ``(scheme, host, url)``. Any ``@`` in the authority is refused (credentials would show
+    in ``ps`` through curl, and ``example.com@evil.example`` reads as one host and goes to another).
+    The authority ends at the first ``/``, ``?``, ``#`` or backslash. Stricter than Node: a host
+    with a percent escape or non-ASCII characters is refused rather than decoded.
+    """
+    match = re.match(r"([A-Za-z][A-Za-z0-9+.-]*)://", url)
+    if match is None:
+        raise ValueError("invalid on_exit url: it must start with https://")
+    scheme = match.group(1).lower()
+    if scheme not in ("http", "https"):
+        raise ValueError("invalid on_exit url: it must be https (http only for localhost)")
+    rest = url[match.end() :]
+    end = re.search(r"[/?#\\]", rest)
+    authority = rest[: end.start()] if end else rest
+    tail = rest[end.start() :] if end else ""
+    if "@" in authority:
+        # curl would put user:pass in its command line, where ps shows it to every user.
+        raise ValueError("invalid on_exit url: it must not contain credentials (user:pass@)")
+    host, _, port = authority.partition(":")
+    if host.startswith("[") or not host:
+        # Node's parser rewrites an IPv6 literal in its own short form; not worth copying here.
+        raise ValueError("invalid on_exit url: it needs a host name or IPv4 address")
+    if re.search(r"[^\x21-\x7e]|[%<>\[\]^|]", host) or not host.isascii():
+        raise ValueError("invalid on_exit url: the host has characters a host cannot have")
+    if port and not (port.isascii() and port.isdigit() and int(port) <= 65535):
+        raise ValueError("invalid on_exit url: the port must be 0 to 65535")
+    host = _canonical_host(host)
+    default = "80" if scheme == "http" else "443"
+    port_text = "" if port == "" or str(int(port)) == default else f":{int(port)}"
+    cut = re.search(r"[?#]", tail)
+    path = tail[: cut.start()] if cut else tail
+    after = tail[cut.start() :] if cut else ""
+    path = path.replace("\\", "/") or "/"
+    escaped = quote(path + after, safe="".join(chr(c) for c in range(0x21, 0x7F)))
+    return scheme, host, f"{scheme}://{host}{port_text}{escaped}"
+
+
 def _check_hook(value: ExitHook | Mapping[str, Any]) -> ExitHook:
     """An ``ExitHook`` from itself or from a ``{"url": ..., "secret": ...}`` mapping."""
     if isinstance(value, Mapping):
@@ -448,18 +539,10 @@ def _check_hook(value: ExitHook | Mapping[str, Any]) -> ExitHook:
         raise ValueError(f"invalid on_exit url: use 1 to {_URL_MAX} characters")
     if re.search(r"[\x00-\x20\x7f]", url):
         raise ValueError("invalid on_exit url: it must not contain spaces or control characters")
-    try:
-        parts = urlsplit(url)
-        host = parts.hostname
-    except ValueError:
-        raise ValueError("invalid on_exit url") from None
-    if not host:
-        raise ValueError("invalid on_exit url: it has no host")
-    if "@" in parts.netloc or parts.username is not None or parts.password is not None:
-        # curl would put user:pass in its command line, where ps shows it to every user.
-        raise ValueError("invalid on_exit url: it must not contain credentials (user:pass@)")
-    if parts.scheme != "https" and not (parts.scheme == "http" and host in _LOOPBACK_HOSTS):
+    scheme, host, url = _normalize_hook_url(url)
+    if scheme != "https" and not (scheme == "http" and host in _LOOPBACK_HOSTS):
         raise ValueError("invalid on_exit url: it must be https (http only for localhost)")
+    value = ExitHook(url=url, secret=value.secret)
     secret = value.secret
     if secret is not None and (
         not isinstance(secret, str)
@@ -495,7 +578,10 @@ def _address_words(host: str) -> str:
     if host == "localhost":
         host = "127.0.0.1"
     octets = host.split(".") if isinstance(host, str) else []
-    if len(octets) != 4 or not all(o.isascii() and o.isdigit() and int(o) <= 255 for o in octets):
+    # Each octet is 0, or 1 to 255 with no leading zero: the same pattern Node uses.
+    if len(octets) != 4 or not all(re.fullmatch(r"0|[1-9][0-9]{0,2}", o) for o in octets):
+        raise ValueError("host must be an IPv4 address such as 127.0.0.1, or localhost")
+    if any(int(o) > 255 for o in octets):
         raise ValueError("host must be an IPv4 address such as 127.0.0.1, or localhost")
     little_endian = "".join(f"{int(o):02X}" for o in reversed(octets))
     words = [*_WILDCARD_ADDRESSES, little_endian, "0000000000000000FFFF0000" + little_endian]
@@ -664,14 +750,22 @@ class CubeProcesses:
 
     def _wait_port(self, port: int, host: str, timeout: float, process_id: str | None) -> None:
         polls = max(1, math.ceil(timeout / 0.25))
-        result = self._sh(
-            _PORTWAIT,
-            str(port),
-            str(polls),
-            process_id or "",
-            _address_words(host),
-            timeout=timeout + 30,
-        )
+        try:
+            result = self._sh(
+                _PORTWAIT,
+                str(port),
+                str(polls),
+                process_id or "",
+                _address_words(host),
+                timeout=timeout + 30,
+            )
+        except RunTimeoutError:  # the SSH command itself ran out of time: the wait did, too
+            raise PortWaitTimeout(
+                f"Nothing listened on port {port} within {timeout:g}s",
+                port=port,
+                timeout=timeout,
+                process_id=process_id,
+            ) from None
         if result.exit_code == 0:
             return
         if result.exit_code == 3:
@@ -862,11 +956,12 @@ class CubeProcesses:
         """Send a signal, by name (``"TERM"`` by default, ``"KILL"``, ``"HUP"``), to the process
         and everything it started: the whole process group. Does nothing if it has ended.
 
-        After ``TERM`` the exit code is 143, and after ``KILL`` 137: a signal that ends the
-        process's own wrapper (``KILL``, ``ABRT``, ``SEGV``, ``ILL``, ``FPE``, ``PIPE``,
-        ``ALRM``, ``USR1``, ``USR2``) has the exit code written for it by this call, which also
-        sends the exit webhook. For ``TERM`` and those signals the webhook says which signal it
-        was; for any other signal the process may survive, so none is claimed.
+        The wrapper that records the exit ignores ``TERM``, ``INT``, ``USR1``, ``USR2``,
+        ``ALRM``, ``PIPE``, ``ABRT``, ``FPE``, ``ILL`` and ``SEGV`` itself, so only the process
+        ends: its exit code is 128 plus the signal number (143 after ``TERM``), the wrapper writes
+        it and sends the exit webhook, and the webhook names the signal. A process that handles
+        the signal keeps running and nothing is claimed. Only ``KILL`` ends the wrapper too, so
+        this call writes 137 and sends the webhook itself.
         """
         check_id(process_id)
         name = normalize_signal(signal)
