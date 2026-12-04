@@ -7,7 +7,7 @@ the handlers send: ``webhooks``, ``webhook`` and ``deliveries``.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from ._generated.api.webhooks import (
     delete_spaces_space_id_webhooks_endpoint_id as _delete_webhook,
@@ -42,7 +42,7 @@ class WebhookWithSecret:
     """
 
     webhook: Webhook
-    secret: str
+    secret: str = field(repr=False)  # kept out of repr, so a log line or traceback cannot leak it
 
 
 class Webhooks:
@@ -82,8 +82,9 @@ class Webhooks:
             description=UNSET if description is None else description,
         )
         response = self._transport.call(_create_webhook, self._space_id, body=body)
-        data = response.json()["webhook"]
-        return WebhookWithSecret(webhook=Webhook.from_dict(data), secret=data["secret"])
+        data = dict(response.json()["webhook"])
+        secret = data.pop("secret")  # not part of the Webhook model: it lives only on the result
+        return WebhookWithSecret(webhook=Webhook.from_dict(data), secret=secret)
 
     def delete(self, endpoint_id: str) -> None:
         """Delete an endpoint."""
