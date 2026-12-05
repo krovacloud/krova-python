@@ -117,8 +117,13 @@ show() {
   ts=$(stat -c %Y "$d/pid" 2>/dev/null || stat -c %Y "$d")
   hook=-
   if [ -f "$d/hook.log" ]; then
-    attempts=$(grep -c '^attempt=' "$d/hook.log")
-    last=$(grep '^attempt=' "$d/hook.log" | tail -n 1)
+    tries=$(grep '^attempt=' "$d/hook.log")
+    attempts=0
+    last=
+    if [ -n "$tries" ]; then
+      attempts=$(printf '%s\n' "$tries" | grep -c '^attempt=')
+      last=$(printf '%s\n' "$tries" | tail -n 1)
+    fi
     status=-
     if [ -n "$last" ]; then status=${last#*status=}; status=${status%% *}; fi
     delivered=0
@@ -131,7 +136,10 @@ show() {
 
 # ``hook`` is "-" for a process with no exit webhook, else "<attempts>:<status or ->:<0 or 1>",
 # read from hook.log, where the sender writes one ``attempt=<n> tool=<tool> status=<code or ->
-# at=<epoch>`` line per try and ``gave_up at=<epoch>`` after the last failed one.
+# at=<epoch>`` line per try and ``gave_up at=<epoch>`` after the last failed one. The attempt
+# lines are read once and the count and the last status both come from that read: the sender keeps
+# appending while this runs, and two reads of the log can pair the count of one moment with the
+# status of the next.
 
 # The process itself: runs the command as a child, survives a signal sent to its group so it can
 # record the exit code, and writes ``exit`` last, by rename, so a reader never sees half of it.
