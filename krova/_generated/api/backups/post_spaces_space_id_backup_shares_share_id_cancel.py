@@ -10,6 +10,9 @@ from ...models.error import Error
 from ...models.post_spaces_space_id_backup_shares_share_id_cancel_response_200 import (
     PostSpacesSpaceIdBackupSharesShareIdCancelResponse200,
 )
+from ...models.post_spaces_space_id_backup_shares_share_id_cancel_response_403 import (
+    PostSpacesSpaceIdBackupSharesShareIdCancelResponse403,
+)
 from ...types import Response
 
 
@@ -31,7 +34,13 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Any | Error | PostSpacesSpaceIdBackupSharesShareIdCancelResponse200 | None:
+) -> (
+    Any
+    | Error
+    | PostSpacesSpaceIdBackupSharesShareIdCancelResponse200
+    | PostSpacesSpaceIdBackupSharesShareIdCancelResponse403
+    | None
+):
     if response.status_code == 200:
         response_200 = PostSpacesSpaceIdBackupSharesShareIdCancelResponse200.from_dict(
             response.json()
@@ -40,7 +49,9 @@ def _parse_response(
         return response_200
 
     if response.status_code == 403:
-        response_403 = Error.from_dict(response.json())
+        response_403 = PostSpacesSpaceIdBackupSharesShareIdCancelResponse403.from_dict(
+            response.json()
+        )
 
         return response_403
 
@@ -61,7 +72,12 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[Any | Error | PostSpacesSpaceIdBackupSharesShareIdCancelResponse200]:
+) -> Response[
+    Any
+    | Error
+    | PostSpacesSpaceIdBackupSharesShareIdCancelResponse200
+    | PostSpacesSpaceIdBackupSharesShareIdCancelResponse403
+]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -75,7 +91,12 @@ def sync_detailed(
     share_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Any | Error | PostSpacesSpaceIdBackupSharesShareIdCancelResponse200]:
+) -> Response[
+    Any
+    | Error
+    | PostSpacesSpaceIdBackupSharesShareIdCancelResponse200
+    | PostSpacesSpaceIdBackupSharesShareIdCancelResponse403
+]:
     """Withdraw a pending backup share offered by this space
 
      Allowed for an API key of this space's owner, of a member with `backup.manage`, or of the member who
@@ -90,7 +111,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | Error | PostSpacesSpaceIdBackupSharesShareIdCancelResponse200]
+        Response[Any | Error | PostSpacesSpaceIdBackupSharesShareIdCancelResponse200 | PostSpacesSpaceIdBackupSharesShareIdCancelResponse403]
     """
 
     kwargs = _get_kwargs(
@@ -110,7 +131,13 @@ def sync(
     share_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Any | Error | PostSpacesSpaceIdBackupSharesShareIdCancelResponse200 | None:
+) -> (
+    Any
+    | Error
+    | PostSpacesSpaceIdBackupSharesShareIdCancelResponse200
+    | PostSpacesSpaceIdBackupSharesShareIdCancelResponse403
+    | None
+):
     """Withdraw a pending backup share offered by this space
 
      Allowed for an API key of this space's owner, of a member with `backup.manage`, or of the member who
@@ -125,7 +152,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | Error | PostSpacesSpaceIdBackupSharesShareIdCancelResponse200
+        Any | Error | PostSpacesSpaceIdBackupSharesShareIdCancelResponse200 | PostSpacesSpaceIdBackupSharesShareIdCancelResponse403
     """
 
     return sync_detailed(
@@ -140,7 +167,12 @@ async def asyncio_detailed(
     share_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Any | Error | PostSpacesSpaceIdBackupSharesShareIdCancelResponse200]:
+) -> Response[
+    Any
+    | Error
+    | PostSpacesSpaceIdBackupSharesShareIdCancelResponse200
+    | PostSpacesSpaceIdBackupSharesShareIdCancelResponse403
+]:
     """Withdraw a pending backup share offered by this space
 
      Allowed for an API key of this space's owner, of a member with `backup.manage`, or of the member who
@@ -155,7 +187,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | Error | PostSpacesSpaceIdBackupSharesShareIdCancelResponse200]
+        Response[Any | Error | PostSpacesSpaceIdBackupSharesShareIdCancelResponse200 | PostSpacesSpaceIdBackupSharesShareIdCancelResponse403]
     """
 
     kwargs = _get_kwargs(
@@ -173,7 +205,13 @@ async def asyncio(
     share_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Any | Error | PostSpacesSpaceIdBackupSharesShareIdCancelResponse200 | None:
+) -> (
+    Any
+    | Error
+    | PostSpacesSpaceIdBackupSharesShareIdCancelResponse200
+    | PostSpacesSpaceIdBackupSharesShareIdCancelResponse403
+    | None
+):
     """Withdraw a pending backup share offered by this space
 
      Allowed for an API key of this space's owner, of a member with `backup.manage`, or of the member who
@@ -188,7 +226,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | Error | PostSpacesSpaceIdBackupSharesShareIdCancelResponse200
+        Any | Error | PostSpacesSpaceIdBackupSharesShareIdCancelResponse200 | PostSpacesSpaceIdBackupSharesShareIdCancelResponse403
     """
 
     return (

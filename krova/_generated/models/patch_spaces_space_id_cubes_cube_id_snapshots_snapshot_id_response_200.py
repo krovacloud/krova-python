@@ -17,9 +17,10 @@ T = TypeVar("T", bound="PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse
 class PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200:
     """
     Attributes:
-        snapshot (Snapshot):  Example: {'id': 'zq1l7vb3ndm5k0cx8ahs2ypr', 'cubeId': 'tz4a98xxat96iws9zmbrgj3a', 'name':
-            'nightly', 'sizeBytes': 1073741824, 'status': 'complete', 'kind': 'manual', 'createdAt':
-            '2026-01-01T00:00:00Z'}.
+        snapshot (Snapshot):  Example: {'id': 'zq1l7vb3ndm5k0cx8ahs2ypr', 'cubeId': 'tz4a98xxat96iws9zmbrgj3a',
+            'sourceCubeId': 'tz4a98xxat96iws9zmbrgj3a', 'spaceId': 'ck9w3p0n5h2rj8t4yq6dbxe7', 'name': 'nightly',
+            'sizeBytes': 1073741824, 'status': 'complete', 'kind': 'manual', 'isTemplate': False, 'completedAt':
+            '2026-01-01T00:00:00Z', 'createdAt': '2026-01-01T00:00:00Z'}.
     """
 
     snapshot: Snapshot

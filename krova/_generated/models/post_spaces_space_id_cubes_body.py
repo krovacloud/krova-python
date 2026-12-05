@@ -33,22 +33,35 @@ class PostSpacesSpaceIdCubesBody:
             (~/.ssh/authorized_keys for the ubuntu or debian user; /root/.ssh/authorized_keys on Cubes created before the
             default-user change). GET /cubes/{cubeId}/ssh reports the login user for a given Cube. Must start with ssh-
             ed25519, ssh-rsa, ecdsa-sha2-*, ssh-dss, or sk-*@openssh.com.
-        image (str | Unset):
-        snapshot_id (str | Unset): Create the Cube from a completed snapshot in this Space instead of from an image. The
-            new Cube takes the snapshot's image, so sending image as well is a 400 (validation_error). resources.diskGb is
-            optional then: it defaults to the snapshot source's disk and cannot be smaller. Needs the same permission as a
-            normal create, plus access to the snapshot's source Cube. Idempotency-Key works as on a normal create.
+        image (str | Unset): The image to boot, from GET /images. Required unless you send `snapshotId`; sending both is
+            a 400, because a Cube created from a snapshot always boots the snapshot's image.
+        snapshot_id (str | Unset): The id of a completed snapshot to create the Cube from, instead of from a fresh
+            image. The new Cube boots the snapshot's image with the snapshot's disk contents, so `image` can't be sent with
+            it (400). `resources.diskGb` is optional and can't be smaller than the source Cube's disk. `userData` can't be
+            sent with it (400), because the new Cube starts from the snapshot's disk and never runs it. The snapshot must be
+            in this space and `complete` (422 if not; 404 if it isn't in this space). A clone reads the source Cube's disk,
+            so the caller needs `cube.manage` as well as `cube.create` (403 without it), and access to the snapshot's source
+            Cube. A source Cube that Krova has suspended can't be cloned (403). The plan, create-rate and credit checks of a
+            normal create apply, and `Idempotency-Key` works as on a normal create. The new Cube's `sshUser` is the source
+            Cube's. Any snapshot can be the source; mark a manual one as a template with PATCH .../snapshots/{snapshotId} to
+            find it again with GET /spaces/{spaceId}/templates.
         region (str | Unset): Region slug from /v1/regions (optional).
-        user_data (str | Unset): cloud-init script (max 16 KB, optional).
+        user_data (str | Unset): cloud-init script (max 16 KB, optional). Can't be sent with `snapshotId` (400): a Cube
+            created from a snapshot starts from the snapshot's disk and never runs it.
         termination_protection (bool | Unset): Create the Cube with termination protection already on, so it is never
             briefly deletable between create and a follow-up PATCH. Optional; anything other than a boolean is rejected with
             400. Default: False.
         idle_timeout_minutes (int | None | Unset): Minutes without activity after which Krova powers the Cube off, or
             deletes it when idleAction is "delete". Null (the default) turns it off, which isn't allowed while idleAction is
-            "delete". A Cube counts as idle when no web terminal or SSH session is open and its CPU stays under 5% busy with
-            a 5-minute load average under 0.1. Termination protection does not stop the power-off, but a Cube with
-            termination protection can't use idleAction "delete". Optional; an integer from 10 to 10080 (7 days) or null,
-            anything else is rejected with 400.
+            "delete". A Cube counts as idle when no web terminal or SSH session is open, its CPU stays under 5% busy with a
+            5-minute load average under 0.1, and it has little network traffic: no new inbound connections from the network
+            (SSH is covered by the SSH check, and Krova's own checks don't count) and under 512 KiB sent and received since
+            the last check, which runs every minute. A Cube is never idle while the file /run/krova/keep-awake exists inside
+            it. An empty file keeps it awake until the file is removed, and a Unix time in seconds or milliseconds or an ISO
+            8601 time in the file keeps it awake until then. Network traffic and the keep-awake file are reported by the
+            Cube's guest agent, so a Cube running an older agent ignores both. Termination protection does not stop the
+            power-off, but a Cube with termination protection can't use idleAction "delete". Optional; an integer from 10 to
+            10080 (7 days) or null, anything else is rejected with 400.
         sandbox (bool | Unset): Shortcut for a disposable Cube. It deletes itself after 24 hours, and automatic
             snapshots and the backup kept on delete are off. Anything else you send in the same request wins over the
             shortcut, but a sandbox must still delete itself: keep the 24-hour deadline, or send deleteWhenStopped true or

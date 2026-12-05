@@ -9,6 +9,9 @@ from ...client import AuthenticatedClient, Client
 from ...models.delete_spaces_space_id_cubes_imports_import_id_response_200 import (
     DeleteSpacesSpaceIdCubesImportsImportIdResponse200,
 )
+from ...models.delete_spaces_space_id_cubes_imports_import_id_response_403 import (
+    DeleteSpacesSpaceIdCubesImportsImportIdResponse403,
+)
 from ...models.error import Error
 from ...types import Response
 
@@ -31,13 +34,26 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Any | DeleteSpacesSpaceIdCubesImportsImportIdResponse200 | Error | None:
+) -> (
+    Any
+    | DeleteSpacesSpaceIdCubesImportsImportIdResponse200
+    | DeleteSpacesSpaceIdCubesImportsImportIdResponse403
+    | Error
+    | None
+):
     if response.status_code == 200:
         response_200 = DeleteSpacesSpaceIdCubesImportsImportIdResponse200.from_dict(
             response.json()
         )
 
         return response_200
+
+    if response.status_code == 403:
+        response_403 = DeleteSpacesSpaceIdCubesImportsImportIdResponse403.from_dict(
+            response.json()
+        )
+
+        return response_403
 
     if response.status_code == 404:
         response_404 = Error.from_dict(response.json())
@@ -56,7 +72,12 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[Any | DeleteSpacesSpaceIdCubesImportsImportIdResponse200 | Error]:
+) -> Response[
+    Any
+    | DeleteSpacesSpaceIdCubesImportsImportIdResponse200
+    | DeleteSpacesSpaceIdCubesImportsImportIdResponse403
+    | Error
+]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -70,7 +91,12 @@ def sync_detailed(
     import_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Any | DeleteSpacesSpaceIdCubesImportsImportIdResponse200 | Error]:
+) -> Response[
+    Any
+    | DeleteSpacesSpaceIdCubesImportsImportIdResponse200
+    | DeleteSpacesSpaceIdCubesImportsImportIdResponse403
+    | Error
+]:
     """Cancel an import whose upload is still in progress
 
     Args:
@@ -82,7 +108,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | DeleteSpacesSpaceIdCubesImportsImportIdResponse200 | Error]
+        Response[Any | DeleteSpacesSpaceIdCubesImportsImportIdResponse200 | DeleteSpacesSpaceIdCubesImportsImportIdResponse403 | Error]
     """
 
     kwargs = _get_kwargs(
@@ -102,7 +128,13 @@ def sync(
     import_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Any | DeleteSpacesSpaceIdCubesImportsImportIdResponse200 | Error | None:
+) -> (
+    Any
+    | DeleteSpacesSpaceIdCubesImportsImportIdResponse200
+    | DeleteSpacesSpaceIdCubesImportsImportIdResponse403
+    | Error
+    | None
+):
     """Cancel an import whose upload is still in progress
 
     Args:
@@ -114,7 +146,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | DeleteSpacesSpaceIdCubesImportsImportIdResponse200 | Error
+        Any | DeleteSpacesSpaceIdCubesImportsImportIdResponse200 | DeleteSpacesSpaceIdCubesImportsImportIdResponse403 | Error
     """
 
     return sync_detailed(
@@ -129,7 +161,12 @@ async def asyncio_detailed(
     import_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Any | DeleteSpacesSpaceIdCubesImportsImportIdResponse200 | Error]:
+) -> Response[
+    Any
+    | DeleteSpacesSpaceIdCubesImportsImportIdResponse200
+    | DeleteSpacesSpaceIdCubesImportsImportIdResponse403
+    | Error
+]:
     """Cancel an import whose upload is still in progress
 
     Args:
@@ -141,7 +178,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | DeleteSpacesSpaceIdCubesImportsImportIdResponse200 | Error]
+        Response[Any | DeleteSpacesSpaceIdCubesImportsImportIdResponse200 | DeleteSpacesSpaceIdCubesImportsImportIdResponse403 | Error]
     """
 
     kwargs = _get_kwargs(
@@ -159,7 +196,13 @@ async def asyncio(
     import_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Any | DeleteSpacesSpaceIdCubesImportsImportIdResponse200 | Error | None:
+) -> (
+    Any
+    | DeleteSpacesSpaceIdCubesImportsImportIdResponse200
+    | DeleteSpacesSpaceIdCubesImportsImportIdResponse403
+    | Error
+    | None
+):
     """Cancel an import whose upload is still in progress
 
     Args:
@@ -171,7 +214,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | DeleteSpacesSpaceIdCubesImportsImportIdResponse200 | Error
+        Any | DeleteSpacesSpaceIdCubesImportsImportIdResponse200 | DeleteSpacesSpaceIdCubesImportsImportIdResponse403 | Error
     """
 
     return (

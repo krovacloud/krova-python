@@ -13,6 +13,9 @@ from ...models.patch_spaces_space_id_cubes_cube_id_snapshots_snapshot_id_body im
 from ...models.patch_spaces_space_id_cubes_cube_id_snapshots_snapshot_id_response_200 import (
     PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200,
 )
+from ...models.patch_spaces_space_id_cubes_cube_id_snapshots_snapshot_id_response_422 import (
+    PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse422,
+)
 from ...types import Response
 
 
@@ -44,7 +47,12 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Error | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200 | None:
+) -> (
+    Error
+    | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200
+    | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse422
+    | None
+):
     if response.status_code == 200:
         response_200 = (
             PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200.from_dict(
@@ -54,10 +62,29 @@ def _parse_response(
 
         return response_200
 
+    if response.status_code == 400:
+        response_400 = Error.from_dict(response.json())
+
+        return response_400
+
     if response.status_code == 404:
         response_404 = Error.from_dict(response.json())
 
         return response_404
+
+    if response.status_code == 422:
+        response_422 = (
+            PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse422.from_dict(
+                response.json()
+            )
+        )
+
+        return response_422
+
+    if response.status_code == 429:
+        response_429 = Error.from_dict(response.json())
+
+        return response_429
 
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)
@@ -67,7 +94,11 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[Error | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200]:
+) -> Response[
+    Error
+    | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200
+    | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse422
+]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -83,8 +114,24 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdBody,
-) -> Response[Error | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200]:
-    """Mark a snapshot as a template, or clear the mark
+) -> Response[
+    Error
+    | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200
+    | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse422
+]:
+    r"""Mark a snapshot as a template, or clear the mark
+
+     A template is a snapshot you mark as a starting point for new Cubes (create one with `snapshotId` on
+    POST /spaces/{spaceId}/cubes). It stays tied to the Cube it was taken from: deleting that Cube
+    deletes its snapshots, templates included. Only a manual snapshot can be a template, so templates
+    count against the plan's manual-snapshot limit, and retention (which only ever removes automatic
+    snapshots) never removes one: it is kept until you delete it or its Cube. Needs the `cube.manage`
+    permission. Only a `complete`, manual snapshot can become a template: an automatic snapshot is
+    refused with 422 and `code: \"snapshot_not_manual\"` (pin it in the dashboard first), and one that
+    is not complete is refused with 422. Sending the value the snapshot already has changes nothing and
+    returns it. Clearing the mark needs no particular status. An API key limited to one Cube cannot set
+    or clear the mark, because templates are shared across the Space: it gets 403 with the code
+    `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):
@@ -97,7 +144,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200]
+        Response[Error | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200 | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse422]
     """
 
     kwargs = _get_kwargs(
@@ -121,8 +168,25 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     body: PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdBody,
-) -> Error | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200 | None:
-    """Mark a snapshot as a template, or clear the mark
+) -> (
+    Error
+    | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200
+    | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse422
+    | None
+):
+    r"""Mark a snapshot as a template, or clear the mark
+
+     A template is a snapshot you mark as a starting point for new Cubes (create one with `snapshotId` on
+    POST /spaces/{spaceId}/cubes). It stays tied to the Cube it was taken from: deleting that Cube
+    deletes its snapshots, templates included. Only a manual snapshot can be a template, so templates
+    count against the plan's manual-snapshot limit, and retention (which only ever removes automatic
+    snapshots) never removes one: it is kept until you delete it or its Cube. Needs the `cube.manage`
+    permission. Only a `complete`, manual snapshot can become a template: an automatic snapshot is
+    refused with 422 and `code: \"snapshot_not_manual\"` (pin it in the dashboard first), and one that
+    is not complete is refused with 422. Sending the value the snapshot already has changes nothing and
+    returns it. Clearing the mark needs no particular status. An API key limited to one Cube cannot set
+    or clear the mark, because templates are shared across the Space: it gets 403 with the code
+    `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):
@@ -135,7 +199,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200
+        Error | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200 | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse422
     """
 
     return sync_detailed(
@@ -154,8 +218,24 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdBody,
-) -> Response[Error | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200]:
-    """Mark a snapshot as a template, or clear the mark
+) -> Response[
+    Error
+    | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200
+    | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse422
+]:
+    r"""Mark a snapshot as a template, or clear the mark
+
+     A template is a snapshot you mark as a starting point for new Cubes (create one with `snapshotId` on
+    POST /spaces/{spaceId}/cubes). It stays tied to the Cube it was taken from: deleting that Cube
+    deletes its snapshots, templates included. Only a manual snapshot can be a template, so templates
+    count against the plan's manual-snapshot limit, and retention (which only ever removes automatic
+    snapshots) never removes one: it is kept until you delete it or its Cube. Needs the `cube.manage`
+    permission. Only a `complete`, manual snapshot can become a template: an automatic snapshot is
+    refused with 422 and `code: \"snapshot_not_manual\"` (pin it in the dashboard first), and one that
+    is not complete is refused with 422. Sending the value the snapshot already has changes nothing and
+    returns it. Clearing the mark needs no particular status. An API key limited to one Cube cannot set
+    or clear the mark, because templates are shared across the Space: it gets 403 with the code
+    `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):
@@ -168,7 +248,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200]
+        Response[Error | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200 | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse422]
     """
 
     kwargs = _get_kwargs(
@@ -190,8 +270,25 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     body: PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdBody,
-) -> Error | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200 | None:
-    """Mark a snapshot as a template, or clear the mark
+) -> (
+    Error
+    | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200
+    | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse422
+    | None
+):
+    r"""Mark a snapshot as a template, or clear the mark
+
+     A template is a snapshot you mark as a starting point for new Cubes (create one with `snapshotId` on
+    POST /spaces/{spaceId}/cubes). It stays tied to the Cube it was taken from: deleting that Cube
+    deletes its snapshots, templates included. Only a manual snapshot can be a template, so templates
+    count against the plan's manual-snapshot limit, and retention (which only ever removes automatic
+    snapshots) never removes one: it is kept until you delete it or its Cube. Needs the `cube.manage`
+    permission. Only a `complete`, manual snapshot can become a template: an automatic snapshot is
+    refused with 422 and `code: \"snapshot_not_manual\"` (pin it in the dashboard first), and one that
+    is not complete is refused with 422. Sending the value the snapshot already has changes nothing and
+    returns it. Clearing the mark needs no particular status. An API key limited to one Cube cannot set
+    or clear the mark, because templates are shared across the Space: it gets 403 with the code
+    `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):
@@ -204,7 +301,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200
+        Error | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200 | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse422
     """
 
     return (

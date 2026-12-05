@@ -5,7 +5,7 @@ from __future__ import annotations
 from ._generated.api.snapshots import (
     delete_spaces_space_id_cubes_cube_id_snapshots_snapshot_id as _delete_snapshot,
 )
-from ._generated.api.templates import (
+from ._generated.api.snapshots import (
     get_spaces_space_id_templates as _list_templates,
 )
 from ._generated.models.get_spaces_space_id_templates_response_200 import (

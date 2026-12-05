@@ -9,11 +9,13 @@ from attrs import field as _attrs_field
 from dateutil.parser import isoparse
 
 from ..models.cube_idle_action import CubeIdleAction
+from ..models.cube_operation_type_0 import CubeOperationType0
 from ..models.cube_state import CubeState
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.cube_labels import CubeLabels
+    from ..models.cube_last_error_type_0 import CubeLastErrorType0
     from ..models.cube_resources import CubeResources
 
 
@@ -24,17 +26,31 @@ T = TypeVar("T", bound="Cube")
 class Cube:
     """
     Example:
-        {'id': 'tz4a98xxat96iws9zmbrgj3a', 'name': 'my-cube', 'state': 'running', 'publicIpv4': None, 'resources':
-            {'vcpu': 1, 'ramGb': 1, 'diskGb': 5}, 'image': 'ubuntu-24.04', 'sshUser': 'ubuntu', 'costPerHour': 0.0041,
-            'terminationProtection': False, 'terminationProtectionChangedAt': None, 'terminationProtectionChangedBy': None,
-            'idleTimeoutMinutes': None, 'lastActiveAt': '2026-01-01T00:05:00Z', 'deleteAfter': None, 'deleteAt': None,
-            'deleteWhenStopped': False, 'idleAction': 'stop', 'autoSnapshots': True, 'backupOnDelete': True, 'labels': {},
-            'sandbox': False, 'createdAt': '2026-01-01T00:00:00Z', 'updatedAt': '2026-01-01T00:05:00Z'}
+        {'id': 'tz4a98xxat96iws9zmbrgj3a', 'name': 'my-cube', 'state': 'running', 'operation': None, 'lastError': None,
+            'publicIpv4': None, 'resources': {'vcpu': 1, 'ramGb': 1, 'diskGb': 5}, 'image': 'ubuntu-24.04', 'sshUser':
+            'ubuntu', 'costPerHour': 0.0041, 'terminationProtection': False, 'terminationProtectionChangedAt': None,
+            'terminationProtectionChangedBy': None, 'idleTimeoutMinutes': None, 'lastActiveAt': '2026-01-01T00:05:00Z',
+            'deleteAfter': None, 'deleteAt': None, 'deleteWhenStopped': False, 'idleAction': 'stop', 'autoSnapshots': True,
+            'backupOnDelete': True, 'labels': {}, 'sandbox': False, 'createdAt': '2026-01-01T00:00:00Z', 'updatedAt':
+            '2026-01-01T00:05:00Z'}
 
     Attributes:
         id (str):
         name (str):
         state (CubeState):
+        operation (CubeOperationType0 | None): What the Cube is doing while it is between states, or null when it is at
+            rest. "creating" is its first boot, "starting" a boot after it has run before, "stopping" a power-off,
+            "resizing" a live resize with the Cube still running, "moving" a move to another server (the Cube can still read
+            running), and "deleting" a delete that is running. It is null for a Cube whose delete failed: read lastError. It
+            tells a stopping Cube that is being powered off from one that is being deleted. "stopping" is also what a
+            restart, a cold resize and a snapshot restore read while they run. Read state for the Cube's power state and
+            this field for what is happening to it.
+        last_error (CubeLastErrorType0 | None): Why the Cube is in the error state, or null when it is not. code is one
+            of delete_failed (a delete was asked for and Krova could not finish it), create_failed (the Cube has no recorded
+            start), recovering (it ran before and Krova may start it again on its own, which is not a promise) or
+            recovery_failed (the automatic attempts are used up, or the Cube is suspended). message is a short sentence you
+            can show to a person. It clears by itself when the Cube recovers, and Krova keeps no history of past errors in
+            this field. Match on code, not on message, which can be reworded.
         public_ipv_4 (None | str):
         resources (CubeResources):
         image (str):
@@ -53,12 +69,17 @@ class Cube:
             flag has never been turned on.
         idle_timeout_minutes (int | None): Minutes without activity after which Krova powers the Cube off, or deletes it
             when idleAction is "delete". Null (the default) turns it off, which isn't allowed while idleAction is "delete".
-            A Cube counts as idle when no web terminal or SSH session is open and its CPU stays under 5% busy with a
-            5-minute load average under 0.1. Termination protection does not stop the power-off, but a Cube with termination
-            protection can't use idleAction "delete".
+            A Cube counts as idle when no web terminal or SSH session is open, its CPU stays under 5% busy with a 5-minute
+            load average under 0.1, and it has little network traffic: no new inbound connections from the network (SSH is
+            covered by the SSH check, and Krova's own checks don't count) and under 512 KiB sent and received since the last
+            check, which runs every minute. A Cube is never idle while the file /run/krova/keep-awake exists inside it. An
+            empty file keeps it awake until the file is removed, and a Unix time in seconds or milliseconds or an ISO 8601
+            time in the file keeps it awake until then. Network traffic and the keep-awake file are reported by the Cube's
+            guest agent, so a Cube running an older agent ignores both. Termination protection does not stop the power-off,
+            but a Cube with termination protection can't use idleAction "delete".
         last_active_at (datetime.datetime | None): ISO8601 timestamp of the last time Krova saw the Cube active (a web
-            terminal or SSH session open, or CPU at or above 5% busy, or a 5-minute load average at or above 0.1). Null
-            until the idle check has recorded one.
+            terminal or SSH session open, or CPU at or above 5% busy, or a 5-minute load average at or above 0.1, or the
+            keep-awake file in place, or network traffic). Null until the idle check has recorded one.
         delete_after (int | None): The number of minutes the deadline was set to, counted from the moment it was set
             (1440 when sandbox: true set it). It doesn't count down: read deleteAt for the deadline. Null when the Cube has
             no deadline.
@@ -88,6 +109,8 @@ class Cube:
     id: str
     name: str
     state: CubeState
+    operation: CubeOperationType0 | None
+    last_error: CubeLastErrorType0 | None
     public_ipv_4: None | str
     resources: CubeResources
     image: str
@@ -112,11 +135,25 @@ class Cube:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.cube_last_error_type_0 import CubeLastErrorType0
+
         id = self.id
 
         name = self.name
 
         state = self.state.value
+
+        operation: None | str
+        if isinstance(self.operation, CubeOperationType0):
+            operation = self.operation.value
+        else:
+            operation = self.operation
+
+        last_error: dict[str, Any] | None
+        if isinstance(self.last_error, CubeLastErrorType0):
+            last_error = self.last_error.to_dict()
+        else:
+            last_error = self.last_error
 
         public_ipv_4: None | str
         public_ipv_4 = self.public_ipv_4
@@ -189,6 +226,8 @@ class Cube:
                 "id": id,
                 "name": name,
                 "state": state,
+                "operation": operation,
+                "lastError": last_error,
                 "publicIpv4": public_ipv_4,
                 "resources": resources,
                 "image": image,
@@ -219,6 +258,7 @@ class Cube:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         from ..models.cube_labels import CubeLabels
+        from ..models.cube_last_error_type_0 import CubeLastErrorType0
         from ..models.cube_resources import CubeResources
 
         d = dict(src_dict)
@@ -227,6 +267,36 @@ class Cube:
         name = d.pop("name")
 
         state = CubeState(d.pop("state"))
+
+        def _parse_operation(data: object) -> CubeOperationType0 | None:
+            if data is None:
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                operation_type_0 = CubeOperationType0(data)
+
+                return operation_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(CubeOperationType0 | None, data)
+
+        operation = _parse_operation(d.pop("operation"))
+
+        def _parse_last_error(data: object) -> CubeLastErrorType0 | None:
+            if data is None:
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                last_error_type_0 = CubeLastErrorType0.from_dict(data)
+
+                return last_error_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(CubeLastErrorType0 | None, data)
+
+        last_error = _parse_last_error(d.pop("lastError"))
 
         def _parse_public_ipv_4(data: object) -> None | str:
             if data is None:
@@ -346,6 +416,8 @@ class Cube:
             id=id,
             name=name,
             state=state,
+            operation=operation,
+            last_error=last_error,
             public_ipv_4=public_ipv_4,
             resources=resources,
             image=image,

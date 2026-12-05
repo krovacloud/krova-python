@@ -17,8 +17,9 @@ class PostSpacesSpaceIdCubesBodyResources:
     Attributes:
         vcpu (float):
         ram_gb (float):
-        disk_gb (float | Unset): Disk size in GB. Required unless snapshotId is given; then it defaults to the snapshot
-            source's disk and cannot be smaller.
+        disk_gb (float | Unset): Disk size in GB. Required unless you send `snapshotId`. With `snapshotId` it defaults
+            to the source Cube's disk and can't be smaller than that (a disk can grow, never shrink); a smaller value is a
+            400.
     """
 
     vcpu: float

@@ -11,6 +11,9 @@ from ...models.post_spaces_space_id_webhooks_body import PostSpacesSpaceIdWebhoo
 from ...models.post_spaces_space_id_webhooks_response_201 import (
     PostSpacesSpaceIdWebhooksResponse201,
 )
+from ...models.post_spaces_space_id_webhooks_response_403 import (
+    PostSpacesSpaceIdWebhooksResponse403,
+)
 from ...types import Response
 
 
@@ -38,7 +41,12 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Error | PostSpacesSpaceIdWebhooksResponse201 | None:
+) -> (
+    Error
+    | PostSpacesSpaceIdWebhooksResponse201
+    | PostSpacesSpaceIdWebhooksResponse403
+    | None
+):
     if response.status_code == 201:
         response_201 = PostSpacesSpaceIdWebhooksResponse201.from_dict(response.json())
 
@@ -48,6 +56,11 @@ def _parse_response(
         response_400 = Error.from_dict(response.json())
 
         return response_400
+
+    if response.status_code == 403:
+        response_403 = PostSpacesSpaceIdWebhooksResponse403.from_dict(response.json())
+
+        return response_403
 
     if response.status_code == 429:
         response_429 = Error.from_dict(response.json())
@@ -62,7 +75,9 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[Error | PostSpacesSpaceIdWebhooksResponse201]:
+) -> Response[
+    Error | PostSpacesSpaceIdWebhooksResponse201 | PostSpacesSpaceIdWebhooksResponse403
+]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -76,7 +91,9 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: PostSpacesSpaceIdWebhooksBody,
-) -> Response[Error | PostSpacesSpaceIdWebhooksResponse201]:
+) -> Response[
+    Error | PostSpacesSpaceIdWebhooksResponse201 | PostSpacesSpaceIdWebhooksResponse403
+]:
     """Create a webhook endpoint (signing secret returned once)
 
     Args:
@@ -88,7 +105,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | PostSpacesSpaceIdWebhooksResponse201]
+        Response[Error | PostSpacesSpaceIdWebhooksResponse201 | PostSpacesSpaceIdWebhooksResponse403]
     """
 
     kwargs = _get_kwargs(
@@ -108,7 +125,12 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     body: PostSpacesSpaceIdWebhooksBody,
-) -> Error | PostSpacesSpaceIdWebhooksResponse201 | None:
+) -> (
+    Error
+    | PostSpacesSpaceIdWebhooksResponse201
+    | PostSpacesSpaceIdWebhooksResponse403
+    | None
+):
     """Create a webhook endpoint (signing secret returned once)
 
     Args:
@@ -120,7 +142,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | PostSpacesSpaceIdWebhooksResponse201
+        Error | PostSpacesSpaceIdWebhooksResponse201 | PostSpacesSpaceIdWebhooksResponse403
     """
 
     return sync_detailed(
@@ -135,7 +157,9 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: PostSpacesSpaceIdWebhooksBody,
-) -> Response[Error | PostSpacesSpaceIdWebhooksResponse201]:
+) -> Response[
+    Error | PostSpacesSpaceIdWebhooksResponse201 | PostSpacesSpaceIdWebhooksResponse403
+]:
     """Create a webhook endpoint (signing secret returned once)
 
     Args:
@@ -147,7 +171,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | PostSpacesSpaceIdWebhooksResponse201]
+        Response[Error | PostSpacesSpaceIdWebhooksResponse201 | PostSpacesSpaceIdWebhooksResponse403]
     """
 
     kwargs = _get_kwargs(
@@ -165,7 +189,12 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     body: PostSpacesSpaceIdWebhooksBody,
-) -> Error | PostSpacesSpaceIdWebhooksResponse201 | None:
+) -> (
+    Error
+    | PostSpacesSpaceIdWebhooksResponse201
+    | PostSpacesSpaceIdWebhooksResponse403
+    | None
+):
     """Create a webhook endpoint (signing secret returned once)
 
     Args:
@@ -177,7 +206,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | PostSpacesSpaceIdWebhooksResponse201
+        Error | PostSpacesSpaceIdWebhooksResponse201 | PostSpacesSpaceIdWebhooksResponse403
     """
 
     return (

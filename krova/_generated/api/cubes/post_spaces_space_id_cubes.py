@@ -62,6 +62,16 @@ def _parse_response(
 
         return response_403
 
+    if response.status_code == 404:
+        response_404 = Error.from_dict(response.json())
+
+        return response_404
+
+    if response.status_code == 422:
+        response_422 = Error.from_dict(response.json())
+
+        return response_422
+
     if response.status_code == 429:
         response_429 = Error.from_dict(response.json())
 
@@ -92,6 +102,11 @@ def sync_detailed(
     idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | PostSpacesSpaceIdCubesResponse201]:
     """Create a Cube
+
+     Creates a Cube from an image, or from a snapshot when you send `snapshotId` (then send no `image`).
+    A Cube created from a snapshot is provisioned like any other Cube and answers 201 with the same Cube
+    object; it starts from the snapshot's disk contents and its own fresh SSH host keys, and your
+    `sshPublicKey` is installed on it.
 
     Args:
         space_id (str):
@@ -128,6 +143,11 @@ def sync(
 ) -> Error | PostSpacesSpaceIdCubesResponse201 | None:
     """Create a Cube
 
+     Creates a Cube from an image, or from a snapshot when you send `snapshotId` (then send no `image`).
+    A Cube created from a snapshot is provisioned like any other Cube and answers 201 with the same Cube
+    object; it starts from the snapshot's disk contents and its own fresh SSH host keys, and your
+    `sshPublicKey` is installed on it.
+
     Args:
         space_id (str):
         idempotency_key (str | Unset):
@@ -157,6 +177,11 @@ async def asyncio_detailed(
     idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | PostSpacesSpaceIdCubesResponse201]:
     """Create a Cube
+
+     Creates a Cube from an image, or from a snapshot when you send `snapshotId` (then send no `image`).
+    A Cube created from a snapshot is provisioned like any other Cube and answers 201 with the same Cube
+    object; it starts from the snapshot's disk contents and its own fresh SSH host keys, and your
+    `sshPublicKey` is installed on it.
 
     Args:
         space_id (str):
@@ -190,6 +215,11 @@ async def asyncio(
     idempotency_key: str | Unset = UNSET,
 ) -> Error | PostSpacesSpaceIdCubesResponse201 | None:
     """Create a Cube
+
+     Creates a Cube from an image, or from a snapshot when you send `snapshotId` (then send no `image`).
+    A Cube created from a snapshot is provisioned like any other Cube and answers 201 with the same Cube
+    object; it starts from the snapshot's disk contents and its own fresh SSH host keys, and your
+    `sshPublicKey` is installed on it.
 
     Args:
         space_id (str):

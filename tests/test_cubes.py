@@ -17,6 +17,8 @@ def cube_json(state: str = "pending", cube_id: str = "cub_1") -> dict:
         "id": cube_id,
         "name": "agent-box",
         "state": state,
+        "operation": None,
+        "lastError": None,
         "publicIpv4": "203.0.113.7" if state == "running" else None,
         "resources": {"vcpu": 2, "ramGb": 4, "diskGb": 40},
         "image": "ubuntu-24.04",

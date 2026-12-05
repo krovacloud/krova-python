@@ -13,7 +13,8 @@ T = TypeVar("T", bound="PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdBody")
 class PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdBody:
     """
     Attributes:
-        is_template (bool):
+        is_template (bool): True to mark the snapshot as a template, false to clear the mark. Anything other than a
+            boolean is a 400.
     """
 
     is_template: bool

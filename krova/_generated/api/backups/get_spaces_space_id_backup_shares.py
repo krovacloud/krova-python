@@ -6,9 +6,11 @@ import httpx
 
 from ... import errors
 from ...client import AuthenticatedClient, Client
-from ...models.error import Error
 from ...models.get_spaces_space_id_backup_shares_response_200 import (
     GetSpacesSpaceIdBackupSharesResponse200,
+)
+from ...models.get_spaces_space_id_backup_shares_response_403 import (
+    GetSpacesSpaceIdBackupSharesResponse403,
 )
 from ...types import Response
 
@@ -29,7 +31,11 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Error | GetSpacesSpaceIdBackupSharesResponse200 | None:
+) -> (
+    GetSpacesSpaceIdBackupSharesResponse200
+    | GetSpacesSpaceIdBackupSharesResponse403
+    | None
+):
     if response.status_code == 200:
         response_200 = GetSpacesSpaceIdBackupSharesResponse200.from_dict(
             response.json()
@@ -38,7 +44,9 @@ def _parse_response(
         return response_200
 
     if response.status_code == 403:
-        response_403 = Error.from_dict(response.json())
+        response_403 = GetSpacesSpaceIdBackupSharesResponse403.from_dict(
+            response.json()
+        )
 
         return response_403
 
@@ -50,7 +58,9 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[Error | GetSpacesSpaceIdBackupSharesResponse200]:
+) -> Response[
+    GetSpacesSpaceIdBackupSharesResponse200 | GetSpacesSpaceIdBackupSharesResponse403
+]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -63,7 +73,9 @@ def sync_detailed(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Error | GetSpacesSpaceIdBackupSharesResponse200]:
+) -> Response[
+    GetSpacesSpaceIdBackupSharesResponse200 | GetSpacesSpaceIdBackupSharesResponse403
+]:
     """List pending backup shares into and out of this space
 
     Args:
@@ -74,7 +86,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | GetSpacesSpaceIdBackupSharesResponse200]
+        Response[GetSpacesSpaceIdBackupSharesResponse200 | GetSpacesSpaceIdBackupSharesResponse403]
     """
 
     kwargs = _get_kwargs(
@@ -92,7 +104,11 @@ def sync(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Error | GetSpacesSpaceIdBackupSharesResponse200 | None:
+) -> (
+    GetSpacesSpaceIdBackupSharesResponse200
+    | GetSpacesSpaceIdBackupSharesResponse403
+    | None
+):
     """List pending backup shares into and out of this space
 
     Args:
@@ -103,7 +119,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | GetSpacesSpaceIdBackupSharesResponse200
+        GetSpacesSpaceIdBackupSharesResponse200 | GetSpacesSpaceIdBackupSharesResponse403
     """
 
     return sync_detailed(
@@ -116,7 +132,9 @@ async def asyncio_detailed(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Error | GetSpacesSpaceIdBackupSharesResponse200]:
+) -> Response[
+    GetSpacesSpaceIdBackupSharesResponse200 | GetSpacesSpaceIdBackupSharesResponse403
+]:
     """List pending backup shares into and out of this space
 
     Args:
@@ -127,7 +145,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | GetSpacesSpaceIdBackupSharesResponse200]
+        Response[GetSpacesSpaceIdBackupSharesResponse200 | GetSpacesSpaceIdBackupSharesResponse403]
     """
 
     kwargs = _get_kwargs(
@@ -143,7 +161,11 @@ async def asyncio(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Error | GetSpacesSpaceIdBackupSharesResponse200 | None:
+) -> (
+    GetSpacesSpaceIdBackupSharesResponse200
+    | GetSpacesSpaceIdBackupSharesResponse403
+    | None
+):
     """List pending backup shares into and out of this space
 
     Args:
@@ -154,7 +176,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | GetSpacesSpaceIdBackupSharesResponse200
+        GetSpacesSpaceIdBackupSharesResponse200 | GetSpacesSpaceIdBackupSharesResponse403
     """
 
     return (

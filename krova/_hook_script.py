@@ -20,7 +20,7 @@ reason=missing_<tool>`` (the first one missing, ``at=0`` if there is no ``date``
 ``gave_up at=<epoch>``. With no HTTP tool it writes ``tool=none`` and ``gave_up``. When it is done,
 delivered or not, it deletes ``hook`` (the secret) and ``hook.url``; ``hook.log`` stays.
 
-The signature is the one Krova's own webhooks carry and ``@krova/webhook`` verifies: ``X-Krova-Signature:
+The signature is the one Krova's own webhooks carry and ``@krovacloud/webhook`` verifies: ``X-Krova-Signature:
 t=<unix seconds>,v1=<hex>``, with v1 = HMAC_SHA256(secret, "<t>." + body). The HMAC is built by hand
 from ``sha256sum``, reading the secret from its file, because every ready-made HMAC tool wants the
 key on its command line, where ``ps`` would show it.

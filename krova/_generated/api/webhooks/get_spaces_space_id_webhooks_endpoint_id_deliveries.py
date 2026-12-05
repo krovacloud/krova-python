@@ -9,6 +9,9 @@ from ...client import AuthenticatedClient, Client
 from ...models.get_spaces_space_id_webhooks_endpoint_id_deliveries_response_200 import (
     GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200,
 )
+from ...models.get_spaces_space_id_webhooks_endpoint_id_deliveries_response_403 import (
+    GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse403,
+)
 from ...types import UNSET, Response, Unset
 
 
@@ -39,7 +42,11 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200 | None:
+) -> (
+    GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200
+    | GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse403
+    | None
+):
     if response.status_code == 200:
         response_200 = (
             GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200.from_dict(
@@ -49,6 +56,15 @@ def _parse_response(
 
         return response_200
 
+    if response.status_code == 403:
+        response_403 = (
+            GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse403.from_dict(
+                response.json()
+            )
+        )
+
+        return response_403
+
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)
     else:
@@ -57,7 +73,10 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200]:
+) -> Response[
+    GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200
+    | GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse403
+]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -72,7 +91,10 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     limit: int | Unset = 50,
-) -> Response[GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200]:
+) -> Response[
+    GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200
+    | GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse403
+]:
     """Last 30 days of webhook delivery history (max 100)
 
     Args:
@@ -85,7 +107,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200]
+        Response[GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200 | GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse403]
     """
 
     kwargs = _get_kwargs(
@@ -107,7 +129,11 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     limit: int | Unset = 50,
-) -> GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200 | None:
+) -> (
+    GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200
+    | GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse403
+    | None
+):
     """Last 30 days of webhook delivery history (max 100)
 
     Args:
@@ -120,7 +146,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200
+        GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200 | GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse403
     """
 
     return sync_detailed(
@@ -137,7 +163,10 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     limit: int | Unset = 50,
-) -> Response[GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200]:
+) -> Response[
+    GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200
+    | GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse403
+]:
     """Last 30 days of webhook delivery history (max 100)
 
     Args:
@@ -150,7 +179,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200]
+        Response[GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200 | GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse403]
     """
 
     kwargs = _get_kwargs(
@@ -170,7 +199,11 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     limit: int | Unset = 50,
-) -> GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200 | None:
+) -> (
+    GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200
+    | GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse403
+    | None
+):
     """Last 30 days of webhook delivery history (max 100)
 
     Args:
@@ -183,7 +216,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200
+        GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200 | GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse403
     """
 
     return (
