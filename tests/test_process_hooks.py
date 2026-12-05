@@ -951,6 +951,41 @@ def test_hook_state_is_read_from_the_log_another_sdk_wrote(shell, tmp_path):
     assert shell.processes.get("pabcdef012345").hook == HookState(True, 204, 2)
 
 
+def test_the_hook_state_is_one_snapshot_of_the_log_while_the_sender_is_still_writing(
+    shell, tmp_path
+):
+    """Attempts and status come from one read of ``hook.log``. Counting the lines in one pass and
+    reading the last one in another pairs a status with the wrong count when the sender logs an
+    attempt in between: an attempt-1 count with the status of attempt 2, which is how a retry that
+    ends in a 200 once read as ``HookState(delivered=True, status=200, attempts=1)``. Here line n
+    carries status 100 + n, so a consistent read always has status == 100 + attempts."""
+    directory = plant_exited(tmp_path, "")
+    log = directory / "hook.log"
+    lines = 450
+    writing = threading.Event()
+
+    def sender():
+        with log.open("a") as handle:
+            writing.set()
+            for n in range(1, lines + 1):
+                handle.write(f"attempt={n} tool=curl status={100 + n} at=1\n")
+                handle.flush()
+                time.sleep(0.002)
+
+    writer = threading.Thread(target=sender)
+    writer.start()
+    writing.wait()
+    seen = []
+    while writer.is_alive():
+        state = shell.processes.get("pabcdef012345").hook
+        if state is not None and state.attempts:
+            seen.append((state.attempts, state.status))
+    writer.join()
+
+    assert len({attempts for attempts, _ in seen}) > 5, "the log was not read while it grew"
+    assert [(a, s) for a, s in seen if s != 100 + a] == []
+
+
 @pytest.mark.parametrize(
     "url",
     [
