@@ -67,8 +67,8 @@ def sync_detailed(
 
      Host (server public IPv4), host SSH port, login user, and the Cube's captured SSH host public keys.
     **Use `user` rather than assuming a username** — it is `ubuntu` or `debian` on Cubes created from
-    images that ship a default user, and `root` on Cubes created before that change or imported from a
-    rootfs without one. `hostKeys` is empty only until the reachability cron makes its first capture;
+    images that ship a default user, and `root` on Cubes created before that change or imported from an
+    archive that has none. `hostKeys` is empty only until Krova has made its first check of the Cube;
     clients fall back to trust-on-first-use until then, and pin strictly afterwards.
 
     Args:
@@ -105,8 +105,8 @@ def sync(
 
      Host (server public IPv4), host SSH port, login user, and the Cube's captured SSH host public keys.
     **Use `user` rather than assuming a username** — it is `ubuntu` or `debian` on Cubes created from
-    images that ship a default user, and `root` on Cubes created before that change or imported from a
-    rootfs without one. `hostKeys` is empty only until the reachability cron makes its first capture;
+    images that ship a default user, and `root` on Cubes created before that change or imported from an
+    archive that has none. `hostKeys` is empty only until Krova has made its first check of the Cube;
     clients fall back to trust-on-first-use until then, and pin strictly afterwards.
 
     Args:
@@ -138,8 +138,8 @@ async def asyncio_detailed(
 
      Host (server public IPv4), host SSH port, login user, and the Cube's captured SSH host public keys.
     **Use `user` rather than assuming a username** — it is `ubuntu` or `debian` on Cubes created from
-    images that ship a default user, and `root` on Cubes created before that change or imported from a
-    rootfs without one. `hostKeys` is empty only until the reachability cron makes its first capture;
+    images that ship a default user, and `root` on Cubes created before that change or imported from an
+    archive that has none. `hostKeys` is empty only until Krova has made its first check of the Cube;
     clients fall back to trust-on-first-use until then, and pin strictly afterwards.
 
     Args:
@@ -174,8 +174,8 @@ async def asyncio(
 
      Host (server public IPv4), host SSH port, login user, and the Cube's captured SSH host public keys.
     **Use `user` rather than assuming a username** — it is `ubuntu` or `debian` on Cubes created from
-    images that ship a default user, and `root` on Cubes created before that change or imported from a
-    rootfs without one. `hostKeys` is empty only until the reachability cron makes its first capture;
+    images that ship a default user, and `root` on Cubes created before that change or imported from an
+    archive that has none. `hostKeys` is empty only until Krova has made its first check of the Cube;
     clients fall back to trust-on-first-use until then, and pin strictly afterwards.
 
     Args:

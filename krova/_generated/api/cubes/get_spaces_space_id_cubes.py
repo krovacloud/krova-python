@@ -10,6 +10,9 @@ from ...models.error import Error
 from ...models.get_spaces_space_id_cubes_response_200 import (
     GetSpacesSpaceIdCubesResponse200,
 )
+from ...models.get_spaces_space_id_cubes_response_403 import (
+    GetSpacesSpaceIdCubesResponse403,
+)
 from ...types import UNSET, Response, Unset
 
 
@@ -48,7 +51,7 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Error | GetSpacesSpaceIdCubesResponse200 | None:
+) -> Error | GetSpacesSpaceIdCubesResponse200 | GetSpacesSpaceIdCubesResponse403 | None:
     if response.status_code == 200:
         response_200 = GetSpacesSpaceIdCubesResponse200.from_dict(response.json())
 
@@ -65,7 +68,7 @@ def _parse_response(
         return response_401
 
     if response.status_code == 403:
-        response_403 = Error.from_dict(response.json())
+        response_403 = GetSpacesSpaceIdCubesResponse403.from_dict(response.json())
 
         return response_403
 
@@ -82,7 +85,9 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[Error | GetSpacesSpaceIdCubesResponse200]:
+) -> Response[
+    Error | GetSpacesSpaceIdCubesResponse200 | GetSpacesSpaceIdCubesResponse403
+]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -98,7 +103,9 @@ def sync_detailed(
     page: int | Unset = 1,
     limit: int | Unset = 10,
     label: list[str] | Unset = UNSET,
-) -> Response[Error | GetSpacesSpaceIdCubesResponse200]:
+) -> Response[
+    Error | GetSpacesSpaceIdCubesResponse200 | GetSpacesSpaceIdCubesResponse403
+]:
     """List Cubes in a Space
 
     Args:
@@ -112,7 +119,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | GetSpacesSpaceIdCubesResponse200]
+        Response[Error | GetSpacesSpaceIdCubesResponse200 | GetSpacesSpaceIdCubesResponse403]
     """
 
     kwargs = _get_kwargs(
@@ -136,7 +143,7 @@ def sync(
     page: int | Unset = 1,
     limit: int | Unset = 10,
     label: list[str] | Unset = UNSET,
-) -> Error | GetSpacesSpaceIdCubesResponse200 | None:
+) -> Error | GetSpacesSpaceIdCubesResponse200 | GetSpacesSpaceIdCubesResponse403 | None:
     """List Cubes in a Space
 
     Args:
@@ -150,7 +157,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | GetSpacesSpaceIdCubesResponse200
+        Error | GetSpacesSpaceIdCubesResponse200 | GetSpacesSpaceIdCubesResponse403
     """
 
     return sync_detailed(
@@ -169,7 +176,9 @@ async def asyncio_detailed(
     page: int | Unset = 1,
     limit: int | Unset = 10,
     label: list[str] | Unset = UNSET,
-) -> Response[Error | GetSpacesSpaceIdCubesResponse200]:
+) -> Response[
+    Error | GetSpacesSpaceIdCubesResponse200 | GetSpacesSpaceIdCubesResponse403
+]:
     """List Cubes in a Space
 
     Args:
@@ -183,7 +192,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | GetSpacesSpaceIdCubesResponse200]
+        Response[Error | GetSpacesSpaceIdCubesResponse200 | GetSpacesSpaceIdCubesResponse403]
     """
 
     kwargs = _get_kwargs(
@@ -205,7 +214,7 @@ async def asyncio(
     page: int | Unset = 1,
     limit: int | Unset = 10,
     label: list[str] | Unset = UNSET,
-) -> Error | GetSpacesSpaceIdCubesResponse200 | None:
+) -> Error | GetSpacesSpaceIdCubesResponse200 | GetSpacesSpaceIdCubesResponse403 | None:
     """List Cubes in a Space
 
     Args:
@@ -219,7 +228,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | GetSpacesSpaceIdCubesResponse200
+        Error | GetSpacesSpaceIdCubesResponse200 | GetSpacesSpaceIdCubesResponse403
     """
 
     return (

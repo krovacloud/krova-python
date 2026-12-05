@@ -13,6 +13,9 @@ from ...models.post_spaces_space_id_cubes_cube_id_tcp_mappings_body import (
 from ...models.post_spaces_space_id_cubes_cube_id_tcp_mappings_response_201 import (
     PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse201,
 )
+from ...models.post_spaces_space_id_cubes_cube_id_tcp_mappings_response_422 import (
+    PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse422,
+)
 from ...types import UNSET, Response, Unset
 
 
@@ -45,7 +48,13 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Any | Error | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse201 | None:
+) -> (
+    Any
+    | Error
+    | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse201
+    | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse422
+    | None
+):
     if response.status_code == 201:
         response_201 = PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse201.from_dict(
             response.json()
@@ -62,6 +71,13 @@ def _parse_response(
         response_409 = cast(Any, None)
         return response_409
 
+    if response.status_code == 422:
+        response_422 = PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse422.from_dict(
+            response.json()
+        )
+
+        return response_422
+
     if response.status_code == 429:
         response_429 = Error.from_dict(response.json())
 
@@ -75,7 +91,12 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[Any | Error | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse201]:
+) -> Response[
+    Any
+    | Error
+    | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse201
+    | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse422
+]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -91,7 +112,12 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     body: PostSpacesSpaceIdCubesCubeIdTcpMappingsBody,
     idempotency_key: str | Unset = UNSET,
-) -> Response[Any | Error | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse201]:
+) -> Response[
+    Any
+    | Error
+    | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse201
+    | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse422
+]:
     """Create a TCP port forward
 
     Args:
@@ -105,7 +131,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | Error | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse201]
+        Response[Any | Error | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse201 | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse422]
     """
 
     kwargs = _get_kwargs(
@@ -129,7 +155,13 @@ def sync(
     client: AuthenticatedClient | Client,
     body: PostSpacesSpaceIdCubesCubeIdTcpMappingsBody,
     idempotency_key: str | Unset = UNSET,
-) -> Any | Error | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse201 | None:
+) -> (
+    Any
+    | Error
+    | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse201
+    | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse422
+    | None
+):
     """Create a TCP port forward
 
     Args:
@@ -143,7 +175,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | Error | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse201
+        Any | Error | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse201 | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse422
     """
 
     return sync_detailed(
@@ -162,7 +194,12 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     body: PostSpacesSpaceIdCubesCubeIdTcpMappingsBody,
     idempotency_key: str | Unset = UNSET,
-) -> Response[Any | Error | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse201]:
+) -> Response[
+    Any
+    | Error
+    | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse201
+    | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse422
+]:
     """Create a TCP port forward
 
     Args:
@@ -176,7 +213,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | Error | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse201]
+        Response[Any | Error | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse201 | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse422]
     """
 
     kwargs = _get_kwargs(
@@ -198,7 +235,13 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     body: PostSpacesSpaceIdCubesCubeIdTcpMappingsBody,
     idempotency_key: str | Unset = UNSET,
-) -> Any | Error | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse201 | None:
+) -> (
+    Any
+    | Error
+    | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse201
+    | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse422
+    | None
+):
     """Create a TCP port forward
 
     Args:
@@ -212,7 +255,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | Error | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse201
+        Any | Error | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse201 | PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse422
     """
 
     return (

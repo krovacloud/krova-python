@@ -6,6 +6,8 @@ from typing import Any, Self, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import UNSET, Unset
+
 T = TypeVar("T", bound="PostSpacesSpaceIdCubesBodyResources")
 
 
@@ -15,12 +17,14 @@ class PostSpacesSpaceIdCubesBodyResources:
     Attributes:
         vcpu (float):
         ram_gb (float):
-        disk_gb (float):
+        disk_gb (float | Unset): Disk size in GB. Required unless you send `snapshotId`. With `snapshotId` it defaults
+            to the source Cube's disk and can't be smaller than that (a disk can grow, never shrink); a smaller value is a
+            400.
     """
 
     vcpu: float
     ram_gb: float
-    disk_gb: float
+    disk_gb: float | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -36,9 +40,10 @@ class PostSpacesSpaceIdCubesBodyResources:
             {
                 "vcpu": vcpu,
                 "ramGb": ram_gb,
-                "diskGb": disk_gb,
             }
         )
+        if disk_gb is not UNSET:
+            field_dict["diskGb"] = disk_gb
 
         return field_dict
 
@@ -49,7 +54,7 @@ class PostSpacesSpaceIdCubesBodyResources:
 
         ram_gb = d.pop("ramGb")
 
-        disk_gb = d.pop("diskGb")
+        disk_gb = d.pop("diskGb", UNSET)
 
         post_spaces_space_id_cubes_body_resources = cls(
             vcpu=vcpu,

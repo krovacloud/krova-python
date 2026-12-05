@@ -29,10 +29,15 @@ class PatchSpacesSpaceIdCubesCubeIdBody:
             `terminationProtectionChangedAt` and `terminationProtectionChangedBy`; turning it off clears both.
         idle_timeout_minutes (int | None | Unset): Minutes without activity after which Krova powers the Cube off, or
             deletes it when idleAction is "delete". Null (the default) turns it off, which isn't allowed while idleAction is
-            "delete". A Cube counts as idle when no web terminal or SSH session is open and its CPU stays under 5% busy with
-            a 5-minute load average under 0.1. Termination protection does not stop the power-off, but a Cube with
-            termination protection can't use idleAction "delete". Send null to turn it off; anything other than an integer
-            from 10 to 10080 (7 days) or null is rejected with 400.
+            "delete". A Cube counts as idle when no web terminal or SSH session is open, its CPU stays under 5% busy with a
+            5-minute load average under 0.1, and it has little network traffic: no new inbound connections from the network
+            (SSH is covered by the SSH check, and Krova's own checks don't count) and under 512 KiB sent and received since
+            the last check, which runs every minute. A Cube is never idle while the file /run/krova/keep-awake exists inside
+            it. An empty file keeps it awake until the file is removed, and a Unix time in seconds or milliseconds or an ISO
+            8601 time in the file keeps it awake until then. Network traffic and the keep-awake file are reported by the
+            Cube's guest agent, so a Cube running an older agent ignores both. Termination protection does not stop the
+            power-off, but a Cube with termination protection can't use idleAction "delete". Send null to turn it off;
+            anything other than an integer from 10 to 10080 (7 days) or null is rejected with 400.
         sandbox (bool | Unset): Shortcut for a disposable Cube. It deletes itself after 24 hours, and automatic
             snapshots and the backup kept on delete are off. Anything else you send in the same request wins over the
             shortcut, but a sandbox must still delete itself: keep the 24-hour deadline, or send deleteWhenStopped true or

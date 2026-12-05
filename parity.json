@@ -16,6 +16,7 @@
     "body": {
       "name": "name",
       "image": "image",
+      "snapshotId": "snapshot_id",
       "resources": ["vcpu", "ram_gb", "disk_gb"],
       "sshPublicKey": "ssh_public_key",
       "region": "region",
@@ -47,10 +48,23 @@
       "labels": "labels"
     }
   },
-  "DELETE /spaces/{spaceId}/cubes/{cubeId}": { "method": "cubes.delete" },
-  "POST /spaces/{spaceId}/cubes/{cubeId}/power-off": { "method": "cubes.power_off" },
-  "POST /spaces/{spaceId}/cubes/{cubeId}/wake": { "method": "cubes.wake" },
-  "POST /spaces/{spaceId}/cubes/{cubeId}/restart": { "method": "cubes.restart" },
+  "DELETE /spaces/{spaceId}/cubes/{cubeId}": {
+    "method": "cubes.delete",
+    "headers": { "Idempotency-Key": { "skip": "Not wrapped yet: the live API accepts the header here, the SDK does not send it." } }
+  },
+  "POST /spaces/{spaceId}/cubes/{cubeId}/power-off": {
+    "method": "cubes.power_off",
+    "headers": { "Idempotency-Key": { "skip": "Not wrapped yet: the live API accepts the header here, the SDK does not send it." } },
+    "body": { "force": { "skip": "Not wrapped yet: the live API accepts force here, the SDK does not send it." } }
+  },
+  "POST /spaces/{spaceId}/cubes/{cubeId}/wake": {
+    "method": "cubes.wake",
+    "headers": { "Idempotency-Key": { "skip": "Not wrapped yet: the live API accepts the header here, the SDK does not send it." } }
+  },
+  "POST /spaces/{spaceId}/cubes/{cubeId}/restart": {
+    "method": "cubes.restart",
+    "headers": { "Idempotency-Key": { "skip": "Not wrapped yet: the live API accepts the header here, the SDK does not send it." } }
+  },
   "POST /spaces/{spaceId}/cubes/{cubeId}/resize": {
     "method": "cubes.resize",
     "headers": { "Idempotency-Key": "idempotency_key" },
@@ -127,11 +141,18 @@
     "headers": { "Idempotency-Key": "idempotency_key" },
     "body": { "name": "name" }
   },
+  "PATCH /spaces/{spaceId}/cubes/{cubeId}/snapshots/{snapshotId}": {
+    "method": "snapshots.set_template",
+    "body": { "isTemplate": "is_template" }
+  },
   "DELETE /spaces/{spaceId}/cubes/{cubeId}/snapshots/{snapshotId}": { "method": "snapshots.delete" },
   "POST /spaces/{spaceId}/cubes/{cubeId}/restore": {
     "method": "snapshots.restore",
+    "headers": { "Idempotency-Key": { "skip": "Not wrapped yet: the live API accepts the header here, the SDK does not send it." } },
     "body": { "snapshotId": "snapshot_id" }
   },
+
+  "GET /spaces/{spaceId}/templates": { "method": "templates.list" },
 
   "GET /spaces/{spaceId}/backups": { "method": "backups.list" },
   "GET /spaces/{spaceId}/backups/{backupId}": { "method": "backups.get" },

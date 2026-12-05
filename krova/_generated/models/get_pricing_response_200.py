@@ -18,6 +18,27 @@ T = TypeVar("T", bound="GetPricingResponse200")
 @_attrs_define
 class GetPricingResponse200:
     """
+    Example:
+        {'currency': 'USD', 'rates': {'vcpuPerHour': 0.0012, 'ramGbPerHour': 0.0026, 'diskGbPerHour': 6e-05}, 'tiers':
+            [{'minVcpus': 1, 'maxVcpus': 2, 'multiplier': 1, 'label': 'Standard'}, {'minVcpus': 3, 'maxVcpus': 4,
+            'multiplier': 0.95, 'label': 'Plus'}, {'minVcpus': 5, 'maxVcpus': 8, 'multiplier': 0.85, 'label': 'Pro'},
+            {'minVcpus': 9, 'maxVcpus': None, 'multiplier': 0.8, 'label': 'Enterprise'}], 'plans': [{'slug': 'cube_free',
+            'name': 'Free', 'priceUsdPerMonth': 0, 'includedUsageUsdPerMonth': 0, 'limits': {'maxConcurrentCubes': 2,
+            'maxVcpus': 1, 'maxRamMb': 2048, 'maxDiskGb': 100, 'autoSnapshotCadenceHours': None,
+            'maxManualSnapshotsPerCube': 0}}, {'slug': 'cube_lite', 'name': 'Lite', 'priceUsdPerMonth': 5,
+            'includedUsageUsdPerMonth': 6, 'limits': {'maxConcurrentCubes': 5, 'maxVcpus': 2, 'maxRamMb': 4096, 'maxDiskGb':
+            100, 'autoSnapshotCadenceHours': 24, 'maxManualSnapshotsPerCube': 5}}, {'slug': 'cube_hobby', 'name': 'Hobby',
+            'priceUsdPerMonth': 9, 'includedUsageUsdPerMonth': 11, 'limits': {'maxConcurrentCubes': 30, 'maxVcpus': 4,
+            'maxRamMb': 8192, 'maxDiskGb': 100, 'autoSnapshotCadenceHours': 12, 'maxManualSnapshotsPerCube': 15}}, {'slug':
+            'cube_scale', 'name': 'Scale', 'priceUsdPerMonth': 29, 'includedUsageUsdPerMonth': 39, 'limits':
+            {'maxConcurrentCubes': 150, 'maxVcpus': 8, 'maxRamMb': 16384, 'maxDiskGb': 100, 'autoSnapshotCadenceHours': 6,
+            'maxManualSnapshotsPerCube': 30}}, {'slug': 'cube_fleet', 'name': 'Fleet', 'priceUsdPerMonth': 99,
+            'includedUsageUsdPerMonth': 138, 'limits': {'maxConcurrentCubes': 500, 'maxVcpus': 16, 'maxRamMb': 32768,
+            'maxDiskGb': 100, 'autoSnapshotCadenceHours': 6, 'maxManualSnapshotsPerCube': 100}}], 'note': 'Tier multiplier
+            is applied to all rates. Running Cubes pay vCPU + RAM + disk per hour; stopped Cubes pay only diskGbPerHour ×
+            diskLimitGb × tierMultiplier per hour (vCPU + RAM are not charged while stopped). Every allocated GB of RAM and
+            disk is billed — Krova Cloud sells 1:1 with host resources and does not oversell RAM or disk.'}
+
     Attributes:
         currency (str):
         rates (GetPricingResponse200Rates):

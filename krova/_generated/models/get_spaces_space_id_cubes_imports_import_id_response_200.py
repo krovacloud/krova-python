@@ -21,7 +21,9 @@ T = TypeVar("T", bound="GetSpacesSpaceIdCubesImportsImportIdResponse200")
 class GetSpacesSpaceIdCubesImportsImportIdResponse200:
     """
     Attributes:
-        import_ (GetSpacesSpaceIdCubesImportsImportIdResponse200Import | Unset):
+        import_ (GetSpacesSpaceIdCubesImportsImportIdResponse200Import | Unset):  Example: {'id':
+            'im8c4t1zx6nb3qk9wjd5ahre', 'name': 'restored', 'status': 'provisioning', 'cubeId': 'tz4a98xxat96iws9zmbrgj3a',
+            'error': None, 'createdAt': '2026-01-01T00:00:00Z', 'updatedAt': '2026-01-01T00:20:00Z', 'completedAt': None}.
     """
 
     import_: GetSpacesSpaceIdCubesImportsImportIdResponse200Import | Unset = UNSET

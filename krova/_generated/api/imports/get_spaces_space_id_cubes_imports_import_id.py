@@ -10,6 +10,9 @@ from ...models.error import Error
 from ...models.get_spaces_space_id_cubes_imports_import_id_response_200 import (
     GetSpacesSpaceIdCubesImportsImportIdResponse200,
 )
+from ...models.get_spaces_space_id_cubes_imports_import_id_response_403 import (
+    GetSpacesSpaceIdCubesImportsImportIdResponse403,
+)
 from ...types import Response
 
 
@@ -31,13 +34,25 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Error | GetSpacesSpaceIdCubesImportsImportIdResponse200 | None:
+) -> (
+    Error
+    | GetSpacesSpaceIdCubesImportsImportIdResponse200
+    | GetSpacesSpaceIdCubesImportsImportIdResponse403
+    | None
+):
     if response.status_code == 200:
         response_200 = GetSpacesSpaceIdCubesImportsImportIdResponse200.from_dict(
             response.json()
         )
 
         return response_200
+
+    if response.status_code == 403:
+        response_403 = GetSpacesSpaceIdCubesImportsImportIdResponse403.from_dict(
+            response.json()
+        )
+
+        return response_403
 
     if response.status_code == 404:
         response_404 = Error.from_dict(response.json())
@@ -52,7 +67,11 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[Error | GetSpacesSpaceIdCubesImportsImportIdResponse200]:
+) -> Response[
+    Error
+    | GetSpacesSpaceIdCubesImportsImportIdResponse200
+    | GetSpacesSpaceIdCubesImportsImportIdResponse403
+]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -66,7 +85,11 @@ def sync_detailed(
     import_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Error | GetSpacesSpaceIdCubesImportsImportIdResponse200]:
+) -> Response[
+    Error
+    | GetSpacesSpaceIdCubesImportsImportIdResponse200
+    | GetSpacesSpaceIdCubesImportsImportIdResponse403
+]:
     """Get the current state of an import
 
     Args:
@@ -78,7 +101,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | GetSpacesSpaceIdCubesImportsImportIdResponse200]
+        Response[Error | GetSpacesSpaceIdCubesImportsImportIdResponse200 | GetSpacesSpaceIdCubesImportsImportIdResponse403]
     """
 
     kwargs = _get_kwargs(
@@ -98,7 +121,12 @@ def sync(
     import_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Error | GetSpacesSpaceIdCubesImportsImportIdResponse200 | None:
+) -> (
+    Error
+    | GetSpacesSpaceIdCubesImportsImportIdResponse200
+    | GetSpacesSpaceIdCubesImportsImportIdResponse403
+    | None
+):
     """Get the current state of an import
 
     Args:
@@ -110,7 +138,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | GetSpacesSpaceIdCubesImportsImportIdResponse200
+        Error | GetSpacesSpaceIdCubesImportsImportIdResponse200 | GetSpacesSpaceIdCubesImportsImportIdResponse403
     """
 
     return sync_detailed(
@@ -125,7 +153,11 @@ async def asyncio_detailed(
     import_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Error | GetSpacesSpaceIdCubesImportsImportIdResponse200]:
+) -> Response[
+    Error
+    | GetSpacesSpaceIdCubesImportsImportIdResponse200
+    | GetSpacesSpaceIdCubesImportsImportIdResponse403
+]:
     """Get the current state of an import
 
     Args:
@@ -137,7 +169,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | GetSpacesSpaceIdCubesImportsImportIdResponse200]
+        Response[Error | GetSpacesSpaceIdCubesImportsImportIdResponse200 | GetSpacesSpaceIdCubesImportsImportIdResponse403]
     """
 
     kwargs = _get_kwargs(
@@ -155,7 +187,12 @@ async def asyncio(
     import_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Error | GetSpacesSpaceIdCubesImportsImportIdResponse200 | None:
+) -> (
+    Error
+    | GetSpacesSpaceIdCubesImportsImportIdResponse200
+    | GetSpacesSpaceIdCubesImportsImportIdResponse403
+    | None
+):
     """Get the current state of an import
 
     Args:
@@ -167,7 +204,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | GetSpacesSpaceIdCubesImportsImportIdResponse200
+        Error | GetSpacesSpaceIdCubesImportsImportIdResponse200 | GetSpacesSpaceIdCubesImportsImportIdResponse403
     """
 
     return (

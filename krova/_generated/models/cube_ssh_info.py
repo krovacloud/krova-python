@@ -16,6 +16,10 @@ T = TypeVar("T", bound="CubeSshInfo")
 @_attrs_define
 class CubeSshInfo:
     """
+    Example:
+        {'host': 'cube.example.com', 'port': 2201, 'user': 'ubuntu', 'hostKeys': [{'type': 'ssh-ed25519', 'key':
+            'AAAAC3NzaC1lZDI1NTE5AAAAI...'}]}
+
     Attributes:
         host (None | str):
         port (int):

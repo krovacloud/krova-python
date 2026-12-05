@@ -90,6 +90,44 @@ class RunTimeoutError(KrovaError):
         self.stderr = stderr
 
 
+class ProcessError(KrovaError):
+    """A background process call on a Cube failed: there is no such process, it is still running
+    and cannot be removed, or it did not start. ``process_id`` is the id the call named."""
+
+    def __init__(self, message: str, *, process_id: str | None = None) -> None:
+        super().__init__(message)
+        self.process_id = process_id
+
+
+class PortWaitTimeout(KrovaError):
+    """Nothing listened on the port inside the Cube in time, or the process ended first.
+
+    ``port`` and ``timeout`` (seconds) are what was asked. When the wait belonged to a process,
+    ``process_id`` names it and the process is still running if it merely took too long. If it
+    ended first, ``exited`` is true, ``exit_code`` is its exit code (``None`` if it left none) and
+    ``stderr`` holds the last 4 KB it wrote to stderr.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        port: int,
+        timeout: float,
+        process_id: str | None = None,
+        exited: bool = False,
+        exit_code: int | None = None,
+        stderr: str = "",
+    ) -> None:
+        super().__init__(message)
+        self.port = port
+        self.timeout = timeout
+        self.process_id = process_id
+        self.exited = exited
+        self.exit_code = exit_code
+        self.stderr = stderr
+
+
 def error_from_response(response: httpx.Response) -> KrovaError:
     """Build a ``KrovaError`` from a non-2xx response.
 

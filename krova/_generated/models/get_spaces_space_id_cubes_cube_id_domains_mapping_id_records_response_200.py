@@ -22,10 +22,11 @@ T = TypeVar("T", bound="GetSpacesSpaceIdCubesCubeIdDomainsMappingIdRecordsRespon
 class GetSpacesSpaceIdCubesCubeIdDomainsMappingIdRecordsResponse200:
     """
     Attributes:
-        domain (str):
+        domain (str):  Example: app.example.com.
         is_wildcard (bool):
         records (list[DnsRecordStatus]):
-        summary (GetSpacesSpaceIdCubesCubeIdDomainsMappingIdRecordsResponse200Summary):
+        summary (GetSpacesSpaceIdCubesCubeIdDomainsMappingIdRecordsResponse200Summary):  Example: {'found': 1, 'total':
+            1, 'complete': True}.
         checked_at (datetime.datetime):
     """
 

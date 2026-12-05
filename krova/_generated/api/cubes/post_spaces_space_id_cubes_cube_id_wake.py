@@ -10,13 +10,21 @@ from ...models.error import Error
 from ...models.post_spaces_space_id_cubes_cube_id_wake_response_200 import (
     PostSpacesSpaceIdCubesCubeIdWakeResponse200,
 )
-from ...types import Response
+from ...models.post_spaces_space_id_cubes_cube_id_wake_response_422 import (
+    PostSpacesSpaceIdCubesCubeIdWakeResponse422,
+)
+from ...types import UNSET, Response, Unset
 
 
 def _get_kwargs(
     space_id: str,
     cube_id: str,
+    *,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
+    headers: dict[str, Any] = {}
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "post",
@@ -26,12 +34,18 @@ def _get_kwargs(
         ),
     }
 
+    _kwargs["headers"] = headers
     return _kwargs
 
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Error | PostSpacesSpaceIdCubesCubeIdWakeResponse200 | None:
+) -> (
+    Error
+    | PostSpacesSpaceIdCubesCubeIdWakeResponse200
+    | PostSpacesSpaceIdCubesCubeIdWakeResponse422
+    | None
+):
     if response.status_code == 200:
         response_200 = PostSpacesSpaceIdCubesCubeIdWakeResponse200.from_dict(
             response.json()
@@ -43,6 +57,13 @@ def _parse_response(
         response_404 = Error.from_dict(response.json())
 
         return response_404
+
+    if response.status_code == 422:
+        response_422 = PostSpacesSpaceIdCubesCubeIdWakeResponse422.from_dict(
+            response.json()
+        )
+
+        return response_422
 
     if response.status_code == 429:
         response_429 = Error.from_dict(response.json())
@@ -57,7 +78,11 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[Error | PostSpacesSpaceIdCubesCubeIdWakeResponse200]:
+) -> Response[
+    Error
+    | PostSpacesSpaceIdCubesCubeIdWakeResponse200
+    | PostSpacesSpaceIdCubesCubeIdWakeResponse422
+]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -71,24 +96,36 @@ def sync_detailed(
     cube_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Error | PostSpacesSpaceIdCubesCubeIdWakeResponse200]:
+    idempotency_key: str | Unset = UNSET,
+) -> Response[
+    Error
+    | PostSpacesSpaceIdCubesCubeIdWakeResponse200
+    | PostSpacesSpaceIdCubesCubeIdWakeResponse422
+]:
     """Start a stopped Cube
+
+     Queues a start: the Cube cold-boots. The response carries `success: true` and the Cube, in the same
+    format as `GET` returns it. The change is applied by a background job, so `cube.state` is the state
+    at the moment of the response: a power-off still reads `running` and a start still reads `stopped`
+    until the job begins. Poll `GET` or use the Cube webhooks to follow it to the end.
 
     Args:
         space_id (str):
         cube_id (str):
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | PostSpacesSpaceIdCubesCubeIdWakeResponse200]
+        Response[Error | PostSpacesSpaceIdCubesCubeIdWakeResponse200 | PostSpacesSpaceIdCubesCubeIdWakeResponse422]
     """
 
     kwargs = _get_kwargs(
         space_id=space_id,
         cube_id=cube_id,
+        idempotency_key=idempotency_key,
     )
 
     response = client.get_httpx_client().request(
@@ -103,25 +140,38 @@ def sync(
     cube_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Error | PostSpacesSpaceIdCubesCubeIdWakeResponse200 | None:
+    idempotency_key: str | Unset = UNSET,
+) -> (
+    Error
+    | PostSpacesSpaceIdCubesCubeIdWakeResponse200
+    | PostSpacesSpaceIdCubesCubeIdWakeResponse422
+    | None
+):
     """Start a stopped Cube
+
+     Queues a start: the Cube cold-boots. The response carries `success: true` and the Cube, in the same
+    format as `GET` returns it. The change is applied by a background job, so `cube.state` is the state
+    at the moment of the response: a power-off still reads `running` and a start still reads `stopped`
+    until the job begins. Poll `GET` or use the Cube webhooks to follow it to the end.
 
     Args:
         space_id (str):
         cube_id (str):
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | PostSpacesSpaceIdCubesCubeIdWakeResponse200
+        Error | PostSpacesSpaceIdCubesCubeIdWakeResponse200 | PostSpacesSpaceIdCubesCubeIdWakeResponse422
     """
 
     return sync_detailed(
         space_id=space_id,
         cube_id=cube_id,
         client=client,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
@@ -130,24 +180,36 @@ async def asyncio_detailed(
     cube_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Error | PostSpacesSpaceIdCubesCubeIdWakeResponse200]:
+    idempotency_key: str | Unset = UNSET,
+) -> Response[
+    Error
+    | PostSpacesSpaceIdCubesCubeIdWakeResponse200
+    | PostSpacesSpaceIdCubesCubeIdWakeResponse422
+]:
     """Start a stopped Cube
+
+     Queues a start: the Cube cold-boots. The response carries `success: true` and the Cube, in the same
+    format as `GET` returns it. The change is applied by a background job, so `cube.state` is the state
+    at the moment of the response: a power-off still reads `running` and a start still reads `stopped`
+    until the job begins. Poll `GET` or use the Cube webhooks to follow it to the end.
 
     Args:
         space_id (str):
         cube_id (str):
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | PostSpacesSpaceIdCubesCubeIdWakeResponse200]
+        Response[Error | PostSpacesSpaceIdCubesCubeIdWakeResponse200 | PostSpacesSpaceIdCubesCubeIdWakeResponse422]
     """
 
     kwargs = _get_kwargs(
         space_id=space_id,
         cube_id=cube_id,
+        idempotency_key=idempotency_key,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -160,19 +222,31 @@ async def asyncio(
     cube_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Error | PostSpacesSpaceIdCubesCubeIdWakeResponse200 | None:
+    idempotency_key: str | Unset = UNSET,
+) -> (
+    Error
+    | PostSpacesSpaceIdCubesCubeIdWakeResponse200
+    | PostSpacesSpaceIdCubesCubeIdWakeResponse422
+    | None
+):
     """Start a stopped Cube
+
+     Queues a start: the Cube cold-boots. The response carries `success: true` and the Cube, in the same
+    format as `GET` returns it. The change is applied by a background job, so `cube.state` is the state
+    at the moment of the response: a power-off still reads `running` and a start still reads `stopped`
+    until the job begins. Poll `GET` or use the Cube webhooks to follow it to the end.
 
     Args:
         space_id (str):
         cube_id (str):
+        idempotency_key (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | PostSpacesSpaceIdCubesCubeIdWakeResponse200
+        Error | PostSpacesSpaceIdCubesCubeIdWakeResponse200 | PostSpacesSpaceIdCubesCubeIdWakeResponse422
     """
 
     return (
@@ -180,5 +254,6 @@ async def asyncio(
             space_id=space_id,
             cube_id=cube_id,
             client=client,
+            idempotency_key=idempotency_key,
         )
     ).parsed

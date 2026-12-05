@@ -74,6 +74,8 @@ def sync_detailed(
 ) -> Response[DeleteSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200 | Error]:
     """Delete a snapshot
 
+     Deletes the snapshot, a template included. A template is deleted with this route too.
+
     Args:
         space_id (str):
         cube_id (str):
@@ -109,6 +111,8 @@ def sync(
 ) -> DeleteSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200 | Error | None:
     """Delete a snapshot
 
+     Deletes the snapshot, a template included. A template is deleted with this route too.
+
     Args:
         space_id (str):
         cube_id (str):
@@ -138,6 +142,8 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
 ) -> Response[DeleteSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200 | Error]:
     """Delete a snapshot
+
+     Deletes the snapshot, a template included. A template is deleted with this route too.
 
     Args:
         space_id (str):
@@ -171,6 +177,8 @@ async def asyncio(
     client: AuthenticatedClient | Client,
 ) -> DeleteSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200 | Error | None:
     """Delete a snapshot
+
+     Deletes the snapshot, a template included. A template is deleted with this route too.
 
     Args:
         space_id (str):

@@ -29,6 +29,15 @@ T = TypeVar("T", bound="Domain")
 @_attrs_define
 class Domain:
     """
+    Example:
+        {'id': 'm6f2jx0pe9tk4wb1ra8dsnyc', 'cubeId': 'tz4a98xxat96iws9zmbrgj3a', 'domain': 'app.example.com', 'port':
+            8080, 'status': 'active', 'ingressStatus': 'live', 'securityHeadersMode': 'enforced',
+            'responseHeaderTimeoutSecs': 60, 'responseHeaderOverrides': None, 'requestHeaderOverrides': None,
+            'maxRequestBodyMb': None, 'responseCompression': False, 'ipAllowList': None, 'ipDenyList': None,
+            'basicAuthUser': None, 'basicAuthEnabled': False, 'corsConfig': None, 'originScheme': 'http', 'proxyProtocol':
+            None, 'isWildcard': False, 'wildcardCertState': None, 'acmeDelegationTarget': None, 'createdAt':
+            '2026-01-01T00:00:00Z', 'updatedAt': '2026-01-01T00:00:00Z'}
+
     Attributes:
         id (str):
         cube_id (str):

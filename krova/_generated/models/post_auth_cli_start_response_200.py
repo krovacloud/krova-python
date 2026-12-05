@@ -14,12 +14,14 @@ class PostAuthCliStartResponse200:
     """
     Attributes:
         device_code (str): High-entropy code the CLI keeps secret and presents on each poll. Only its hash is stored
-            server-side.
-        user_code (str): Short human-readable code (KROVA-XXXX-XXXX) the user confirms in the browser.
-        verification_uri (str): Browser URL where the user approves.
-        verification_uri_complete (str): verificationUri with the user code pre-filled.
-        interval (int): Seconds to wait between polls.
-        expires_in (int): Seconds until the device code expires (~600).
+            server-side. Example: Xk2vQ9mTt7rLw3HcZp0aNd5uYbJe8GfSiOq1AzRh4Wy.
+        user_code (str): Short human-readable code (KROVA-XXXX-XXXX) the user confirms in the browser. Example: KROVA-
+            WDKM-7R3H.
+        verification_uri (str): Browser URL where the user approves. Example: https://krova.cloud/cli.
+        verification_uri_complete (str): verificationUri with the user code pre-filled. Example:
+            https://krova.cloud/cli?code=KROVA-WDKM-7R3H.
+        interval (int): Seconds to wait between polls. Example: 5.
+        expires_in (int): Seconds until the device code expires (600). Example: 600.
     """
 
     device_code: str

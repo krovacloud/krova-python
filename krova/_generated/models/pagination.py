@@ -12,6 +12,9 @@ T = TypeVar("T", bound="Pagination")
 @_attrs_define
 class Pagination:
     """
+    Example:
+        {'page': 1, 'limit': 10, 'total': 1, 'totalPages': 1}
+
     Attributes:
         page (int):
         limit (int):

@@ -6,9 +6,11 @@ import httpx
 
 from ... import errors
 from ...client import AuthenticatedClient, Client
-from ...models.error import Error
 from ...models.get_spaces_space_id_backups_response_200 import (
     GetSpacesSpaceIdBackupsResponse200,
+)
+from ...models.get_spaces_space_id_backups_response_403 import (
+    GetSpacesSpaceIdBackupsResponse403,
 )
 from ...types import Response
 
@@ -29,14 +31,14 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Error | GetSpacesSpaceIdBackupsResponse200 | None:
+) -> GetSpacesSpaceIdBackupsResponse200 | GetSpacesSpaceIdBackupsResponse403 | None:
     if response.status_code == 200:
         response_200 = GetSpacesSpaceIdBackupsResponse200.from_dict(response.json())
 
         return response_200
 
     if response.status_code == 403:
-        response_403 = Error.from_dict(response.json())
+        response_403 = GetSpacesSpaceIdBackupsResponse403.from_dict(response.json())
 
         return response_403
 
@@ -48,7 +50,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[Error | GetSpacesSpaceIdBackupsResponse200]:
+) -> Response[GetSpacesSpaceIdBackupsResponse200 | GetSpacesSpaceIdBackupsResponse403]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -61,7 +63,7 @@ def sync_detailed(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Error | GetSpacesSpaceIdBackupsResponse200]:
+) -> Response[GetSpacesSpaceIdBackupsResponse200 | GetSpacesSpaceIdBackupsResponse403]:
     """List the space's backups, newest first (shared copies included)
 
     Args:
@@ -72,7 +74,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | GetSpacesSpaceIdBackupsResponse200]
+        Response[GetSpacesSpaceIdBackupsResponse200 | GetSpacesSpaceIdBackupsResponse403]
     """
 
     kwargs = _get_kwargs(
@@ -90,7 +92,7 @@ def sync(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Error | GetSpacesSpaceIdBackupsResponse200 | None:
+) -> GetSpacesSpaceIdBackupsResponse200 | GetSpacesSpaceIdBackupsResponse403 | None:
     """List the space's backups, newest first (shared copies included)
 
     Args:
@@ -101,7 +103,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | GetSpacesSpaceIdBackupsResponse200
+        GetSpacesSpaceIdBackupsResponse200 | GetSpacesSpaceIdBackupsResponse403
     """
 
     return sync_detailed(
@@ -114,7 +116,7 @@ async def asyncio_detailed(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Error | GetSpacesSpaceIdBackupsResponse200]:
+) -> Response[GetSpacesSpaceIdBackupsResponse200 | GetSpacesSpaceIdBackupsResponse403]:
     """List the space's backups, newest first (shared copies included)
 
     Args:
@@ -125,7 +127,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | GetSpacesSpaceIdBackupsResponse200]
+        Response[GetSpacesSpaceIdBackupsResponse200 | GetSpacesSpaceIdBackupsResponse403]
     """
 
     kwargs = _get_kwargs(
@@ -141,7 +143,7 @@ async def asyncio(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Error | GetSpacesSpaceIdBackupsResponse200 | None:
+) -> GetSpacesSpaceIdBackupsResponse200 | GetSpacesSpaceIdBackupsResponse403 | None:
     """List the space's backups, newest first (shared copies included)
 
     Args:
@@ -152,7 +154,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | GetSpacesSpaceIdBackupsResponse200
+        GetSpacesSpaceIdBackupsResponse200 | GetSpacesSpaceIdBackupsResponse403
     """
 
     return (

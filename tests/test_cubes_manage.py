@@ -119,8 +119,8 @@ def test_list_page_leaves_page_and_limit_to_the_api_when_not_given():
 
 def test_wake_and_restart_post_to_their_routes_and_restart_returns_the_job_id():
     client, rec = make_client(
-        json_response(200, {"success": True}),
-        json_response(200, {"success": True, "jobId": "job_3"}),
+        json_response(200, {"success": True, "cube": cube_json("running")}),
+        json_response(200, {"success": True, "jobId": "job_3", "cube": cube_json("running")}),
     )
 
     assert client.cubes.wake("cub_1") is None
@@ -144,8 +144,8 @@ def test_restart_of_a_cube_that_is_not_running_raises_the_api_error():
 def test_cube_handle_wake_restart_and_power_off_use_the_cube_id():
     client, rec = make_client(
         json_response(200, {"cube": cube_json("running")}),
-        json_response(200, {"success": True}),
-        json_response(200, {"success": True, "jobId": "job_3"}),
+        json_response(200, {"success": True, "cube": cube_json("running")}),
+        json_response(200, {"success": True, "jobId": "job_3", "cube": cube_json("running")}),
     )
     cube = client.cubes.get("cub_1")
 

@@ -1,10 +1,14 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, Self, TypeVar
+from typing import TYPE_CHECKING, Any, Self, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
+
+if TYPE_CHECKING:
+    from ..models.cube import Cube
+
 
 T = TypeVar("T", bound="PostSpacesSpaceIdCubesCubeIdRestartResponse200")
 
@@ -15,16 +19,27 @@ class PostSpacesSpaceIdCubesCubeIdRestartResponse200:
     Attributes:
         success (bool):
         job_id (str): The id of the queued restart job.
+        cube (Cube | None): The Cube as `GET` returns it. `null` only when the change was queued but the Cube could not
+            be read back a moment later; the change is not undone, so read it with `GET`.
     """
 
     success: bool
     job_id: str
+    cube: Cube | None
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.cube import Cube
+
         success = self.success
 
         job_id = self.job_id
+
+        cube: dict[str, Any] | None
+        if isinstance(self.cube, Cube):
+            cube = self.cube.to_dict()
+        else:
+            cube = self.cube
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -32,6 +47,7 @@ class PostSpacesSpaceIdCubesCubeIdRestartResponse200:
             {
                 "success": success,
                 "jobId": job_id,
+                "cube": cube,
             }
         )
 
@@ -39,14 +55,32 @@ class PostSpacesSpaceIdCubesCubeIdRestartResponse200:
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
+        from ..models.cube import Cube
+
         d = dict(src_dict)
         success = d.pop("success")
 
         job_id = d.pop("jobId")
 
+        def _parse_cube(data: object) -> Cube | None:
+            if data is None:
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                cube_type_1 = Cube.from_dict(data)
+
+                return cube_type_1
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(Cube | None, data)
+
+        cube = _parse_cube(d.pop("cube"))
+
         post_spaces_space_id_cubes_cube_id_restart_response_200 = cls(
             success=success,
             job_id=job_id,
+            cube=cube,
         )
 
         post_spaces_space_id_cubes_cube_id_restart_response_200.additional_properties = d

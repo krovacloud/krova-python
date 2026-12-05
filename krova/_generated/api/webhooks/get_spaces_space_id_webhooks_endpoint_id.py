@@ -9,6 +9,9 @@ from ...client import AuthenticatedClient, Client
 from ...models.get_spaces_space_id_webhooks_endpoint_id_response_200 import (
     GetSpacesSpaceIdWebhooksEndpointIdResponse200,
 )
+from ...models.get_spaces_space_id_webhooks_endpoint_id_response_403 import (
+    GetSpacesSpaceIdWebhooksEndpointIdResponse403,
+)
 from ...types import Response
 
 
@@ -30,13 +33,24 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> GetSpacesSpaceIdWebhooksEndpointIdResponse200 | None:
+) -> (
+    GetSpacesSpaceIdWebhooksEndpointIdResponse200
+    | GetSpacesSpaceIdWebhooksEndpointIdResponse403
+    | None
+):
     if response.status_code == 200:
         response_200 = GetSpacesSpaceIdWebhooksEndpointIdResponse200.from_dict(
             response.json()
         )
 
         return response_200
+
+    if response.status_code == 403:
+        response_403 = GetSpacesSpaceIdWebhooksEndpointIdResponse403.from_dict(
+            response.json()
+        )
+
+        return response_403
 
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)
@@ -46,7 +60,10 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[GetSpacesSpaceIdWebhooksEndpointIdResponse200]:
+) -> Response[
+    GetSpacesSpaceIdWebhooksEndpointIdResponse200
+    | GetSpacesSpaceIdWebhooksEndpointIdResponse403
+]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -60,7 +77,10 @@ def sync_detailed(
     endpoint_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[GetSpacesSpaceIdWebhooksEndpointIdResponse200]:
+) -> Response[
+    GetSpacesSpaceIdWebhooksEndpointIdResponse200
+    | GetSpacesSpaceIdWebhooksEndpointIdResponse403
+]:
     """Get a webhook (no secret)
 
     Args:
@@ -72,7 +92,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[GetSpacesSpaceIdWebhooksEndpointIdResponse200]
+        Response[GetSpacesSpaceIdWebhooksEndpointIdResponse200 | GetSpacesSpaceIdWebhooksEndpointIdResponse403]
     """
 
     kwargs = _get_kwargs(
@@ -92,7 +112,11 @@ def sync(
     endpoint_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> GetSpacesSpaceIdWebhooksEndpointIdResponse200 | None:
+) -> (
+    GetSpacesSpaceIdWebhooksEndpointIdResponse200
+    | GetSpacesSpaceIdWebhooksEndpointIdResponse403
+    | None
+):
     """Get a webhook (no secret)
 
     Args:
@@ -104,7 +128,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        GetSpacesSpaceIdWebhooksEndpointIdResponse200
+        GetSpacesSpaceIdWebhooksEndpointIdResponse200 | GetSpacesSpaceIdWebhooksEndpointIdResponse403
     """
 
     return sync_detailed(
@@ -119,7 +143,10 @@ async def asyncio_detailed(
     endpoint_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[GetSpacesSpaceIdWebhooksEndpointIdResponse200]:
+) -> Response[
+    GetSpacesSpaceIdWebhooksEndpointIdResponse200
+    | GetSpacesSpaceIdWebhooksEndpointIdResponse403
+]:
     """Get a webhook (no secret)
 
     Args:
@@ -131,7 +158,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[GetSpacesSpaceIdWebhooksEndpointIdResponse200]
+        Response[GetSpacesSpaceIdWebhooksEndpointIdResponse200 | GetSpacesSpaceIdWebhooksEndpointIdResponse403]
     """
 
     kwargs = _get_kwargs(
@@ -149,7 +176,11 @@ async def asyncio(
     endpoint_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> GetSpacesSpaceIdWebhooksEndpointIdResponse200 | None:
+) -> (
+    GetSpacesSpaceIdWebhooksEndpointIdResponse200
+    | GetSpacesSpaceIdWebhooksEndpointIdResponse403
+    | None
+):
     """Get a webhook (no secret)
 
     Args:
@@ -161,7 +192,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        GetSpacesSpaceIdWebhooksEndpointIdResponse200
+        GetSpacesSpaceIdWebhooksEndpointIdResponse200 | GetSpacesSpaceIdWebhooksEndpointIdResponse403
     """
 
     return (

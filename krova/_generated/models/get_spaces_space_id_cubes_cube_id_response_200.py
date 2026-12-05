@@ -17,7 +17,13 @@ T = TypeVar("T", bound="GetSpacesSpaceIdCubesCubeIdResponse200")
 class GetSpacesSpaceIdCubesCubeIdResponse200:
     """
     Attributes:
-        cube (Cube):
+        cube (Cube):  Example: {'id': 'tz4a98xxat96iws9zmbrgj3a', 'name': 'my-cube', 'state': 'running', 'operation':
+            None, 'lastError': None, 'publicIpv4': None, 'resources': {'vcpu': 1, 'ramGb': 1, 'diskGb': 5}, 'image':
+            'ubuntu-24.04', 'sshUser': 'ubuntu', 'costPerHour': 0.0041, 'terminationProtection': False,
+            'terminationProtectionChangedAt': None, 'terminationProtectionChangedBy': None, 'idleTimeoutMinutes': None,
+            'lastActiveAt': '2026-01-01T00:05:00Z', 'deleteAfter': None, 'deleteAt': None, 'deleteWhenStopped': False,
+            'idleAction': 'stop', 'autoSnapshots': True, 'backupOnDelete': True, 'labels': {}, 'sandbox': False,
+            'createdAt': '2026-01-01T00:00:00Z', 'updatedAt': '2026-01-01T00:05:00Z'}.
     """
 
     cube: Cube

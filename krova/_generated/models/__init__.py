@@ -10,6 +10,9 @@ from .backup_status import BackupStatus
 from .cube import Cube
 from .cube_idle_action import CubeIdleAction
 from .cube_labels import CubeLabels
+from .cube_last_error_type_0 import CubeLastErrorType0
+from .cube_last_error_type_0_code import CubeLastErrorType0Code
+from .cube_operation_type_0 import CubeOperationType0
 from .cube_resources import CubeResources
 from .cube_ssh_info import CubeSshInfo
 from .cube_ssh_info_host_keys_item import CubeSshInfoHostKeysItem
@@ -32,6 +35,12 @@ from .delete_spaces_space_id_cubes_cube_id_response_409_error_code import (
 from .delete_spaces_space_id_cubes_cube_id_response_409_error_cube import (
     DeleteSpacesSpaceIdCubesCubeIdResponse409ErrorCube,
 )
+from .delete_spaces_space_id_cubes_cube_id_response_422 import (
+    DeleteSpacesSpaceIdCubesCubeIdResponse422,
+)
+from .delete_spaces_space_id_cubes_cube_id_response_422_code import (
+    DeleteSpacesSpaceIdCubesCubeIdResponse422Code,
+)
 from .delete_spaces_space_id_cubes_cube_id_snapshots_snapshot_id_response_200 import (
     DeleteSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200,
 )
@@ -41,8 +50,20 @@ from .delete_spaces_space_id_cubes_cube_id_tcp_mappings_mapping_id_response_200 
 from .delete_spaces_space_id_cubes_imports_import_id_response_200 import (
     DeleteSpacesSpaceIdCubesImportsImportIdResponse200,
 )
+from .delete_spaces_space_id_cubes_imports_import_id_response_403 import (
+    DeleteSpacesSpaceIdCubesImportsImportIdResponse403,
+)
+from .delete_spaces_space_id_cubes_imports_import_id_response_403_code import (
+    DeleteSpacesSpaceIdCubesImportsImportIdResponse403Code,
+)
 from .delete_spaces_space_id_webhooks_endpoint_id_response_200 import (
     DeleteSpacesSpaceIdWebhooksEndpointIdResponse200,
+)
+from .delete_spaces_space_id_webhooks_endpoint_id_response_403 import (
+    DeleteSpacesSpaceIdWebhooksEndpointIdResponse403,
+)
+from .delete_spaces_space_id_webhooks_endpoint_id_response_403_code import (
+    DeleteSpacesSpaceIdWebhooksEndpointIdResponse403Code,
 )
 from .dns_record import DnsRecord
 from .dns_record_id import DnsRecordId
@@ -70,16 +91,40 @@ from .get_images_response_200 import GetImagesResponse200
 from .get_pricing_response_200 import GetPricingResponse200
 from .get_pricing_response_200_rates import GetPricingResponse200Rates
 from .get_regions_response_200 import GetRegionsResponse200
+from .get_space_response_403 import GetSpaceResponse403
+from .get_space_response_403_code import GetSpaceResponse403Code
 from .get_spaces_space_id_backup_shares_response_200 import (
     GetSpacesSpaceIdBackupSharesResponse200,
+)
+from .get_spaces_space_id_backup_shares_response_403 import (
+    GetSpacesSpaceIdBackupSharesResponse403,
+)
+from .get_spaces_space_id_backup_shares_response_403_code import (
+    GetSpacesSpaceIdBackupSharesResponse403Code,
 )
 from .get_spaces_space_id_backups_backup_id_download_response_200 import (
     GetSpacesSpaceIdBackupsBackupIdDownloadResponse200,
 )
+from .get_spaces_space_id_backups_backup_id_download_response_403 import (
+    GetSpacesSpaceIdBackupsBackupIdDownloadResponse403,
+)
+from .get_spaces_space_id_backups_backup_id_download_response_403_code import (
+    GetSpacesSpaceIdBackupsBackupIdDownloadResponse403Code,
+)
 from .get_spaces_space_id_backups_backup_id_response_200 import (
     GetSpacesSpaceIdBackupsBackupIdResponse200,
 )
+from .get_spaces_space_id_backups_backup_id_response_403 import (
+    GetSpacesSpaceIdBackupsBackupIdResponse403,
+)
+from .get_spaces_space_id_backups_backup_id_response_403_code import (
+    GetSpacesSpaceIdBackupsBackupIdResponse403Code,
+)
 from .get_spaces_space_id_backups_response_200 import GetSpacesSpaceIdBackupsResponse200
+from .get_spaces_space_id_backups_response_403 import GetSpacesSpaceIdBackupsResponse403
+from .get_spaces_space_id_backups_response_403_code import (
+    GetSpacesSpaceIdBackupsResponse403Code,
+)
 from .get_spaces_space_id_cubes_cube_id_domains_mapping_id_records_response_200 import (
     GetSpacesSpaceIdCubesCubeIdDomainsMappingIdRecordsResponse200,
 )
@@ -107,15 +152,52 @@ from .get_spaces_space_id_cubes_imports_import_id_response_200_import import (
 from .get_spaces_space_id_cubes_imports_import_id_response_200_import_status import (
     GetSpacesSpaceIdCubesImportsImportIdResponse200ImportStatus,
 )
+from .get_spaces_space_id_cubes_imports_import_id_response_403 import (
+    GetSpacesSpaceIdCubesImportsImportIdResponse403,
+)
+from .get_spaces_space_id_cubes_imports_import_id_response_403_code import (
+    GetSpacesSpaceIdCubesImportsImportIdResponse403Code,
+)
 from .get_spaces_space_id_cubes_response_200 import GetSpacesSpaceIdCubesResponse200
+from .get_spaces_space_id_cubes_response_403 import GetSpacesSpaceIdCubesResponse403
+from .get_spaces_space_id_cubes_response_403_code import (
+    GetSpacesSpaceIdCubesResponse403Code,
+)
+from .get_spaces_space_id_templates_response_200 import (
+    GetSpacesSpaceIdTemplatesResponse200,
+)
+from .get_spaces_space_id_templates_response_403 import (
+    GetSpacesSpaceIdTemplatesResponse403,
+)
+from .get_spaces_space_id_templates_response_403_code import (
+    GetSpacesSpaceIdTemplatesResponse403Code,
+)
 from .get_spaces_space_id_webhooks_endpoint_id_deliveries_response_200 import (
     GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200,
+)
+from .get_spaces_space_id_webhooks_endpoint_id_deliveries_response_403 import (
+    GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse403,
+)
+from .get_spaces_space_id_webhooks_endpoint_id_deliveries_response_403_code import (
+    GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse403Code,
 )
 from .get_spaces_space_id_webhooks_endpoint_id_response_200 import (
     GetSpacesSpaceIdWebhooksEndpointIdResponse200,
 )
+from .get_spaces_space_id_webhooks_endpoint_id_response_403 import (
+    GetSpacesSpaceIdWebhooksEndpointIdResponse403,
+)
+from .get_spaces_space_id_webhooks_endpoint_id_response_403_code import (
+    GetSpacesSpaceIdWebhooksEndpointIdResponse403Code,
+)
 from .get_spaces_space_id_webhooks_response_200 import (
     GetSpacesSpaceIdWebhooksResponse200,
+)
+from .get_spaces_space_id_webhooks_response_403 import (
+    GetSpacesSpaceIdWebhooksResponse403,
+)
+from .get_spaces_space_id_webhooks_response_403_code import (
+    GetSpacesSpaceIdWebhooksResponse403Code,
 )
 from .image import Image
 from .pagination import Pagination
@@ -159,23 +241,65 @@ from .patch_spaces_space_id_cubes_cube_id_domains_mapping_id_response_200 import
 from .patch_spaces_space_id_cubes_cube_id_response_200 import (
     PatchSpacesSpaceIdCubesCubeIdResponse200,
 )
+from .patch_spaces_space_id_cubes_cube_id_snapshots_snapshot_id_body import (
+    PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdBody,
+)
+from .patch_spaces_space_id_cubes_cube_id_snapshots_snapshot_id_response_200 import (
+    PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200,
+)
+from .patch_spaces_space_id_cubes_cube_id_snapshots_snapshot_id_response_422 import (
+    PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse422,
+)
+from .patch_spaces_space_id_cubes_cube_id_snapshots_snapshot_id_response_422_code import (
+    PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse422Code,
+)
 from .post_auth_cli_poll_body import PostAuthCliPollBody
 from .post_auth_cli_poll_response_200 import PostAuthCliPollResponse200
 from .post_auth_cli_start_response_200 import PostAuthCliStartResponse200
 from .post_spaces_space_id_backup_shares_share_id_accept_response_200 import (
     PostSpacesSpaceIdBackupSharesShareIdAcceptResponse200,
 )
+from .post_spaces_space_id_backup_shares_share_id_accept_response_403 import (
+    PostSpacesSpaceIdBackupSharesShareIdAcceptResponse403,
+)
+from .post_spaces_space_id_backup_shares_share_id_accept_response_403_code import (
+    PostSpacesSpaceIdBackupSharesShareIdAcceptResponse403Code,
+)
 from .post_spaces_space_id_backup_shares_share_id_cancel_response_200 import (
     PostSpacesSpaceIdBackupSharesShareIdCancelResponse200,
 )
+from .post_spaces_space_id_backup_shares_share_id_cancel_response_403 import (
+    PostSpacesSpaceIdBackupSharesShareIdCancelResponse403,
+)
+from .post_spaces_space_id_backup_shares_share_id_cancel_response_403_code import (
+    PostSpacesSpaceIdBackupSharesShareIdCancelResponse403Code,
+)
 from .post_spaces_space_id_backup_shares_share_id_decline_response_200 import (
     PostSpacesSpaceIdBackupSharesShareIdDeclineResponse200,
+)
+from .post_spaces_space_id_backup_shares_share_id_decline_response_403 import (
+    PostSpacesSpaceIdBackupSharesShareIdDeclineResponse403,
+)
+from .post_spaces_space_id_backup_shares_share_id_decline_response_403_code import (
+    PostSpacesSpaceIdBackupSharesShareIdDeclineResponse403Code,
 )
 from .post_spaces_space_id_backups_backup_id_shares_body import (
     PostSpacesSpaceIdBackupsBackupIdSharesBody,
 )
 from .post_spaces_space_id_backups_backup_id_shares_response_201 import (
     PostSpacesSpaceIdBackupsBackupIdSharesResponse201,
+)
+from .post_spaces_space_id_backups_backup_id_shares_response_403 import (
+    PostSpacesSpaceIdBackupsBackupIdSharesResponse403,
+)
+from .post_spaces_space_id_backups_backup_id_shares_response_403_code import (
+    PostSpacesSpaceIdBackupsBackupIdSharesResponse403Code,
+)
+from .post_spaces_space_id_backups_backup_id_shares_response_422 import (
+    PostSpacesSpaceIdBackupsBackupIdSharesResponse422,
+)
+from .post_spaces_space_id_backups_backup_id_shares_response_422_code import (
+    PostSpacesSpaceIdBackupsBackupIdSharesResponse422Code,
 )
 from .post_spaces_space_id_cubes_body import PostSpacesSpaceIdCubesBody
 from .post_spaces_space_id_cubes_body_idle_action import (
@@ -215,8 +339,29 @@ from .post_spaces_space_id_cubes_cube_id_domains_body_security_headers_mode impo
 from .post_spaces_space_id_cubes_cube_id_domains_response_201 import (
     PostSpacesSpaceIdCubesCubeIdDomainsResponse201,
 )
+from .post_spaces_space_id_cubes_cube_id_domains_response_422 import (
+    PostSpacesSpaceIdCubesCubeIdDomainsResponse422,
+)
+from .post_spaces_space_id_cubes_cube_id_domains_response_422_code import (
+    PostSpacesSpaceIdCubesCubeIdDomainsResponse422Code,
+)
+from .post_spaces_space_id_cubes_cube_id_power_off_body import (
+    PostSpacesSpaceIdCubesCubeIdPowerOffBody,
+)
 from .post_spaces_space_id_cubes_cube_id_power_off_response_200 import (
     PostSpacesSpaceIdCubesCubeIdPowerOffResponse200,
+)
+from .post_spaces_space_id_cubes_cube_id_power_off_response_409 import (
+    PostSpacesSpaceIdCubesCubeIdPowerOffResponse409,
+)
+from .post_spaces_space_id_cubes_cube_id_power_off_response_409_code import (
+    PostSpacesSpaceIdCubesCubeIdPowerOffResponse409Code,
+)
+from .post_spaces_space_id_cubes_cube_id_power_off_response_422 import (
+    PostSpacesSpaceIdCubesCubeIdPowerOffResponse422,
+)
+from .post_spaces_space_id_cubes_cube_id_power_off_response_422_code import (
+    PostSpacesSpaceIdCubesCubeIdPowerOffResponse422Code,
 )
 from .post_spaces_space_id_cubes_cube_id_resize_body import (
     PostSpacesSpaceIdCubesCubeIdResizeBody,
@@ -245,8 +390,26 @@ from .post_spaces_space_id_cubes_cube_id_resize_response_400_code import (
 from .post_spaces_space_id_cubes_cube_id_resize_response_400_dimension import (
     PostSpacesSpaceIdCubesCubeIdResizeResponse400Dimension,
 )
+from .post_spaces_space_id_cubes_cube_id_resize_response_403 import (
+    PostSpacesSpaceIdCubesCubeIdResizeResponse403,
+)
+from .post_spaces_space_id_cubes_cube_id_resize_response_403_code import (
+    PostSpacesSpaceIdCubesCubeIdResizeResponse403Code,
+)
+from .post_spaces_space_id_cubes_cube_id_resize_response_422 import (
+    PostSpacesSpaceIdCubesCubeIdResizeResponse422,
+)
+from .post_spaces_space_id_cubes_cube_id_resize_response_422_code import (
+    PostSpacesSpaceIdCubesCubeIdResizeResponse422Code,
+)
 from .post_spaces_space_id_cubes_cube_id_restart_response_200 import (
     PostSpacesSpaceIdCubesCubeIdRestartResponse200,
+)
+from .post_spaces_space_id_cubes_cube_id_restart_response_422 import (
+    PostSpacesSpaceIdCubesCubeIdRestartResponse422,
+)
+from .post_spaces_space_id_cubes_cube_id_restart_response_422_code import (
+    PostSpacesSpaceIdCubesCubeIdRestartResponse422Code,
 )
 from .post_spaces_space_id_cubes_cube_id_restore_body import (
     PostSpacesSpaceIdCubesCubeIdRestoreBody,
@@ -254,11 +417,23 @@ from .post_spaces_space_id_cubes_cube_id_restore_body import (
 from .post_spaces_space_id_cubes_cube_id_restore_response_200 import (
     PostSpacesSpaceIdCubesCubeIdRestoreResponse200,
 )
+from .post_spaces_space_id_cubes_cube_id_restore_response_422 import (
+    PostSpacesSpaceIdCubesCubeIdRestoreResponse422,
+)
+from .post_spaces_space_id_cubes_cube_id_restore_response_422_code import (
+    PostSpacesSpaceIdCubesCubeIdRestoreResponse422Code,
+)
 from .post_spaces_space_id_cubes_cube_id_snapshots_body import (
     PostSpacesSpaceIdCubesCubeIdSnapshotsBody,
 )
 from .post_spaces_space_id_cubes_cube_id_snapshots_response_201 import (
     PostSpacesSpaceIdCubesCubeIdSnapshotsResponse201,
+)
+from .post_spaces_space_id_cubes_cube_id_snapshots_response_422 import (
+    PostSpacesSpaceIdCubesCubeIdSnapshotsResponse422,
+)
+from .post_spaces_space_id_cubes_cube_id_snapshots_response_422_code import (
+    PostSpacesSpaceIdCubesCubeIdSnapshotsResponse422Code,
 )
 from .post_spaces_space_id_cubes_cube_id_tcp_mappings_body import (
     PostSpacesSpaceIdCubesCubeIdTcpMappingsBody,
@@ -266,8 +441,20 @@ from .post_spaces_space_id_cubes_cube_id_tcp_mappings_body import (
 from .post_spaces_space_id_cubes_cube_id_tcp_mappings_response_201 import (
     PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse201,
 )
+from .post_spaces_space_id_cubes_cube_id_tcp_mappings_response_422 import (
+    PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse422,
+)
+from .post_spaces_space_id_cubes_cube_id_tcp_mappings_response_422_code import (
+    PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse422Code,
+)
 from .post_spaces_space_id_cubes_cube_id_wake_response_200 import (
     PostSpacesSpaceIdCubesCubeIdWakeResponse200,
+)
+from .post_spaces_space_id_cubes_cube_id_wake_response_422 import (
+    PostSpacesSpaceIdCubesCubeIdWakeResponse422,
+)
+from .post_spaces_space_id_cubes_cube_id_wake_response_422_code import (
+    PostSpacesSpaceIdCubesCubeIdWakeResponse422Code,
 )
 from .post_spaces_space_id_cubes_imports_body import PostSpacesSpaceIdCubesImportsBody
 from .post_spaces_space_id_cubes_imports_body_expected_config_type_0 import (
@@ -305,6 +492,12 @@ from .post_spaces_space_id_webhooks_body_events_item import (
 from .post_spaces_space_id_webhooks_response_201 import (
     PostSpacesSpaceIdWebhooksResponse201,
 )
+from .post_spaces_space_id_webhooks_response_403 import (
+    PostSpacesSpaceIdWebhooksResponse403,
+)
+from .post_spaces_space_id_webhooks_response_403_code import (
+    PostSpacesSpaceIdWebhooksResponse403Code,
+)
 from .pricing_plan import PricingPlan
 from .pricing_plan_limits import PricingPlanLimits
 from .pricing_tier import PricingTier
@@ -337,6 +530,9 @@ __all__ = (
     "Cube",
     "CubeIdleAction",
     "CubeLabels",
+    "CubeLastErrorType0",
+    "CubeLastErrorType0Code",
+    "CubeOperationType0",
     "CubeResources",
     "CubeSshInfo",
     "CubeSshInfoHostKeysItem",
@@ -347,10 +543,16 @@ __all__ = (
     "DeleteSpacesSpaceIdCubesCubeIdResponse409Error",
     "DeleteSpacesSpaceIdCubesCubeIdResponse409ErrorCode",
     "DeleteSpacesSpaceIdCubesCubeIdResponse409ErrorCube",
+    "DeleteSpacesSpaceIdCubesCubeIdResponse422",
+    "DeleteSpacesSpaceIdCubesCubeIdResponse422Code",
     "DeleteSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200",
     "DeleteSpacesSpaceIdCubesCubeIdTcpMappingsMappingIdResponse200",
     "DeleteSpacesSpaceIdCubesImportsImportIdResponse200",
+    "DeleteSpacesSpaceIdCubesImportsImportIdResponse403",
+    "DeleteSpacesSpaceIdCubesImportsImportIdResponse403Code",
     "DeleteSpacesSpaceIdWebhooksEndpointIdResponse200",
+    "DeleteSpacesSpaceIdWebhooksEndpointIdResponse403",
+    "DeleteSpacesSpaceIdWebhooksEndpointIdResponse403Code",
     "DnsRecord",
     "DnsRecordId",
     "DnsRecordPurpose",
@@ -373,10 +575,20 @@ __all__ = (
     "GetPricingResponse200",
     "GetPricingResponse200Rates",
     "GetRegionsResponse200",
+    "GetSpaceResponse403",
+    "GetSpaceResponse403Code",
     "GetSpacesSpaceIdBackupSharesResponse200",
+    "GetSpacesSpaceIdBackupSharesResponse403",
+    "GetSpacesSpaceIdBackupSharesResponse403Code",
     "GetSpacesSpaceIdBackupsBackupIdDownloadResponse200",
+    "GetSpacesSpaceIdBackupsBackupIdDownloadResponse403",
+    "GetSpacesSpaceIdBackupsBackupIdDownloadResponse403Code",
     "GetSpacesSpaceIdBackupsBackupIdResponse200",
+    "GetSpacesSpaceIdBackupsBackupIdResponse403",
+    "GetSpacesSpaceIdBackupsBackupIdResponse403Code",
     "GetSpacesSpaceIdBackupsResponse200",
+    "GetSpacesSpaceIdBackupsResponse403",
+    "GetSpacesSpaceIdBackupsResponse403Code",
     "GetSpacesSpaceIdCubesCubeIdDomainsMappingIdRecordsResponse200",
     "GetSpacesSpaceIdCubesCubeIdDomainsMappingIdRecordsResponse200Summary",
     "GetSpacesSpaceIdCubesCubeIdDomainsResponse200",
@@ -386,10 +598,23 @@ __all__ = (
     "GetSpacesSpaceIdCubesImportsImportIdResponse200",
     "GetSpacesSpaceIdCubesImportsImportIdResponse200Import",
     "GetSpacesSpaceIdCubesImportsImportIdResponse200ImportStatus",
+    "GetSpacesSpaceIdCubesImportsImportIdResponse403",
+    "GetSpacesSpaceIdCubesImportsImportIdResponse403Code",
     "GetSpacesSpaceIdCubesResponse200",
+    "GetSpacesSpaceIdCubesResponse403",
+    "GetSpacesSpaceIdCubesResponse403Code",
+    "GetSpacesSpaceIdTemplatesResponse200",
+    "GetSpacesSpaceIdTemplatesResponse403",
+    "GetSpacesSpaceIdTemplatesResponse403Code",
     "GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse200",
+    "GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse403",
+    "GetSpacesSpaceIdWebhooksEndpointIdDeliveriesResponse403Code",
     "GetSpacesSpaceIdWebhooksEndpointIdResponse200",
+    "GetSpacesSpaceIdWebhooksEndpointIdResponse403",
+    "GetSpacesSpaceIdWebhooksEndpointIdResponse403Code",
     "GetSpacesSpaceIdWebhooksResponse200",
+    "GetSpacesSpaceIdWebhooksResponse403",
+    "GetSpacesSpaceIdWebhooksResponse403Code",
     "Image",
     "Pagination",
     "PatchSpacesSpaceIdCubesCubeIdBody",
@@ -406,14 +631,28 @@ __all__ = (
     "PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodySecurityHeadersMode",
     "PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdResponse200",
     "PatchSpacesSpaceIdCubesCubeIdResponse200",
+    "PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdBody",
+    "PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200",
+    "PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse422",
+    "PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse422Code",
     "PostAuthCliPollBody",
     "PostAuthCliPollResponse200",
     "PostAuthCliStartResponse200",
     "PostSpacesSpaceIdBackupSharesShareIdAcceptResponse200",
+    "PostSpacesSpaceIdBackupSharesShareIdAcceptResponse403",
+    "PostSpacesSpaceIdBackupSharesShareIdAcceptResponse403Code",
     "PostSpacesSpaceIdBackupSharesShareIdCancelResponse200",
+    "PostSpacesSpaceIdBackupSharesShareIdCancelResponse403",
+    "PostSpacesSpaceIdBackupSharesShareIdCancelResponse403Code",
     "PostSpacesSpaceIdBackupSharesShareIdDeclineResponse200",
+    "PostSpacesSpaceIdBackupSharesShareIdDeclineResponse403",
+    "PostSpacesSpaceIdBackupSharesShareIdDeclineResponse403Code",
     "PostSpacesSpaceIdBackupsBackupIdSharesBody",
     "PostSpacesSpaceIdBackupsBackupIdSharesResponse201",
+    "PostSpacesSpaceIdBackupsBackupIdSharesResponse403",
+    "PostSpacesSpaceIdBackupsBackupIdSharesResponse403Code",
+    "PostSpacesSpaceIdBackupsBackupIdSharesResponse422",
+    "PostSpacesSpaceIdBackupsBackupIdSharesResponse422Code",
     "PostSpacesSpaceIdCubesBody",
     "PostSpacesSpaceIdCubesBodyIdleAction",
     "PostSpacesSpaceIdCubesBodyLabels",
@@ -428,7 +667,14 @@ __all__ = (
     "PostSpacesSpaceIdCubesCubeIdDomainsBodyResponseHeaderOverridesType0Set",
     "PostSpacesSpaceIdCubesCubeIdDomainsBodySecurityHeadersMode",
     "PostSpacesSpaceIdCubesCubeIdDomainsResponse201",
+    "PostSpacesSpaceIdCubesCubeIdDomainsResponse422",
+    "PostSpacesSpaceIdCubesCubeIdDomainsResponse422Code",
+    "PostSpacesSpaceIdCubesCubeIdPowerOffBody",
     "PostSpacesSpaceIdCubesCubeIdPowerOffResponse200",
+    "PostSpacesSpaceIdCubesCubeIdPowerOffResponse409",
+    "PostSpacesSpaceIdCubesCubeIdPowerOffResponse409Code",
+    "PostSpacesSpaceIdCubesCubeIdPowerOffResponse422",
+    "PostSpacesSpaceIdCubesCubeIdPowerOffResponse422Code",
     "PostSpacesSpaceIdCubesCubeIdResizeBody",
     "PostSpacesSpaceIdCubesCubeIdResizeBodyResources",
     "PostSpacesSpaceIdCubesCubeIdResizeResponse200",
@@ -438,14 +684,28 @@ __all__ = (
     "PostSpacesSpaceIdCubesCubeIdResizeResponse400",
     "PostSpacesSpaceIdCubesCubeIdResizeResponse400Code",
     "PostSpacesSpaceIdCubesCubeIdResizeResponse400Dimension",
+    "PostSpacesSpaceIdCubesCubeIdResizeResponse403",
+    "PostSpacesSpaceIdCubesCubeIdResizeResponse403Code",
+    "PostSpacesSpaceIdCubesCubeIdResizeResponse422",
+    "PostSpacesSpaceIdCubesCubeIdResizeResponse422Code",
     "PostSpacesSpaceIdCubesCubeIdRestartResponse200",
+    "PostSpacesSpaceIdCubesCubeIdRestartResponse422",
+    "PostSpacesSpaceIdCubesCubeIdRestartResponse422Code",
     "PostSpacesSpaceIdCubesCubeIdRestoreBody",
     "PostSpacesSpaceIdCubesCubeIdRestoreResponse200",
+    "PostSpacesSpaceIdCubesCubeIdRestoreResponse422",
+    "PostSpacesSpaceIdCubesCubeIdRestoreResponse422Code",
     "PostSpacesSpaceIdCubesCubeIdSnapshotsBody",
     "PostSpacesSpaceIdCubesCubeIdSnapshotsResponse201",
+    "PostSpacesSpaceIdCubesCubeIdSnapshotsResponse422",
+    "PostSpacesSpaceIdCubesCubeIdSnapshotsResponse422Code",
     "PostSpacesSpaceIdCubesCubeIdTcpMappingsBody",
     "PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse201",
+    "PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse422",
+    "PostSpacesSpaceIdCubesCubeIdTcpMappingsResponse422Code",
     "PostSpacesSpaceIdCubesCubeIdWakeResponse200",
+    "PostSpacesSpaceIdCubesCubeIdWakeResponse422",
+    "PostSpacesSpaceIdCubesCubeIdWakeResponse422Code",
     "PostSpacesSpaceIdCubesImportsBody",
     "PostSpacesSpaceIdCubesImportsBodyExpectedConfigType0",
     "PostSpacesSpaceIdCubesImportsBodySshKeyMode",
@@ -460,6 +720,8 @@ __all__ = (
     "PostSpacesSpaceIdWebhooksBody",
     "PostSpacesSpaceIdWebhooksBodyEventsItem",
     "PostSpacesSpaceIdWebhooksResponse201",
+    "PostSpacesSpaceIdWebhooksResponse403",
+    "PostSpacesSpaceIdWebhooksResponse403Code",
     "PricingPlan",
     "PricingPlanLimits",
     "PricingTier",

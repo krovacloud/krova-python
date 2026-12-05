@@ -1,4 +1,4 @@
-"""Snapshots of a Cube: list, create, delete and restore."""
+"""Snapshots of a Cube: list, create, mark as a template, delete and restore."""
 
 from __future__ import annotations
 
@@ -9,6 +9,9 @@ from ._generated.api.snapshots import (
     get_spaces_space_id_cubes_cube_id_snapshots as _list_snapshots,
 )
 from ._generated.api.snapshots import (
+    patch_spaces_space_id_cubes_cube_id_snapshots_snapshot_id as _patch_snapshot,
+)
+from ._generated.api.snapshots import (
     post_spaces_space_id_cubes_cube_id_restore as _restore,
 )
 from ._generated.api.snapshots import (
@@ -16,6 +19,12 @@ from ._generated.api.snapshots import (
 )
 from ._generated.models.get_spaces_space_id_cubes_cube_id_snapshots_response_200 import (
     GetSpacesSpaceIdCubesCubeIdSnapshotsResponse200,
+)
+from ._generated.models.patch_spaces_space_id_cubes_cube_id_snapshots_snapshot_id_body import (
+    PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdBody,
+)
+from ._generated.models.patch_spaces_space_id_cubes_cube_id_snapshots_snapshot_id_response_200 import (  # noqa: E501
+    PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200,
 )
 from ._generated.models.post_spaces_space_id_cubes_cube_id_restore_body import (
     PostSpacesSpaceIdCubesCubeIdRestoreBody,
@@ -63,6 +72,24 @@ class Snapshots:
             idempotency_key=UNSET if idempotency_key is None else idempotency_key,
         )
         return PostSpacesSpaceIdCubesCubeIdSnapshotsResponse201.from_dict(response.json()).snapshot
+
+    def set_template(self, cube_id: str, snapshot_id: str, is_template: bool) -> Snapshot:
+        """Mark a snapshot as a template, or clear the mark, and return the snapshot.
+
+        A template is a snapshot you keep to create new Cubes from
+        (``cubes.create(snapshot_id=...)``). Retention and automatic pruning never remove a
+        template. Deleting the source Cube deletes its templates. ``krova.templates.list()``
+        lists them.
+        """
+        if not isinstance(is_template, bool):
+            raise TypeError("is_template must be True or False")
+        body = PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdBody(is_template=is_template)
+        response = self._transport.call(
+            _patch_snapshot, self._space_id, cube_id, snapshot_id, body=body
+        )
+        return PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200.from_dict(
+            response.json()
+        ).snapshot
 
     def delete(self, cube_id: str, snapshot_id: str) -> None:
         """Delete a snapshot."""

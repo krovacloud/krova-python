@@ -12,6 +12,9 @@ T = TypeVar("T", bound="Region")
 @_attrs_define
 class Region:
     """
+    Example:
+        {'id': 'ps7d2qk0m4wx9bn1ahe8tyfc', 'name': 'United States', 'slug': 'us'}
+
     Attributes:
         id (str):
         name (str):

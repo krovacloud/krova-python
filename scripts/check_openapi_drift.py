@@ -31,7 +31,8 @@ krova-cloud deploy. A pointer whose live value already equals the snapshot's is 
 check exits 1 until it is removed.
 
 Pointers must be narrow: ``/paths/<path>/<method>`` or deeper, or
-``/components/schemas/<Schema>/properties/<field>`` or deeper. Anything broader exits 2.
+``/components/schemas/<Schema>/properties/<field>`` or deeper, or the ``required`` list of one
+schema, ``/components/schemas/<Schema>/required``. Anything broader exits 2.
 """
 
 from __future__ import annotations
@@ -81,12 +82,14 @@ def check_narrow(pointer: str, keys: list[str]) -> None:
     operation = keys[0] == "paths" and len(keys) >= 3 and keys[2] in METHODS
     field = keys[0] == "components" and keys[1:2] == ["schemas"] and keys[3:4] == ["properties"]
     field = field and len(keys) >= 5
-    if operation or field:
+    required = keys[0] == "components" and keys[1:2] == ["schemas"] and keys[3:] == ["required"]
+    if operation or field or required:
         return
     raise Abort(
         2,
         f'"{pointer}" is too broad. Use /paths/<path>/<method> or deeper, or '
-        "/components/schemas/<Schema>/properties/<field> or deeper.",
+        "/components/schemas/<Schema>/properties/<field> or deeper, or "
+        "/components/schemas/<Schema>/required.",
     )
 
 

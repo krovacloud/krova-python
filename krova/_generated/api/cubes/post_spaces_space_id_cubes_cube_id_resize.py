@@ -16,6 +16,12 @@ from ...models.post_spaces_space_id_cubes_cube_id_resize_response_200 import (
 from ...models.post_spaces_space_id_cubes_cube_id_resize_response_400 import (
     PostSpacesSpaceIdCubesCubeIdResizeResponse400,
 )
+from ...models.post_spaces_space_id_cubes_cube_id_resize_response_403 import (
+    PostSpacesSpaceIdCubesCubeIdResizeResponse403,
+)
+from ...models.post_spaces_space_id_cubes_cube_id_resize_response_422 import (
+    PostSpacesSpaceIdCubesCubeIdResizeResponse422,
+)
 from ...types import UNSET, Response, Unset
 
 
@@ -53,6 +59,8 @@ def _parse_response(
     | Error
     | PostSpacesSpaceIdCubesCubeIdResizeResponse200
     | PostSpacesSpaceIdCubesCubeIdResizeResponse400
+    | PostSpacesSpaceIdCubesCubeIdResizeResponse403
+    | PostSpacesSpaceIdCubesCubeIdResizeResponse422
     | None
 ):
     if response.status_code == 200:
@@ -75,7 +83,9 @@ def _parse_response(
         return response_401
 
     if response.status_code == 403:
-        response_403 = Error.from_dict(response.json())
+        response_403 = PostSpacesSpaceIdCubesCubeIdResizeResponse403.from_dict(
+            response.json()
+        )
 
         return response_403
 
@@ -87,6 +97,13 @@ def _parse_response(
     if response.status_code == 409:
         response_409 = cast(Any, None)
         return response_409
+
+    if response.status_code == 422:
+        response_422 = PostSpacesSpaceIdCubesCubeIdResizeResponse422.from_dict(
+            response.json()
+        )
+
+        return response_422
 
     if response.status_code == 429:
         response_429 = Error.from_dict(response.json())
@@ -106,6 +123,8 @@ def _build_response(
     | Error
     | PostSpacesSpaceIdCubesCubeIdResizeResponse200
     | PostSpacesSpaceIdCubesCubeIdResizeResponse400
+    | PostSpacesSpaceIdCubesCubeIdResizeResponse403
+    | PostSpacesSpaceIdCubesCubeIdResizeResponse422
 ]:
     return Response(
         status_code=HTTPStatus(response.status_code),
@@ -127,6 +146,8 @@ def sync_detailed(
     | Error
     | PostSpacesSpaceIdCubesCubeIdResizeResponse200
     | PostSpacesSpaceIdCubesCubeIdResizeResponse400
+    | PostSpacesSpaceIdCubesCubeIdResizeResponse403
+    | PostSpacesSpaceIdCubesCubeIdResizeResponse422
 ]:
     r"""Resize a Cube (asynchronous)
 
@@ -152,7 +173,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | Error | PostSpacesSpaceIdCubesCubeIdResizeResponse200 | PostSpacesSpaceIdCubesCubeIdResizeResponse400]
+        Response[Any | Error | PostSpacesSpaceIdCubesCubeIdResizeResponse200 | PostSpacesSpaceIdCubesCubeIdResizeResponse400 | PostSpacesSpaceIdCubesCubeIdResizeResponse403 | PostSpacesSpaceIdCubesCubeIdResizeResponse422]
     """
 
     kwargs = _get_kwargs(
@@ -181,6 +202,8 @@ def sync(
     | Error
     | PostSpacesSpaceIdCubesCubeIdResizeResponse200
     | PostSpacesSpaceIdCubesCubeIdResizeResponse400
+    | PostSpacesSpaceIdCubesCubeIdResizeResponse403
+    | PostSpacesSpaceIdCubesCubeIdResizeResponse422
     | None
 ):
     r"""Resize a Cube (asynchronous)
@@ -207,7 +230,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | Error | PostSpacesSpaceIdCubesCubeIdResizeResponse200 | PostSpacesSpaceIdCubesCubeIdResizeResponse400
+        Any | Error | PostSpacesSpaceIdCubesCubeIdResizeResponse200 | PostSpacesSpaceIdCubesCubeIdResizeResponse400 | PostSpacesSpaceIdCubesCubeIdResizeResponse403 | PostSpacesSpaceIdCubesCubeIdResizeResponse422
     """
 
     return sync_detailed(
@@ -231,6 +254,8 @@ async def asyncio_detailed(
     | Error
     | PostSpacesSpaceIdCubesCubeIdResizeResponse200
     | PostSpacesSpaceIdCubesCubeIdResizeResponse400
+    | PostSpacesSpaceIdCubesCubeIdResizeResponse403
+    | PostSpacesSpaceIdCubesCubeIdResizeResponse422
 ]:
     r"""Resize a Cube (asynchronous)
 
@@ -256,7 +281,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | Error | PostSpacesSpaceIdCubesCubeIdResizeResponse200 | PostSpacesSpaceIdCubesCubeIdResizeResponse400]
+        Response[Any | Error | PostSpacesSpaceIdCubesCubeIdResizeResponse200 | PostSpacesSpaceIdCubesCubeIdResizeResponse400 | PostSpacesSpaceIdCubesCubeIdResizeResponse403 | PostSpacesSpaceIdCubesCubeIdResizeResponse422]
     """
 
     kwargs = _get_kwargs(
@@ -283,6 +308,8 @@ async def asyncio(
     | Error
     | PostSpacesSpaceIdCubesCubeIdResizeResponse200
     | PostSpacesSpaceIdCubesCubeIdResizeResponse400
+    | PostSpacesSpaceIdCubesCubeIdResizeResponse403
+    | PostSpacesSpaceIdCubesCubeIdResizeResponse422
     | None
 ):
     r"""Resize a Cube (asynchronous)
@@ -309,7 +336,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | Error | PostSpacesSpaceIdCubesCubeIdResizeResponse200 | PostSpacesSpaceIdCubesCubeIdResizeResponse400
+        Any | Error | PostSpacesSpaceIdCubesCubeIdResizeResponse200 | PostSpacesSpaceIdCubesCubeIdResizeResponse400 | PostSpacesSpaceIdCubesCubeIdResizeResponse403 | PostSpacesSpaceIdCubesCubeIdResizeResponse422
     """
 
     return (

@@ -21,6 +21,10 @@ T = TypeVar("T", bound="Space")
 @_attrs_define
 class Space:
     """
+    Example:
+        {'id': 'ck9w3p0n5h2rj8t4yq6dbxe7', 'name': 'Personal', 'tier': 'cube_free', 'createdAt': '2026-01-01T00:00:00Z',
+            'plan': None, 'apiKey': {'name': 'ci', 'expiresAt': None}}
+
     Attributes:
         id (str):
         name (str):

@@ -12,6 +12,10 @@ T = TypeVar("T", bound="Image")
 @_attrs_define
 class Image:
     """
+    Example:
+        {'id': 'ubuntu-24.04', 'name': 'Ubuntu', 'version': '24.04', 'description': 'Ubuntu 24.04 LTS', 'defaultUser':
+            'ubuntu'}
+
     Attributes:
         id (str):
         name (str):

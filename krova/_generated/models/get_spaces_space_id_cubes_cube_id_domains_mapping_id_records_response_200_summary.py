@@ -14,6 +14,9 @@ T = TypeVar(
 @_attrs_define
 class GetSpacesSpaceIdCubesCubeIdDomainsMappingIdRecordsResponse200Summary:
     """
+    Example:
+        {'found': 1, 'total': 1, 'complete': True}
+
     Attributes:
         found (int):
         total (int):

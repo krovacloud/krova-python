@@ -13,7 +13,10 @@ from ...models.post_spaces_space_id_cubes_cube_id_restore_body import (
 from ...models.post_spaces_space_id_cubes_cube_id_restore_response_200 import (
     PostSpacesSpaceIdCubesCubeIdRestoreResponse200,
 )
-from ...types import Response
+from ...models.post_spaces_space_id_cubes_cube_id_restore_response_422 import (
+    PostSpacesSpaceIdCubesCubeIdRestoreResponse422,
+)
+from ...types import UNSET, Response, Unset
 
 
 def _get_kwargs(
@@ -21,8 +24,11 @@ def _get_kwargs(
     cube_id: str,
     *,
     body: PostSpacesSpaceIdCubesCubeIdRestoreBody,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "post",
@@ -42,7 +48,12 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Error | PostSpacesSpaceIdCubesCubeIdRestoreResponse200 | None:
+) -> (
+    Error
+    | PostSpacesSpaceIdCubesCubeIdRestoreResponse200
+    | PostSpacesSpaceIdCubesCubeIdRestoreResponse422
+    | None
+):
     if response.status_code == 200:
         response_200 = PostSpacesSpaceIdCubesCubeIdRestoreResponse200.from_dict(
             response.json()
@@ -55,6 +66,18 @@ def _parse_response(
 
         return response_404
 
+    if response.status_code == 422:
+        response_422 = PostSpacesSpaceIdCubesCubeIdRestoreResponse422.from_dict(
+            response.json()
+        )
+
+        return response_422
+
+    if response.status_code == 429:
+        response_429 = Error.from_dict(response.json())
+
+        return response_429
+
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)
     else:
@@ -63,7 +86,11 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[Error | PostSpacesSpaceIdCubesCubeIdRestoreResponse200]:
+) -> Response[
+    Error
+    | PostSpacesSpaceIdCubesCubeIdRestoreResponse200
+    | PostSpacesSpaceIdCubesCubeIdRestoreResponse422
+]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -78,12 +105,26 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: PostSpacesSpaceIdCubesCubeIdRestoreBody,
-) -> Response[Error | PostSpacesSpaceIdCubesCubeIdRestoreResponse200]:
+    idempotency_key: str | Unset = UNSET,
+) -> Response[
+    Error
+    | PostSpacesSpaceIdCubesCubeIdRestoreResponse200
+    | PostSpacesSpaceIdCubesCubeIdRestoreResponse422
+]:
     """Restore a Cube from a snapshot
+
+     Queues a restore of the Cube's disk from one of its complete snapshots. The Cube must be `running`
+    or `stopped`. The response carries `success: true` and the Cube, in the same format as `GET` returns
+    it. The change is applied by a background job, so `cube.state` is the state at the moment of the
+    response: a power-off still reads `running` and a start still reads `stopped` until the job begins.
+    Poll `GET` or use the Cube webhooks to follow it to the end. A restore moves the Cube to `stopping`
+    at once, so a retry without an `Idempotency-Key` is refused with 422 once the first request has been
+    accepted.
 
     Args:
         space_id (str):
         cube_id (str):
+        idempotency_key (str | Unset):
         body (PostSpacesSpaceIdCubesCubeIdRestoreBody):
 
     Raises:
@@ -91,13 +132,14 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | PostSpacesSpaceIdCubesCubeIdRestoreResponse200]
+        Response[Error | PostSpacesSpaceIdCubesCubeIdRestoreResponse200 | PostSpacesSpaceIdCubesCubeIdRestoreResponse422]
     """
 
     kwargs = _get_kwargs(
         space_id=space_id,
         cube_id=cube_id,
         body=body,
+        idempotency_key=idempotency_key,
     )
 
     response = client.get_httpx_client().request(
@@ -113,12 +155,27 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     body: PostSpacesSpaceIdCubesCubeIdRestoreBody,
-) -> Error | PostSpacesSpaceIdCubesCubeIdRestoreResponse200 | None:
+    idempotency_key: str | Unset = UNSET,
+) -> (
+    Error
+    | PostSpacesSpaceIdCubesCubeIdRestoreResponse200
+    | PostSpacesSpaceIdCubesCubeIdRestoreResponse422
+    | None
+):
     """Restore a Cube from a snapshot
+
+     Queues a restore of the Cube's disk from one of its complete snapshots. The Cube must be `running`
+    or `stopped`. The response carries `success: true` and the Cube, in the same format as `GET` returns
+    it. The change is applied by a background job, so `cube.state` is the state at the moment of the
+    response: a power-off still reads `running` and a start still reads `stopped` until the job begins.
+    Poll `GET` or use the Cube webhooks to follow it to the end. A restore moves the Cube to `stopping`
+    at once, so a retry without an `Idempotency-Key` is refused with 422 once the first request has been
+    accepted.
 
     Args:
         space_id (str):
         cube_id (str):
+        idempotency_key (str | Unset):
         body (PostSpacesSpaceIdCubesCubeIdRestoreBody):
 
     Raises:
@@ -126,7 +183,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | PostSpacesSpaceIdCubesCubeIdRestoreResponse200
+        Error | PostSpacesSpaceIdCubesCubeIdRestoreResponse200 | PostSpacesSpaceIdCubesCubeIdRestoreResponse422
     """
 
     return sync_detailed(
@@ -134,6 +191,7 @@ def sync(
         cube_id=cube_id,
         client=client,
         body=body,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
@@ -143,12 +201,26 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: PostSpacesSpaceIdCubesCubeIdRestoreBody,
-) -> Response[Error | PostSpacesSpaceIdCubesCubeIdRestoreResponse200]:
+    idempotency_key: str | Unset = UNSET,
+) -> Response[
+    Error
+    | PostSpacesSpaceIdCubesCubeIdRestoreResponse200
+    | PostSpacesSpaceIdCubesCubeIdRestoreResponse422
+]:
     """Restore a Cube from a snapshot
+
+     Queues a restore of the Cube's disk from one of its complete snapshots. The Cube must be `running`
+    or `stopped`. The response carries `success: true` and the Cube, in the same format as `GET` returns
+    it. The change is applied by a background job, so `cube.state` is the state at the moment of the
+    response: a power-off still reads `running` and a start still reads `stopped` until the job begins.
+    Poll `GET` or use the Cube webhooks to follow it to the end. A restore moves the Cube to `stopping`
+    at once, so a retry without an `Idempotency-Key` is refused with 422 once the first request has been
+    accepted.
 
     Args:
         space_id (str):
         cube_id (str):
+        idempotency_key (str | Unset):
         body (PostSpacesSpaceIdCubesCubeIdRestoreBody):
 
     Raises:
@@ -156,13 +228,14 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | PostSpacesSpaceIdCubesCubeIdRestoreResponse200]
+        Response[Error | PostSpacesSpaceIdCubesCubeIdRestoreResponse200 | PostSpacesSpaceIdCubesCubeIdRestoreResponse422]
     """
 
     kwargs = _get_kwargs(
         space_id=space_id,
         cube_id=cube_id,
         body=body,
+        idempotency_key=idempotency_key,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -176,12 +249,27 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     body: PostSpacesSpaceIdCubesCubeIdRestoreBody,
-) -> Error | PostSpacesSpaceIdCubesCubeIdRestoreResponse200 | None:
+    idempotency_key: str | Unset = UNSET,
+) -> (
+    Error
+    | PostSpacesSpaceIdCubesCubeIdRestoreResponse200
+    | PostSpacesSpaceIdCubesCubeIdRestoreResponse422
+    | None
+):
     """Restore a Cube from a snapshot
+
+     Queues a restore of the Cube's disk from one of its complete snapshots. The Cube must be `running`
+    or `stopped`. The response carries `success: true` and the Cube, in the same format as `GET` returns
+    it. The change is applied by a background job, so `cube.state` is the state at the moment of the
+    response: a power-off still reads `running` and a start still reads `stopped` until the job begins.
+    Poll `GET` or use the Cube webhooks to follow it to the end. A restore moves the Cube to `stopping`
+    at once, so a retry without an `Idempotency-Key` is refused with 422 once the first request has been
+    accepted.
 
     Args:
         space_id (str):
         cube_id (str):
+        idempotency_key (str | Unset):
         body (PostSpacesSpaceIdCubesCubeIdRestoreBody):
 
     Raises:
@@ -189,7 +277,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | PostSpacesSpaceIdCubesCubeIdRestoreResponse200
+        Error | PostSpacesSpaceIdCubesCubeIdRestoreResponse200 | PostSpacesSpaceIdCubesCubeIdRestoreResponse422
     """
 
     return (
@@ -198,5 +286,6 @@ async def asyncio(
             cube_id=cube_id,
             client=client,
             body=body,
+            idempotency_key=idempotency_key,
         )
     ).parsed
