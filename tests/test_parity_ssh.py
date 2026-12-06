@@ -29,6 +29,12 @@ EXPECTED_FEATURES = {
     "files.sync",
     "run.job",
     "docker.host",
+    # The sandbox spec, up, down and status: the twins of @krovacloud/sdk/sandbox, which
+    # krova-node's own parity-ssh.json does not list yet.
+    "sandbox.spec",
+    "sandbox.up",
+    "sandbox.down",
+    "sandbox.status",
 }
 
 

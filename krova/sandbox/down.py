@@ -1,0 +1,206 @@
+"""``sandbox_down`` and ``sandbox_status``: end a sandbox, and look at it."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from typing import Any
+
+from ..errors import PortWaitTimeout
+from ..shell import CubeShell
+from .errors import SandboxDownError
+from .find import SANDBOX_LABEL, find_sandbox_cubes, list_live_cubes
+from .secret import Secret, mask_secrets
+from .types import SandboxSpec
+from .up import check_ready
+
+
+@dataclass(frozen=True)
+class DownAction:
+    id: str
+    action: str  # "delete" or "stop"
+
+
+@dataclass(frozen=True)
+class SandboxDownResult:
+    """``found`` is how many live Cubes carried the label. 0 is not an error: ``sandbox_down``
+    is safe to run twice."""
+
+    name: str
+    found: int
+    cubes: list[DownAction] = field(default_factory=list)
+
+
+def sandbox_down(client: Any, name: str, *, stop: bool = False) -> SandboxDownResult:
+    """Delete the sandbox found by its label ``sandbox=<name>`` (or power it off with ``stop``).
+
+    Nothing found is a success with ``found == 0``, so it can run twice. A Cube already being
+    deleted is not touched. The delete is queued: the Cube may take a moment to go.
+
+    It acts only on a Cube that carries exactly the label ``sandbox=<name>``, and it never acts
+    on a Cube with termination protection. If the API returns a Cube without that label, or a
+    protected one, it raises ``SandboxDownError`` before it touches any Cube, so a wrong answer
+    from the API cannot make it delete something that is not this sandbox.
+    """
+    cubes = list_live_cubes(client, name)
+    foreign = [c.id for c in cubes if c.labels.get(SANDBOX_LABEL) != name]
+    if foreign:
+        raise SandboxDownError(
+            f"The API returned Cubes that do not carry the label sandbox={name} "
+            f"({', '.join(foreign)}). Nothing was changed.",
+            foreign,
+        )
+    protected = [c.id for c in cubes if c.data.termination_protection]
+    if protected:
+        raise SandboxDownError(
+            f"The Cubes {', '.join(protected)} have termination protection, so sandbox down "
+            "leaves them alone. Turn the protection off first if you want to end them. "
+            "Nothing was changed.",
+            protected,
+        )
+    actions: list[DownAction] = []
+    for cube in cubes:
+        if stop:
+            if cube.state == "running":
+                client.cubes.power_off(cube.id)
+            actions.append(DownAction(cube.id, "stop"))
+        else:
+            client.cubes.delete(cube.id)
+            actions.append(DownAction(cube.id, "delete"))
+    return SandboxDownResult(name=name, found=len(cubes), cubes=actions)
+
+
+@dataclass(frozen=True)
+class SandboxStatusCube:
+    id: str
+    state: str
+    operation: str | None
+    image: str
+    vcpu: float
+    ram_gb: float
+    disk_gb: int
+    delete_at: str | None
+    last_error: str | None
+    created_at: str
+
+
+@dataclass(frozen=True)
+class PortStatus:
+    port: int
+    listening: bool
+
+
+@dataclass(frozen=True)
+class SandboxStatusResult:
+    """The state of a sandbox. ``checks`` is ``skipped`` when there was no key, no running Cube or
+    no spec, ``done`` when ready and ports were looked at, and ``failed`` when SSH did not work.
+    ``ready`` is ``None`` when the spec has no ready check or the checks did not run."""
+
+    name: str
+    found: bool
+    cubes: list[SandboxStatusCube]
+    checks: str = "skipped"
+    ready: bool | None = None
+    ports: list[PortStatus] | None = None
+    ssh: dict[str, Any] | None = None
+    notes: list[str] = field(default_factory=list)
+
+
+def _iso(value: Any) -> str | None:
+    return None if value is None else value.isoformat()
+
+
+def _summarize(cube: Any) -> SandboxStatusCube:
+    operation = cube.data.operation
+    error = cube.data.last_error
+    return SandboxStatusCube(
+        id=cube.id,
+        state=cube.state,
+        operation=None if operation is None else str(operation.value),
+        image=cube.data.image,
+        vcpu=cube.data.resources.vcpu,
+        ram_gb=cube.data.resources.ram_gb,
+        disk_gb=cube.data.resources.disk_gb,
+        delete_at=_iso(cube.data.delete_at),
+        last_error=None if error is None else f"{error.code.value}: {error.message}",
+        created_at=_iso(cube.data.created_at) or "",
+    )
+
+
+def sandbox_status(
+    client: Any,
+    name: str,
+    *,
+    private_key: str | bytes | None = None,
+    passphrase: str | None = None,
+    spec: SandboxSpec | None = None,
+    secret_values: Mapping[str, str | Secret] | None = None,
+) -> SandboxStatusResult:
+    """The state of a sandbox: what the API says about its Cube, and with a ``private_key`` and
+    the ``spec``, whether its ``ready`` check passes and whether each of its ``ports`` is
+    listening.
+
+    ``secret_values`` is only used to mask command output in the notes.
+    """
+    cubes = find_sandbox_cubes(client, name)
+    notes: list[str] = []
+    result = SandboxStatusResult(
+        name=name, found=bool(cubes), cubes=[_summarize(c) for c in cubes], notes=notes
+    )
+    if not cubes:
+        return result
+    cube = cubes[0]
+    if len(cubes) > 1:
+        notes.append(
+            f"{len(cubes)} Cubes carry the label sandbox={name}; the checks look at the first."
+        )
+    if private_key is None or spec is None:
+        notes.append("ready and ports were not checked: they need the SSH key and the spec.")
+        return result
+    if cube.state != "running":
+        notes.append(f"ready and ports were not checked: the Cube is {cube.state}.")
+        return result
+    mask = mask_secrets(list((secret_values or {}).values()))
+    shell: CubeShell | None = None
+    ready: bool | None = None
+    ports: list[PortStatus] | None = None
+    ssh: dict[str, Any] | None = None
+    checks = "failed"
+    try:
+        shell = client.cubes.connect(
+            cube.id, private_key=private_key, passphrase=passphrase, timeout=10.0
+        )
+        ssh = {"host": shell.host, "port": shell.port, "user": shell.user}
+        if spec.ready is not None:
+            passed, detail = check_ready(shell, spec, spec.ready, mask, 20.0)
+            ready = passed
+            if not passed:
+                notes.append(f"ready: {detail}")
+        if spec.ports:
+            ports = []
+            for entry in spec.ports:
+                try:
+                    shell.processes.wait_for_port(entry.port, timeout=1.0)
+                    listening = True
+                except PortWaitTimeout:
+                    listening = False
+                ports.append(PortStatus(entry.port, listening))
+        checks = "done"
+    except Exception as error:  # noqa: BLE001 - a failed look is reported, not raised
+        notes.append(f"The checks could not run: {mask(str(error) or type(error).__name__)}")
+    finally:
+        if shell is not None:
+            try:
+                shell.close()
+            except Exception:  # noqa: BLE001
+                pass
+    return SandboxStatusResult(
+        name=name,
+        found=True,
+        cubes=result.cubes,
+        checks=checks,
+        ready=ready,
+        ports=ports,
+        ssh=ssh,
+        notes=notes,
+    )

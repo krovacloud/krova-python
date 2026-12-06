@@ -1,0 +1,199 @@
+"""A fake Krova API and a fake Cube's sshd in one, for the sandbox tests.
+
+The API is an ``httpx.MockTransport`` handler behind a real ``Krova`` client: Cube list (with the
+label filter), create, get, delete, wake, power-off and SSH info, all recording what they were
+sent. The sshd is ``exec_server.ExecServer``, a real SSH protocol server that runs every command
+with the local ``/bin/sh`` and ``HOME`` set to a temp folder, so a test can look at the files
+``sandbox_up`` leaves there. Nothing here talks to the network beyond loopback.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+from urllib.parse import parse_qs, urlparse
+
+import httpx
+import paramiko
+from exec_server import ExecServer
+from test_cubes import cube_json
+
+from krova import Krova
+
+SPACE = "spc_1"
+BASE = f"/api/v1/spaces/{SPACE}"
+
+
+@dataclass
+class RecordedRequest:
+    method: str
+    url: str
+    headers: dict[str, str]
+    body: str
+
+
+@dataclass
+class SandboxFixture:
+    client: Krova
+    requests: list[RecordedRequest]
+    cubes: dict[str, dict[str, Any]]
+    server: ExecServer | None
+    private_key: str
+    public_key: str
+    home: Path
+    # How many GETs a new Cube answers "pending" for before it reports "running".
+    boot_polls: int = 1
+    # When set, the next create answers this status instead of making a Cube.
+    fail_create_with: tuple[int, str] | None = None
+    # What GET .../ssh answers: set by the real-sshd tests.
+    ssh_answer: dict[str, Any] = field(default_factory=dict)
+    _counter: int = 0
+    _polls: dict[str, int] = field(default_factory=dict)
+
+    @property
+    def commands(self) -> list[str]:
+        """Every exec command line the fake sshd received, in order."""
+        return [] if self.server is None else self.server.interface.commands
+
+    def refuse_ssh(self) -> None:
+        """Make the fake sshd refuse every login."""
+        assert self.server is not None
+        self.server.interface.check_auth_publickey = lambda username, key: paramiko.AUTH_FAILED
+
+    def add_cube(self, name: str, **patch: Any) -> dict[str, Any]:
+        self._counter += 1
+        cube = {
+            "id": f"cube_{self._counter}",
+            "name": name,
+            "state": "running",
+            "operation": None,
+            "labels": {},
+            "image": "ubuntu-24.04",
+            "resources": {"vcpu": 2, "ramGb": 4, "diskGb": 20},
+            "sshUser": "ubuntu",
+            "lastError": None,
+            "deleteAt": None,
+            "terminationProtection": False,
+            **patch,
+        }
+        self.cubes[cube["id"]] = cube
+        return cube
+
+    def method_requests(self, method: str, suffix: str = "") -> list[RecordedRequest]:
+        return [
+            r for r in self.requests if r.method == method and urlparse(r.url).path.endswith(suffix)
+        ]
+
+    def close(self) -> None:
+        self.client.close()
+        if self.server is not None:
+            self.server.close()
+
+
+def _wire(cube: dict[str, Any]) -> dict[str, Any]:
+    wire = {**cube_json(cube["state"], cube["id"]), **cube}
+    wire["createdAt"] = "2026-12-06T00:00:00.000Z"
+    wire["updatedAt"] = wire["createdAt"]
+    return wire
+
+
+def start_sandbox_fixture(home: Path, *, real: dict[str, Any] | None = None) -> SandboxFixture:
+    """Start the fixture. ``home`` is where the fake sshd keeps its HOME. With ``real`` (the
+    answer a real sshd test gives for GET .../ssh and its keys) no fake sshd is started."""
+    server = None
+    if real is None:
+        server = ExecServer(home)
+        host_key = server.host_key
+        ssh_answer = {
+            "host": "127.0.0.1",
+            "port": server.port,
+            "user": "ubuntu",
+            "hostKeys": [
+                {"type": host_key.get_name(), "key": base64.b64encode(host_key.asbytes()).decode()}
+            ],
+        }
+        private_key = server.client_text
+    else:
+        ssh_answer = real["ssh"]
+        private_key = real["private_key"]
+    public_key = ""
+    fx = SandboxFixture(
+        client=None,  # type: ignore[arg-type]
+        requests=[],
+        cubes={},
+        server=server,
+        private_key=private_key,
+        public_key=public_key,
+        home=home,
+        ssh_answer=ssh_answer,
+    )
+
+    def send(status: int, payload: Any) -> httpx.Response:
+        return httpx.Response(status, json=payload)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        fx.requests.append(
+            RecordedRequest(
+                method=request.method,
+                url=str(request.url),
+                headers=dict(request.headers),
+                body=request.content.decode("utf-8", "replace"),
+            )
+        )
+        url = urlparse(str(request.url))
+        path = url.path
+        if request.method == "GET" and path == f"{BASE}/cubes":
+            wanted = [tuple(term.split("=", 1)) for term in parse_qs(url.query).get("label", [])]
+            live = [c for c in fx.cubes.values() if all(c["labels"].get(k) == v for k, v in wanted)]
+            return send(
+                200,
+                {
+                    "cubes": [_wire(c) for c in live],
+                    "pagination": {"page": 1, "limit": 100, "total": len(live), "totalPages": 1},
+                },
+            )
+        if request.method == "POST" and path == f"{BASE}/cubes":
+            if fx.fail_create_with is not None:
+                status, message = fx.fail_create_with
+                return send(status, {"error": message})
+            body = json.loads(request.content)
+            cube = fx.add_cube(
+                body["name"],
+                state="pending",
+                labels=body.get("labels", {}),
+                image=body.get("image", "snapshot-image"),
+                resources={"vcpu": 2, "ramGb": 4, "diskGb": 20, **body.get("resources", {})},
+            )
+            return send(201, {"cube": _wire(cube)})
+        match = re.fullmatch(rf"{re.escape(BASE)}/cubes/([^/]+)(/[a-z-]+)?", path)
+        cube = fx.cubes.get(match.group(1)) if match else None
+        if match is None or cube is None:
+            return send(404, {"error": "Cube not found"})
+        sub = match.group(2)
+        if request.method == "GET" and sub is None:
+            if cube["state"] == "pending":
+                fx._polls[cube["id"]] = fx._polls.get(cube["id"], 0) + 1
+                if fx._polls[cube["id"]] > fx.boot_polls:
+                    cube["state"] = "running"
+            return send(200, {"cube": _wire(cube)})
+        if request.method == "GET" and sub == "/ssh":
+            return send(200, {**fx.ssh_answer, "user": fx.ssh_answer.get("user", cube["sshUser"])})
+        if request.method == "DELETE" and sub is None:
+            cube["operation"] = "deleting"
+            return send(200, {"success": True, "cube": _wire(cube)})
+        if request.method == "POST" and sub == "/wake":
+            cube["state"] = "running"
+            return send(200, {"success": True})
+        if request.method == "POST" and sub == "/power-off":
+            cube["state"] = "stopped"
+            return send(200, {"success": True})
+        return send(404, {"error": "not found"})
+
+    fx.client = Krova(
+        api_key="kro_test_key", space_id=SPACE, transport=httpx.MockTransport(handler)
+    )
+    return fx

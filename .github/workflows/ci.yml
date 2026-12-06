@@ -59,6 +59,20 @@ jobs:
             exit 0
           fi
           exit "$status"
+      # The krova.yaml schema and the shared vectors are copies of krova-node's files. Exit 1
+      # (a copy differs) fails the build. Exit 2 (could not read Node's file, including before
+      # krova-node PR 116 is on main) warns, and can never be read as a pass.
+      - name: Check the spec schema and vectors against krova-node
+        run: |
+          set +e
+          python3 scripts/check_spec_drift.py
+          status=$?
+          set -e
+          if [ "$status" -eq 2 ]; then
+            echo "::warning::Could not read krova-node's spec files - spec drift was NOT verified on this run."
+            exit 0
+          fi
+          exit "$status"
 
   adapters:
     runs-on: ubuntu-latest

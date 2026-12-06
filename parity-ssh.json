@@ -1,5 +1,5 @@
 {
-  "about": "Features that go over the Cube's own SSH have no REST operation, so parity.json (which is keyed by 'METHOD /path') cannot list them. This file lists each one with the Python symbol that carries it, the Node SDK function it matches (krova-node, packages/cli/parity-ssh.json), and why there is no REST endpoint (decision B1). tests/test_parity_ssh.py checks that every symbol exists with the keyword arguments named here and that the README documents it. Python has no CLI, MCP server or AI SDK, so only the SDK column exists.",
+  "about": "Features that go over the Cube's own SSH have no REST operation, so parity.json (which is keyed by 'METHOD /path') cannot list them. This file lists each one with the Python symbol that carries it, the Node SDK function it matches (krova-node, packages/cli/parity-ssh.json), and why there is no REST endpoint (decision B1). tests/test_parity_ssh.py checks that every symbol exists with the keyword arguments named here and that the README documents it. Python has no CLI, MCP server or AI SDK, so only the SDK column exists. The sandbox.* features are the twins of @krovacloud/sdk/sandbox (krova-node PR 116, packages/sdk/src/sandbox.ts and packages/sdk/src/spec/); krova-node's parity-ssh.json does not list them yet, so their node names are the SDK's own exports.",
   "rest": "none: exec, files and Docker go over the Cube's own SSH from the caller's machine, never through a Krova API or an agent inside the Cube (decision B1)",
   "features": {
     "exec": {
@@ -61,6 +61,51 @@
         { "symbol": "krova.docker:default_docker_alias", "params": ["cube_id"] }
       ],
       "readme": "docker_host"
+    },
+    "sandbox.spec": {
+      "node": ["sandbox:validateSpec", "sandbox:loadSpecFile", "sandbox:parseSpecText", "sandbox:specHash", "sandbox:canonicalJson", "sandbox:resolveSecrets"],
+      "python": [
+        { "symbol": "krova.sandbox:validate_spec", "params": ["spec_input", "lenient", "default_name"] },
+        { "symbol": "krova.sandbox:load_spec_file", "params": ["path", "lenient"] },
+        { "symbol": "krova.sandbox:parse_spec_text", "params": ["text"] },
+        { "symbol": "krova.sandbox:spec_hash", "params": ["spec", "read_file"] },
+        { "symbol": "krova.sandbox:canonical_json", "params": ["value"] },
+        { "symbol": "krova.sandbox:resolve_secrets", "params": ["declared", "env"] }
+      ],
+      "readme": "validate_spec"
+    },
+    "sandbox.up": {
+      "node": ["sandbox:sandboxUp", "sandbox:Sandbox.create"],
+      "python": [
+        {
+          "symbol": "krova.sandbox:sandbox_up",
+          "params": ["client", "spec", "private_key", "passphrase", "public_key", "secret_values", "keep_on_failure", "read_file", "on_event", "on_output", "poll_interval", "boot_timeout", "ssh_timeout", "ssh_retry", "idempotency_key"]
+        },
+        {
+          "symbol": "krova.sandbox:Sandbox.create",
+          "params": ["client", "spec", "private_key", "passphrase", "public_key", "secret_source", "lenient", "keep_on_failure", "on_event", "on_output"]
+        }
+      ],
+      "readme": "sandbox_up"
+    },
+    "sandbox.down": {
+      "node": ["sandbox:sandboxDown", "sandbox:Sandbox.down"],
+      "python": [
+        { "symbol": "krova.sandbox:sandbox_down", "params": ["client", "name", "stop"] },
+        { "symbol": "krova.sandbox:Sandbox.down", "params": ["stop"] }
+      ],
+      "readme": "sandbox_down"
+    },
+    "sandbox.status": {
+      "node": ["sandbox:sandboxStatus", "sandbox:Sandbox.status"],
+      "python": [
+        {
+          "symbol": "krova.sandbox:sandbox_status",
+          "params": ["client", "name", "private_key", "passphrase", "spec", "secret_values"]
+        },
+        { "symbol": "krova.sandbox:Sandbox.status", "params": [] }
+      ],
+      "readme": "sandbox_status"
     }
   }
 }

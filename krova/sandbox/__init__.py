@@ -1,0 +1,107 @@
+"""``krova.sandbox``: bring a sandbox Cube up from a ``krova.yaml`` spec.
+
+``sandbox_up``, ``sandbox_down`` and ``sandbox_status`` do the work, and ``Sandbox.create`` is the
+minimal object form of the same thing. The spec format is the JSON Schema in
+``krova/sandbox/krova-spec-v1.json``, the same file the Node SDK ships (``@krovacloud/sdk/sandbox``)
+and krova.cloud publishes at ``SCHEMA_URL``.
+
+Environment variables from the spec are written to the Cube over SSH. Secrets are read by name from
+this machine and sent over SSH on standard input to a file only the Cube's login user can read
+(mode 0600). They never go in ``userData``, the create request, labels, logs, error text, a
+``repr`` or a traceback.
+
+Example::
+
+    import krova
+    from krova.sandbox import Sandbox
+
+    client = krova.Krova()
+    sandbox = Sandbox.create(client, "krova.yaml", private_key=open("id_ed25519").read())
+    print(sandbox.cube_id, sandbox.result.warnings)
+    sandbox.down()
+"""
+
+from .down import (
+    DownAction,
+    PortStatus,
+    SandboxDownResult,
+    SandboxStatusCube,
+    SandboxStatusResult,
+    sandbox_down,
+    sandbox_status,
+)
+from .errors import SandboxDownError, SandboxError, SandboxUpError
+from .find import SANDBOX_LABEL, find_sandbox_cubes
+from .handle import Sandbox
+from .hash import HASH_PREFIX, canonical_json, hash_inputs, spec_hash
+from .load import load_spec_file, read_baked_file
+from .parse import parse_spec_text
+from .remote import RemoteCommandError
+from .secret import (
+    ResolvedSecrets,
+    Secret,
+    SecretsError,
+    mask_secrets,
+    render_env_file,
+    resolve_secrets,
+)
+from .types import (
+    ReadyCheck,
+    ResolvedSecret,
+    SandboxSpec,
+    SpecError,
+    SpecFile,
+    SpecIssue,
+    SpecPort,
+    ValidatedSpec,
+)
+from .up import SandboxUpResult, UpEvent, UpOutput, create_kwargs, public_key_of, sandbox_up
+from .validate import SCHEMA_URL, SPEC_VERSION, spec_schema, validate_spec
+
+__all__ = [
+    "HASH_PREFIX",
+    "SANDBOX_LABEL",
+    "SCHEMA_URL",
+    "SPEC_VERSION",
+    "DownAction",
+    "PortStatus",
+    "ReadyCheck",
+    "RemoteCommandError",
+    "ResolvedSecret",
+    "ResolvedSecrets",
+    "Sandbox",
+    "SandboxDownError",
+    "SandboxDownResult",
+    "SandboxError",
+    "SandboxSpec",
+    "SandboxStatusCube",
+    "SandboxStatusResult",
+    "SandboxUpError",
+    "SandboxUpResult",
+    "Secret",
+    "SecretsError",
+    "SpecError",
+    "SpecFile",
+    "SpecIssue",
+    "SpecPort",
+    "UpEvent",
+    "UpOutput",
+    "ValidatedSpec",
+    "canonical_json",
+    "create_kwargs",
+    "find_sandbox_cubes",
+    "hash_inputs",
+    "load_spec_file",
+    "mask_secrets",
+    "parse_spec_text",
+    "public_key_of",
+    "read_baked_file",
+    "render_env_file",
+    "resolve_secrets",
+    "sandbox_down",
+    "sandbox_status",
+    "sandbox_up",
+    "spec_hash",
+    "spec_schema",
+    "validate_spec",
+]

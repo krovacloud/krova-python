@@ -5,6 +5,7 @@ The Python SDK for [Krova Cloud](https://krova.cloud). Create and manage Cubes, 
 - Every public REST operation and option: Cubes, domains, TCP mappings, snapshots, backups and backup shares, webhooks, Cube imports, the catalog and your Space. A test keeps it that way.
 - Cubes: create, get, list, update, rename, resize, set idle auto-stop, delete, power off, wake, restart, restore, set the SSH port, read SSH details and wait until running.
 - Sandboxes: Cubes that delete themselves after a deadline, when stopped or when idle, with labels to find them again.
+- A sandbox from a `krova.yaml` spec: `Sandbox.create`, `sandbox_up`, `sandbox_down` and `sandbox_status` bring up a ready Cube with env vars and secrets, the same file format as the Node SDK.
 - Templates: keep a snapshot as a template and create new Cubes from it.
 - Run commands and move files over the Cube's own SSH, with host keys checked on every connection. Watch output live, and start background processes that keep running after you disconnect.
 - Tools for LangChain, CrewAI and the OpenAI Agents SDK, so an agent gets a Linux machine to work in.
@@ -13,16 +14,16 @@ Also in Node: [`@krovacloud/sdk`](https://www.npmjs.com/package/@krovacloud/sdk)
 
 ## Install
 
-Python 3.11 or newer. The current release is `v0.4.0`.
+Python 3.11 or newer. The current release is `v0.5.0`.
 
 ```bash
-pip install "krova @ git+https://github.com/krovacloud/krova-python@v0.4.0"
+pip install "krova @ git+https://github.com/krovacloud/krova-python@v0.5.0"
 ```
 
 Or install the wheel attached to the release:
 
 ```bash
-pip install "https://github.com/krovacloud/krova-python/releases/download/v0.4.0/krova-0.4.0-py3-none-any.whl"
+pip install "https://github.com/krovacloud/krova-python/releases/download/v0.5.0/krova-0.5.0-py3-none-any.whl"
 ```
 
 Every release lists the SHA256 of its wheel and sdist in `SHA256SUMS`. The agent framework extras are in [Agent framework tools](#agent-framework-tools).
@@ -149,6 +150,53 @@ The options on `create`. Each one you leave out takes the API's default.
 A Cube with `termination_protection` can't have an auto-delete: the API answers 400, and a PATCH that sets a deadline on a protected Cube fails the same way. `set_sandbox(True)` and a repeated `set_delete_after` move the deadline every time, and `set_sandbox(True)` also turns snapshots and the delete backup off again. `set_labels` replaces every label, so send the pairs you want to keep. A sandbox option on a Cube that is already being deleted raises status 409. `list(labels=...)` raises status 503 while Krova is still applying an update that adds labels; it never returns the unfiltered list, so try again in a minute.
 
 After create, `cubes.update(id, ...)` changes any of these, and `set_delete_after`, `set_sandbox` and `set_labels` are shortcuts for the common ones. For example, `krova.cubes.update(cube.id, delete_when_stopped=True, backup_on_delete=False)`.
+
+### A sandbox from a krova.yaml spec
+
+`krova.sandbox` brings up a ready sandbox Cube from a `krova.yaml` file: the image, size and deadline, environment variables, secrets, files and the commands that set it up. It is the twin of `@krovacloud/sdk/sandbox` in the Node SDK, reads the same file format (version 1, the JSON Schema in `krova/sandbox/krova-spec-v1.json`, published at `https://krova.cloud/schemas/krova-spec/v1.json`) and, like the rest of the SSH layer, works over the Cube's own SSH from your machine.
+
+```yaml
+# krova.yaml
+version: 1
+name: agent-box            # the label sandbox=agent-box finds the Cube again
+image: ubuntu-24.04
+resources: { vcpu: 2, ramGb: 4, diskGb: 20 }
+ttl: 4h                    # Krova deletes it after this; null keeps it until you delete it
+env:
+  APP_ENV: test            # literal values only, written to ~/.krova/env
+secrets:
+  - API_TOKEN              # a name only: the value is read from your environment
+setup: sudo apt-get update && sudo apt-get install -y git   # once per Cube, sees no env or secrets
+create: git clone "https://example.com/app.git" app         # once per Cube, sees env and secrets
+start: ./app/run.sh                                         # on every sandbox_up
+ready: { port: 8080 }      # sandbox_up returns when this passes
+```
+
+```python
+import os
+from krova import Krova, Sandbox
+
+krova = Krova()
+sandbox = Sandbox.create(
+    krova,
+    "krova.yaml",
+    private_key=open(os.path.expanduser("~/.ssh/id_ed25519")).read(),
+    on_event=print,
+)
+print(sandbox.cube_id, sandbox.result.warnings)
+print(sandbox.status().ready)
+sandbox.down()
+```
+
+`Sandbox.create` reads the spec (a path, a mapping with the file's keys or a validated `SandboxSpec`), reads its secrets from your machine, and calls `sandbox_up(client, spec, private_key=..., secret_values=...)`, which does the work. `sandbox_down(client, name, stop=False)` and `sandbox_status(client, name, private_key=..., spec=...)` are the other two; `Sandbox.down()` and `Sandbox.status()` call them. The `private_key` is the one whose public half goes into a new Cube (or `public_key=` says which), it is used for this call only, and a Cube made earlier needs the key it was made with.
+
+`sandbox_up` looks for a Cube labeled `sandbox=<name>` and makes one when there is none, with no `user_data`, an Idempotency-Key, and your deadline, so a second call finds the same Cube and makes no second one. It waits for `running`, logs in with the host keys the API gives, and runs the phases: `setup` the first time only (with `setupEnv` and no env or secrets), then env and secrets are written, then `create` (files, commands, `services`) the first time only, then `start` every time, then `ready` until it passes or `timeouts.ready` ends. A command is a string (run by `/bin/sh -c`), a list (run with no shell) or a map of names (run in parallel). A failure after the Cube was made deletes it, unless `keep_on_failure=True`, and Ctrl-C does the same; the error is a `SandboxUpError` with `phase`, `cube_id` and `deleted`. A required secret with no value, a key that cannot be read, a baked file that cannot be read and the `sync` key all stop it before any API call.
+
+Strict by default: a key the schema does not list is an error that names it (use a key that starts with `x-` for your own data, which is kept and never sent or hashed), `version` above 1 says it needs a newer tool, a duration needs a unit (`30m`, not `1800`), and the keys `user`, `network`, `source`, `volumes`, `gpu` and `dockerfile` are reserved. `lenient=True` drops unknown keys with a warning instead. The YAML reader follows YAML 1.2, so `yes` and `no` are strings, and it is safe: no tag builds an object, a duplicate key, a merge key, a second document or an alias bomb is refused, and the file is at most 1 MB. `validate_spec(spec, default_name=...)`, `load_spec_file(path)` (which follows `extends` three levels deep) and `parse_spec_text(text)` are the same checks without a Cube. `spec_hash(spec)` is the template hash `h1-` plus 32 hex digits, the same text and the same value as the Node SDK: `tests/data/node-vectors.json`, a copy of krova-node's `packages/sdk/spec/vectors.json`, holds the shared vectors, `tests/test_spec_vectors.py` asserts every one, and `scripts/check_spec_drift.py` compares the copies with Node's files (exit 2 means it could not reach them, which is not a pass).
+
+Secrets are names in the spec. Their values are read from your machine (`from` defaults to the secret's own name, and `from: file:<path>` reads a file) and go over SSH on standard input into `~/.krova/secrets.env` with mode 0600, owned by the Cube's login user, never in `user_data`, the create request, labels, an event, the result, an error message, a `repr` or a traceback. `Secret` is the type for a value: its `repr` and `str` are `***`, it cannot be pickled, and only `reveal()` gives the text. Output a command prints is masked (a secret value becomes `***`), which is best effort: it cannot see a value a command has encoded or split. Anyone with a shell on the Cube can read the file, and a snapshot or backup of a running sandbox holds it, so treat those like the secret itself. `sandbox_down` acts only on a Cube that carries exactly the label `sandbox=<name>` and never on one with termination protection: if the API returns another Cube or a protected one, it raises `SandboxDownError` before it touches anything. Python has no CLI, so there is no `krova sandbox` command here.
+
+The names `Sandbox`, `sandbox_up`, `sandbox_down` and `sandbox_status` are also importable from `krova`; the rest (`validate_spec`, `load_spec_file`, `Secret`, `resolve_secrets` and the error classes `SpecError`, `SecretsError`, `SandboxError`, `SandboxUpError`, `SandboxDownError` and `RemoteCommandError`) are in `krova.sandbox`. Differences from Node: `sync` is accepted by the schema and refused by `sandbox_up` with a clear error (use `shell.files.sync`), as in Node; `sandbox_status` takes the key and spec as arguments; timeouts are seconds; the Python side checks the label rule on the name given to `sandbox_down` and `sandbox_status`; and it checks the labels of the Cubes the API returns (a Cube without the label stops `sandbox_up` and `sandbox_status` with a `SandboxError`), which the Node side does not do yet.
 
 ## Templates
 
@@ -363,7 +411,7 @@ Docker runs the system `ssh` and cannot add `-i`, `-F` or `-o`, so the URL names
 
 ### What goes over SSH, and what does not
 
-Exec, files, sync, `run_job` and `docker_host` have no REST operation (decision B1: they go over the Cube's own SSH from your machine, never through a Krova API), so `parity.json`, which is keyed by `"METHOD /path"`, cannot list them. `parity-ssh.json` lists each one with its Python symbol and keywords and the Node function it matches, and `tests/test_parity_ssh.py` fails when one is renamed or dropped or the README stops documenting it. Python has no CLI, MCP server or AI SDK of its own.
+Exec, files, sync, `run_job`, `docker_host` and the phases of `sandbox_up` (the env, secrets and commands it runs on the Cube after the REST calls that create and find it) have no REST operation (decision B1: they go over the Cube's own SSH from your machine, never through a Krova API), so `parity.json`, which is keyed by `"METHOD /path"`, cannot list them. `parity-ssh.json` lists each one with its Python symbol and keywords and the Node function it matches, and `tests/test_parity_ssh.py` fails when one is renamed or dropped or the README stops documenting it. Python has no CLI, MCP server or AI SDK of its own.
 
 ### Live output
 
@@ -449,7 +497,7 @@ Give an agent three tools bound to one open `CubeShell`: `krova_run(command, cwd
 
 Each framework is an optional extra. `krova[crewai]` and `krova[openai-agents]` need different `openai` majors, so install only one of those two in an environment.
 
-LangChain (`pip install "krova[langchain] @ git+https://github.com/krovacloud/krova-python@v0.4.0"`):
+LangChain (`pip install "krova[langchain] @ git+https://github.com/krovacloud/krova-python@v0.5.0"`):
 
 ```python
 from krova.integrations.langchain import krova_tools
@@ -458,7 +506,7 @@ with krova.cubes.connect(cube.id, private_key=key) as shell:
     tools = krova_tools(shell)  # list of BaseTool, for example model.bind_tools(tools)
 ```
 
-CrewAI (`pip install "krova[crewai] @ git+https://github.com/krovacloud/krova-python@v0.4.0"`):
+CrewAI (`pip install "krova[crewai] @ git+https://github.com/krovacloud/krova-python@v0.5.0"`):
 
 ```python
 from crewai import Agent
@@ -468,7 +516,7 @@ with krova.cubes.connect(cube.id, private_key=key) as shell:
     coder = Agent(role="Engineer", goal="Fix the build", backstory="...", tools=krova_tools(shell))
 ```
 
-OpenAI Agents SDK (`pip install "krova[openai-agents] @ git+https://github.com/krovacloud/krova-python@v0.4.0"`):
+OpenAI Agents SDK (`pip install "krova[openai-agents] @ git+https://github.com/krovacloud/krova-python@v0.5.0"`):
 
 ```python
 from agents import Agent, Runner
@@ -487,7 +535,7 @@ Status 429 means you hit a limit. Each API key may make 600 requests per minute.
 
 Every 429 carries a `Retry-After` header with the seconds to wait, but `KrovaError` does not keep response headers. For a create over its limit, `message` names the plan and the allowance. On a plan that allows no new Cubes the header is left out, because waiting does not help. The SDK does not retry for you, so back off before you call again.
 
-`wait_until_running` raises `WaitTimeoutError` on timeout and `CubeFailedError` if the Cube ends up in `error`, `deleted`, `stopped` or `stopping`. Both are `KrovaError` subclasses, as are `SshError`, `RunJobError` and, through `SshError`, `HostKeyMismatchError`, `PrivateKeyError`, `RunTimeoutError`, `ProcessError`, `PortWaitTimeout`, `SyncError` and the file errors `SshFileError`, `SshFileNotFoundError` and `SshPermissionError`. Catch `SshError` for anything that went wrong over the Cube's own SSH; its messages name the path or the Cube and never hold a key or a secret.
+`wait_until_running` raises `WaitTimeoutError` on timeout and `CubeFailedError` if the Cube ends up in `error`, `deleted`, `stopped` or `stopping`. Both are `KrovaError` subclasses, as are `SshError`, `RunJobError` and, through `SshError`, `HostKeyMismatchError`, `PrivateKeyError`, `RunTimeoutError`, `ProcessError`, `PortWaitTimeout`, `SyncError` and the file errors `SshFileError`, `SshFileNotFoundError` and `SshPermissionError`. Catch `SshError` for anything that went wrong over the Cube's own SSH; its messages name the path or the Cube and never hold a key or a secret. The sandbox layer adds `SpecError` (also a `ValueError`, with `issues`; `SecretsError` is one), `SandboxError`, `SandboxUpError` and `SandboxDownError`, all `KrovaError` subclasses in `krova.sandbox`, and `RemoteCommandError`, an `SshError`.
 
 ## Development
 
@@ -508,7 +556,7 @@ scripts/generate.sh
 
 CI keeps three things in step. `scripts/check_openapi_drift.py` fails when `openapi.json` no longer matches the live spec (exit 1; exit 2 means it could not reach the spec, which is a warning and never a pass). A step regenerates `krova/_generated` and fails on any diff. `tests/test_parity.py` fails when an operation or option in `openapi.json` has no Python method or keyword in `parity.json`. When the snapshot is ahead of the live API, `openapi-pending.json` lists the spec pointers allowed to differ; empty it after the API deploys.
 
-The hand-written API is `krova/client.py`, one module per resource (`cubes.py`, `domains.py`, `tcp_mappings.py`, `snapshots.py`, `templates.py`, `backups.py`, `imports.py`, `webhooks.py` and `catalog.py`), `krova/models.py`, `krova/shell.py`, `krova/processes.py`, `krova/sync.py`, `krova/jobs.py`, `krova/docker.py` and `krova/errors.py`. The tests in `tests/test_live_exec.py`, `tests/test_processes.py`, `tests/test_sync.py` and `tests/test_run_job.py` run real shell commands behind a local SSH server (`tests/exec_server.py`), and `tests/test_sshd.py`, `tests/test_files_sshd.py` and `tests/test_sync_sshd.py` use a real OpenSSH `sshd` when one is installed and skip otherwise; `setsid` is Linux only, so the process tests skip on macOS, and the sync tests need `sha256sum`, which macOS lacks, so run them in a Linux container there. `tests/test_parity_ssh.py` keeps `parity-ssh.json` (the features that go over SSH and have no REST operation) in step with the code and this README.
+The hand-written API is `krova/client.py`, one module per resource (`cubes.py`, `domains.py`, `tcp_mappings.py`, `snapshots.py`, `templates.py`, `backups.py`, `imports.py`, `webhooks.py` and `catalog.py`), `krova/models.py`, `krova/shell.py`, `krova/processes.py`, `krova/sync.py`, `krova/jobs.py`, `krova/docker.py`, `krova/errors.py` and the `krova/sandbox/` package (the spec reader, hash, secrets, `sandbox_up`, `sandbox_down` and `sandbox_status`, with the shipped schema `krova-spec-v1.json`). `scripts/check_spec_drift.py` compares the schema and `tests/data/node-vectors.json` with krova-node's files; CI runs it and treats exit 2 (could not reach them) as a warning, never as a pass. The tests in `tests/test_live_exec.py`, `tests/test_processes.py`, `tests/test_sync.py` and `tests/test_run_job.py` run real shell commands behind a local SSH server (`tests/exec_server.py`), `tests/test_sandbox_up.py` does the same behind a mock Krova API (`tests/sandbox_fixture.py`), and `tests/test_sshd.py`, `tests/test_files_sshd.py`, `tests/test_sync_sshd.py` and `tests/test_sandbox_sshd.py` use a real OpenSSH `sshd` when one is installed and skip otherwise; `setsid` is Linux only, so the process tests skip on macOS, and the sync tests need `sha256sum`, which macOS lacks, so run them in a Linux container there. `tests/test_parity_ssh.py` keeps `parity-ssh.json` (the features that go over SSH and have no REST operation) in step with the code and this README.
 
 ## Releasing
 

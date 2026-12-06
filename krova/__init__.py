@@ -31,6 +31,7 @@ from .processes import (
     ProcessInfo,
     StartedProcess,
 )
+from .sandbox import Sandbox, sandbox_down, sandbox_status, sandbox_up
 from .shell import (
     CubeFiles,
     CubeShell,
@@ -49,6 +50,9 @@ __all__ = [
     "default_docker_alias",
     "docker_host",
     "run_job",
+    "sandbox_down",
+    "sandbox_status",
+    "sandbox_up",
     "CubeFailedError",
     "CubeFiles",
     "CubePage",
@@ -80,6 +84,7 @@ __all__ = [
     "RunJobSpec",
     "RunResult",
     "RunTimeoutError",
+    "Sandbox",
     "SpawnedProcess",
     "SshError",
     "SshFileError",
