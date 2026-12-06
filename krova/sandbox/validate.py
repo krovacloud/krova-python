@@ -449,12 +449,12 @@ def _resolve(raw: dict[str, Any], default_name: str | None, out: list[SpecIssue]
                     "is reserved: Krova sets the label sandbox from the name of the sandbox",
                 )
             )
-        elif key == "sandbox-id":
+        elif key in ("sandbox-id", "sandbox-run"):
             out.append(
                 SpecIssue(
-                    "/labels/sandbox-id",
-                    "is reserved: Krova sets the label sandbox-id, which marks the Cubes this "
-                    "tool made",
+                    f"/labels/{key}",
+                    f"is reserved: Krova sets the label {key}, which marks the Cubes this tool "
+                    "made",
                 )
             )
         elif key.startswith("krova."):

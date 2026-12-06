@@ -100,8 +100,19 @@ def check_secret_length(name: str, text: str) -> None:
         )
 
 
+_CONTROL = re.compile("[\\x00-\\x1f\\x7f-\\x9f\\u2028\\u2029]")
+
+
+def plain(text: str) -> str:
+    """Text for a terminal or a log: every control character (ESC, line breaks, the C1 range) and
+    the line and paragraph separators become ``?``. A file path can hold escape sequences or line
+    breaks that would rewrite what a person is asked to approve."""
+    return _CONTROL.sub("?", text)
+
+
 def _describe_source(source: str) -> str:
-    return f"file {source[5:]}" if source.startswith("file:") else f"environment variable {source}"
+    where = f"file {source[5:]}" if source.startswith("file:") else f"environment variable {source}"
+    return plain(where)
 
 
 def secret_sources(declared: Sequence[ResolvedSecret]) -> list[str]:

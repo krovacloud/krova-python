@@ -12,9 +12,10 @@ from .errors import SandboxDownError
 from .find import (
     SANDBOX_ID_LABEL,
     SANDBOX_LABEL,
+    check_name,
     find_sandbox_cubes,
+    is_owned_cube,
     list_live_cubes,
-    sandbox_owner_id,
 )
 from .secret import Secret, mask_secrets, parse_env_file
 from .types import SandboxSpec
@@ -53,6 +54,7 @@ def sandbox_down(
     stop: bool = False,
     allow_many: bool = False,
     private_key: str | bytes | None = None,
+    label_only: bool = False,
 ) -> SandboxDownResult:
     """Delete the sandbox found by its label ``sandbox=<name>`` (or power it off with ``stop``).
 
@@ -66,10 +68,24 @@ def sandbox_down(
     - a matching Cube has termination protection (for delete and for ``stop`` alike);
     - more than one Cube matches, unless ``allow_many`` (which still never touches a protected
       one, and lists what it left alone in ``result.skipped``);
-    - with ``private_key``, a matching Cube lacks the ``sandbox-id`` label that ``sandbox_up``
-      gives the Cubes it makes with that key. Without the key, ``down`` has only the label
-      ``sandbox=<name>`` to go on: pass it, as ``Sandbox.down`` does.
+    - a matching Cube lacks the ``sandbox-id`` label that ``sandbox_up`` works out from
+      ``private_key`` for that Cube (``Sandbox.down`` passes its key).
+
+    ``private_key`` is required. Without it ``down`` raises (reason ``no-key``) before any call,
+    unless ``label_only=True``: then it acts on the label ``sandbox=<name>`` alone, which anyone
+    who may manage Cubes can put on any Cube, so use it only after you have looked at which Cube
+    it is, and never with a name taken from a model.
     """
+    check_name(name)
+    if private_key is None and not label_only:
+        raise SandboxDownError(
+            f"sandbox down needs the SSH key that sandbox up used, to prove that a Cube labeled "
+            f"sandbox={name} is the one up made (the label can be set by hand on any Cube). "
+            "Nothing was changed. Give the key as private_key, or, if you have checked which "
+            "Cube it is, pass label_only=True to act on the label alone.",
+            [],
+            "no-key",
+        )
     cubes = list_live_cubes(client, name)
     foreign = [c.id for c in cubes if c.labels.get(SANDBOX_LABEL) != name]
     if foreign:
@@ -83,8 +99,8 @@ def sandbox_down(
     for cube in cubes:
         if cube.data.termination_protection:
             skipped.append(DownSkip(cube.id, "protected"))
-        elif private_key is not None and cube.labels.get(SANDBOX_ID_LABEL) != sandbox_owner_id(
-            client.space_id, name, private_key, cube.id
+        elif private_key is not None and not is_owned_cube(
+            cube, client.space_id, name, private_key
         ):
             skipped.append(DownSkip(cube.id, "not-owned"))
         else:
@@ -194,12 +210,16 @@ def sandbox_status(
     passphrase: str | None = None,
     spec: SandboxSpec | None = None,
     secret_values: Mapping[str, str | Secret] | None = None,
+    run_ready: bool = False,
 ) -> SandboxStatusResult:
     """The state of a sandbox: what the API says about its Cube, and with a ``private_key`` and
-    the ``spec``, whether its ``ready`` check passes and whether each of its ``ports`` is
-    listening.
+    the ``spec``, whether each of its ``ports`` is listening and whether a ``ready`` check of kind
+    port passes.
 
-    ``secret_values`` is only used to mask command output in the notes.
+    A ``ready`` that is a command or a URL is run on the Cube only with ``run_ready=True``: it
+    runs with the secrets loaded, and a spec you did not write could make it print them. Its
+    output is masked with the values in ``secret_values`` and in the Cube's ``secrets.env``, which
+    is best effort. ``secret_values`` is otherwise only used to mask command output in the notes.
     """
     cubes = find_sandbox_cubes(client, name)
     notes: list[str] = []
@@ -233,15 +253,21 @@ def sandbox_status(
         ssh = {"host": shell.host, "port": shell.port, "user": shell.user}
         # The ready command sees the secrets (the Cube loads secrets.env for it), and a note may
         # carry what it prints: mask with the values the Cube holds, not only the ones given.
-        try:
-            held = shell.run(
-                ["/bin/sh", "-c", 'cat "$HOME/.krova/secrets.env" 2>/dev/null || true'],
-                timeout=10.0,
+        if run_ready:
+            try:
+                held = shell.run(
+                    ["/bin/sh", "-c", 'cat "$HOME/.krova/secrets.env" 2>/dev/null || true'],
+                    timeout=10.0,
+                )
+                mask = mask_secrets([*given, *parse_env_file(held.stdout)])
+            except Exception:  # noqa: BLE001 - without them the given values still mask
+                pass
+        if spec.ready is not None and not run_ready and spec.ready.kind != "port":
+            notes.append(
+                "ready was not checked: it is a command or a URL, which status runs only with "
+                "run_ready=True (it runs with the secrets loaded)."
             )
-            mask = mask_secrets([*given, *parse_env_file(held.stdout)])
-        except Exception:  # noqa: BLE001 - without them the given values still mask
-            pass
-        if spec.ready is not None:
+        elif spec.ready is not None:
             passed, detail = check_ready(shell, spec, spec.ready, mask, 20.0)
             ready = passed
             if not passed:

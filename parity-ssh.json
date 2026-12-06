@@ -80,7 +80,7 @@
       "python": [
         {
           "symbol": "krova.sandbox:sandbox_up",
-          "params": ["client", "spec", "private_key", "passphrase", "public_key", "secret_values", "keep_on_failure", "read_file", "on_event", "on_output", "poll_interval", "boot_timeout", "ssh_timeout", "ssh_retry", "idempotency_key"]
+          "params": ["client", "spec", "private_key", "passphrase", "public_key", "secret_values", "keep_on_failure", "read_file", "on_event", "on_output", "poll_interval", "boot_timeout", "ssh_timeout", "ssh_retry", "idempotency_key", "ownership_wait"]
         },
         {
           "symbol": "krova.sandbox:Sandbox.create",
@@ -92,7 +92,7 @@
     "sandbox.down": {
       "node": ["sandbox:sandboxDown", "sandbox:Sandbox.down"],
       "python": [
-        { "symbol": "krova.sandbox:sandbox_down", "params": ["client", "name", "stop", "allow_many", "private_key"] },
+        { "symbol": "krova.sandbox:sandbox_down", "params": ["client", "name", "stop", "allow_many", "private_key", "label_only"] },
         { "symbol": "krova.sandbox:Sandbox.down", "params": ["stop", "allow_many"] }
       ],
       "readme": "sandbox_down"
@@ -102,7 +102,7 @@
       "python": [
         {
           "symbol": "krova.sandbox:sandbox_status",
-          "params": ["client", "name", "private_key", "passphrase", "spec", "secret_values"]
+          "params": ["client", "name", "private_key", "passphrase", "spec", "secret_values", "run_ready"]
         },
         { "symbol": "krova.sandbox:Sandbox.status", "params": [] }
       ],

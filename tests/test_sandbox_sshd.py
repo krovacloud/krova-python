@@ -119,4 +119,4 @@ def test_running_it_again_finds_the_cube_and_down_deletes_it(world):
 
     assert again.created is False and len(fx.cubes) == 1
     assert (home / "start.count").read_text() == "s\n"
-    assert sandbox_down(fx.client, "real").found == 1
+    assert sandbox_down(fx.client, "real", private_key=fx.private_key).found == 1

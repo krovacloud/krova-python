@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import stat
 import traceback
 
@@ -100,12 +101,13 @@ def test_creates_a_cube_with_the_specs_body_no_user_data_the_label_and_an_idempo
     assert body["region"] == "us-east"
     assert body["sandbox"] is True and body["deleteAfter"] == 120
     assert body["idleTimeoutMinutes"] == 30 and body["idleAction"] == "delete"
-    # The create-time marker is replaced by sandbox-id right after (see test_sandbox_review2).
+    # The create-time marker sandbox-run is replaced by sandbox-id right after (see
+    # test_sandbox_review2).
     assert body["labels"]["team"] == "ml" and body["labels"]["sandbox"] == "demo"
-    assert set(body["labels"]) == {"team", "sandbox", "sandbox-nonce"}
+    assert set(body["labels"]) == {"team", "sandbox", "sandbox-run"}
     assert body["sshPublicKey"] == public_key_of(fx.private_key)
     assert "userData" not in body
-    assert len(posts(fx)[0].headers["idempotency-key"]) >= 16
+    assert re.fullmatch(r"sandbox-[0-9a-f]{32}-\d+", posts(fx)[0].headers["idempotency-key"])
     assert result.created is True and result.name == "demo" and result.user == "ubuntu"
     assert result.secrets == ["TOKEN"]
     assert result.spec_hash is not None and result.spec_hash.startswith("h1-")
@@ -529,10 +531,10 @@ def test_no_command_line_the_fake_sshd_saw_holds_a_secret_value_or_a_private_key
 
 
 def test_down_deletes_the_cube_found_by_label_and_no_other(fx):
-    fx.add_cube("demo", labels={"sandbox": "demo"})
-    fx.add_cube("other", labels={"sandbox": "other"})
+    fx.add_own_cube("demo")
+    fx.add_own_cube("other")
 
-    result = sandbox_down(fx.client, "demo")
+    result = sandbox_down(fx.client, "demo", private_key=fx.private_key)
 
     assert (result.name, result.found) == ("demo", 1)
     assert [(a.id, a.action) for a in result.cubes] == [("cube_1", "delete")]
@@ -542,30 +544,30 @@ def test_down_deletes_the_cube_found_by_label_and_no_other(fx):
 
 
 def test_down_does_nothing_successfully_when_there_is_no_such_sandbox(fx):
-    result = sandbox_down(fx.client, "ghost")
+    result = sandbox_down(fx.client, "ghost", private_key=fx.private_key)
 
     assert (result.found, result.cubes) == (0, [])
     assert not fx.method_requests("DELETE")
 
 
 def test_down_powers_off_instead_when_asked_to_keep_it(fx):
-    fx.add_cube("demo", labels={"sandbox": "demo"})
+    fx.add_own_cube("demo")
 
-    result = sandbox_down(fx.client, "demo", stop=True)
+    result = sandbox_down(fx.client, "demo", stop=True, private_key=fx.private_key)
 
     assert [(a.id, a.action) for a in result.cubes] == [("cube_1", "stop")]
     assert fx.method_requests("POST", "/power-off") and not fx.method_requests("DELETE")
 
 
 def test_down_skips_a_cube_that_is_already_being_deleted(fx):
-    fx.add_cube("demo", labels={"sandbox": "demo"}, operation="deleting")
+    fx.add_own_cube("demo", operation="deleting")
 
-    assert sandbox_down(fx.client, "demo").found == 0
+    assert sandbox_down(fx.client, "demo", private_key=fx.private_key).found == 0
 
 
 def test_up_then_down_then_up_again_makes_a_new_cube(fx):
     up(fx, spec_of())
-    sandbox_down(fx.client, "demo")
+    sandbox_down(fx.client, "demo", private_key=fx.private_key)
 
     again = up(fx, spec_of())
 
@@ -575,7 +577,7 @@ def test_up_then_down_then_up_again_makes_a_new_cube(fx):
 def test_down_refuses_a_name_that_is_not_a_label_value_before_any_api_call(fx):
     for bad in ("a b", "x" * 64, "", "a,b", "a\n"):
         with pytest.raises(SpecError):
-            sandbox_down(fx.client, bad)
+            sandbox_down(fx.client, bad, private_key=fx.private_key)
 
     assert fx.requests == []
 
@@ -605,12 +607,12 @@ class MislabeledApi:
 
 
 def test_down_refuses_a_cube_without_the_sandboxs_own_label_and_touches_nothing(fx):
-    fx.add_cube("demo", labels={"sandbox": "demo"})
+    fx.add_own_cube("demo")
     fx.add_cube("somebody-elses-database", labels={"team": "data"})
     fx.add_cube("another-sandbox", labels={"sandbox": "other"})
 
     with pytest.raises(SandboxDownError) as caught:
-        sandbox_down(MislabeledApi(fx), "demo")
+        sandbox_down(MislabeledApi(fx), "demo", private_key=fx.private_key)
 
     assert sorted(caught.value.cube_ids) == ["cube_2", "cube_3"]
     assert not fx.method_requests("DELETE") and not fx.method_requests("POST", "/power-off")
@@ -620,21 +622,21 @@ def test_down_with_stop_refuses_a_foreign_cube_the_same_way(fx):
     fx.add_cube("somebody-elses-database", labels={"team": "data"})
 
     with pytest.raises(SandboxDownError):
-        sandbox_down(MislabeledApi(fx), "demo", stop=True)
+        sandbox_down(MislabeledApi(fx), "demo", stop=True, private_key=fx.private_key)
 
     assert not fx.method_requests("POST", "/power-off")
 
 
 def test_down_refuses_a_protected_cube_and_touches_nothing(fx):
-    fx.add_cube("demo", labels={"sandbox": "demo"}, terminationProtection=True)
+    fx.add_own_cube("demo", terminationProtection=True)
 
     with pytest.raises(SandboxDownError, match="termination protection") as caught:
-        sandbox_down(fx.client, "demo")
+        sandbox_down(fx.client, "demo", private_key=fx.private_key)
 
     assert caught.value.cube_ids == ["cube_1"]
     assert not fx.method_requests("DELETE")
     with pytest.raises(SandboxDownError):
-        sandbox_down(fx.client, "demo", stop=True)
+        sandbox_down(fx.client, "demo", stop=True, private_key=fx.private_key)
     assert not fx.method_requests("POST", "/power-off")
 
 
@@ -680,8 +682,11 @@ def test_status_checks_ready_and_ports_over_ssh_with_a_key_and_the_spec(fx):
         "demo",
         private_key=fx.private_key,
         spec=spec_of(ready='test -f "$HOME/ok"', ports=[1]),
+        run_ready=True,
     )
-    bad = sandbox_status(fx.client, "demo", private_key=fx.private_key, spec=spec_of(ready="false"))
+    bad = sandbox_status(
+        fx.client, "demo", private_key=fx.private_key, spec=spec_of(ready="false"), run_ready=True
+    )
 
     assert ok.checks == "done" and ok.ready is True
     assert ok.ports is not None and (ok.ports[0].port, ok.ports[0].listening) == (1, False)

@@ -14,6 +14,7 @@ import os
 import signal
 import time
 import urllib.parse
+import uuid
 
 import pytest
 from sandbox_fixture import SandboxFixture, start_sandbox_fixture
@@ -23,6 +24,7 @@ from krova import Sandbox, sandbox_down, sandbox_status, sandbox_up
 from krova.sandbox import (
     ResolvedSecret,
     SandboxDownError,
+    SandboxError,
     SandboxUpError,
     SecretsError,
     SpecError,
@@ -36,8 +38,8 @@ from krova.sandbox import (
     spec_hash,
     validate_spec,
 )
-from krova.sandbox.secret import parse_env_file, render_env_file
-from krova.sandbox.up import sandbox_owner_id
+from krova.sandbox.secret import parse_env_file, plain, render_env_file, secret_sources
+from krova.sandbox.up import idempotency_key_for, sandbox_owner_id
 
 pytestmark = pytest.mark.skipif(
     bool(tools_missing()), reason=f"needs {', '.join(tools_missing())} on this machine"
@@ -83,8 +85,6 @@ def test_the_owner_id_is_an_hmac_of_space_name_and_cube_id_keyed_with_the_ssh_ke
 
     got = sandbox_owner_id("spc_1", "demo", key, "cube_1")
 
-    # The message layout follows the coordinator's description of Node's fix (HMAC of Space, name
-    # and Cube id); it is not yet checked against a value computed by Node.
     assert got == expected and len(got) == 32
     assert got == sandbox_owner_id("spc_1", "demo", key.encode(), "cube_1")
     assert got != sandbox_owner_id("spc_2", "demo", key, "cube_1")
@@ -94,12 +94,50 @@ def test_the_owner_id_is_an_hmac_of_space_name_and_cube_id_keyed_with_the_ssh_ke
     assert key not in got
 
 
+PARITY_KEY = (
+    "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA\nline two\n"
+    "-----END OPENSSH PRIVATE KEY-----\n"
+)
+
+
+def test_the_owner_id_and_the_idempotency_key_equal_what_nodes_own_code_computed():
+    # Computed by Node's code (krova-node 7aba4ee: sandboxOwnerId, createBody, canonicalJson and
+    # stableIdempotencyKey) for the same inputs, in node:22, and copied here.
+    assert (
+        sandbox_owner_id("spc_1", "demo", PARITY_KEY, "cube_1")
+        == "b6f78e4c3a36c55554198391b5bab588"
+    )
+    assert (
+        sandbox_owner_id("spc_ü", "dëmo", "kéy ✓", "cube_é") == "83c97f42340026ac176046bda9be3184"
+    )
+    public = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExample comment"
+    now = 1_796_500_000_123
+    plain_spec = spec_of()
+    big = spec_of(
+        name="big",
+        image="debian-12",
+        resources={"vcpu": 4, "ramGb": 8, "diskGb": 40},
+        region="us-east",
+        ttl="2h",
+        idle={"after": "30m", "action": "delete"},
+        labels={"team": "ml", "a.b": "c"},
+    )
+    assert (
+        idempotency_key_for("spc_1", plain_spec, public, now_ms=now)
+        == "sandbox-c81fa99d1f623ed7e7469f8198c3bb1f-2994166"
+    )
+    assert (
+        idempotency_key_for("spc_1", big, public, now_ms=now)
+        == "sandbox-f687f339ff8dd251618a6bb6f22eeaff-2994166"
+    )
+
+
 def test_up_labels_the_cube_it_makes_and_a_second_up_finds_its_own_cube(fx):
     first = up(fx, spec_of(labels={"team": "ml"}))
     second = up(fx, spec_of(labels={"team": "ml"}))
 
     labels = fx.cubes[first.cube_id]["labels"]
-    # The create-time marker is gone, the id is bound to this Cube, the spec's labels are kept.
+    # The run marker is gone, the id is bound to this Cube, the spec's labels are kept.
     assert labels == {
         "team": "ml",
         "sandbox": "demo",
@@ -108,8 +146,13 @@ def test_up_labels_the_cube_it_makes_and_a_second_up_finds_its_own_cube(fx):
     assert second.created is False and second.cube_id == first.cube_id
     assert len(fx.method_requests("POST", "/cubes")) == 1
     create_body = json.loads(fx.method_requests("POST", "/cubes")[0].body)
-    assert set(create_body["labels"]) == {"team", "sandbox", "sandbox-nonce"}
-    assert len(fx.method_requests("PATCH")) == 1
+    assert set(create_body["labels"]) == {"team", "sandbox", "sandbox-run"}
+    run_id = create_body["labels"]["sandbox-run"]
+    assert str(uuid.UUID(run_id, version=4)) == run_id
+    # One PATCH, which replaces every label with the final set (no sandbox-run in it).
+    patches = fx.method_requests("PATCH")
+    assert len(patches) == 1
+    assert json.loads(patches[0].body) == {"labels": labels}
 
 
 def test_the_id_label_copied_onto_another_cube_proves_nothing(fx):
@@ -167,10 +210,16 @@ def test_down_given_the_key_leaves_a_hand_labeled_cube_alone(fx):
     assert not fx.method_requests("DELETE") and not fx.method_requests("POST")
 
 
-def test_down_without_a_key_has_only_the_label_to_go_on_and_says_so_in_the_docs(fx):
+def test_down_without_a_key_raises_before_any_call_unless_label_only_is_asked_for(fx):
     fx.add_cube("their-box", labels={"sandbox": "demo"})
 
-    result = sandbox_down(fx.client, "demo")
+    for stop in (False, True):
+        with pytest.raises(SandboxDownError, match="label_only") as caught:
+            sandbox_down(fx.client, "demo", stop=stop)
+        assert caught.value.reason == "no-key"
+    assert fx.requests == []
+
+    result = sandbox_down(fx.client, "demo", label_only=True)
 
     assert result.found == 1 and len(fx.method_requests("DELETE")) == 1
 
@@ -198,11 +247,11 @@ def test_down_with_allow_many_acts_on_the_owned_ones_and_reports_what_it_skipped
     assert len(fx.method_requests("DELETE")) == 1
 
 
-def test_down_with_allow_many_never_touches_a_protected_cube_without_a_key_either(fx):
+def test_down_with_allow_many_never_touches_a_protected_cube_with_label_only_either(fx):
     fx.add_cube("a", labels={"sandbox": "demo"}, terminationProtection=True)
     fx.add_cube("b", labels={"sandbox": "demo"})
 
-    result = sandbox_down(fx.client, "demo", allow_many=True)
+    result = sandbox_down(fx.client, "demo", allow_many=True, label_only=True)
 
     assert [a.id for a in result.cubes] == ["cube_2"]
     assert [(s.id, s.reason) for s in result.skipped] == [("cube_1", "protected")]
@@ -223,6 +272,18 @@ def test_the_sandbox_object_remembers_the_key_so_its_down_checks_ownership(fx, t
     assert sandbox.down().found == 1
 
 
+@pytest.mark.parametrize(
+    "key", ["sandbox", "sandbox-id", "sandbox-run", "krova.owner", "krova.x.y"]
+)
+def test_the_label_keys_sandbox_sandbox_id_sandbox_run_and_krova_dot_are_reserved(key):
+    with pytest.raises(SpecError, match="reserved") as caught:
+        validate_spec({"version": 1, "name": "a", "labels": {key: "x"}})
+
+    assert (
+        caught.value.issues[0].path == f"/labels/{key}" or "labels" in caught.value.issues[0].path
+    )
+
+
 def test_the_label_sandbox_id_is_reserved_and_30_labels_are_the_most():
     with pytest.raises(SpecError, match="sandbox-id"):
         validate_spec({"version": 1, "name": "a", "labels": {"sandbox-id": "x"}})
@@ -236,50 +297,151 @@ def test_the_label_sandbox_id_is_reserved_and_30_labels_are_the_most():
 # 2. A replayed create ---------------------------------------------------------------------------
 
 
-def test_a_replayed_create_of_a_live_cube_is_not_ours_and_is_never_deleted(fx):
-    first = fx.add_own_cube("demo", state="pending")
-    # Find lags: the list does not show the Cube yet, but the create answers with it.
-    fx.replay_next = first["id"]
-    real_list = fx.client.cubes.list
-    fx.client.cubes.list = lambda **kw: []  # type: ignore[method-assign]
-    try:
-        with pytest.raises(SandboxUpError, match="not made by this call") as caught:
-            up(fx, spec_of(create="exit 1"))
-    finally:
-        fx.client.cubes.list = real_list  # type: ignore[method-assign]
+class HidesCubes:
+    """An API whose list lags: its first ``hide`` list calls show no Cube, though the create
+    answers with one."""
 
-    assert caught.value.deleted is False and caught.value.cube_id == first["id"]
+    def __init__(self, fx, hide: int = 1_000_000) -> None:
+        self.fx = fx
+        self.hide = hide
+
+    def __getattr__(self, name):
+        return getattr(self.fx.client, name)
+
+    @property
+    def cubes(self):
+        real = self.fx.client.cubes
+        outer = self
+
+        class Lagging:
+            def list(self, **kwargs):
+                if outer.hide > 0:
+                    outer.hide -= 1
+                    return []
+                return real.list(**kwargs)
+
+            def __getattr__(self, name):
+                return getattr(real, name)
+
+        return Lagging()
+
+
+def bind_after(fx, gets: int, name: str = "demo"):
+    """An ``on_get`` hook that gives a Cube the id label after ``gets`` reads, as the other run's
+    own label update would."""
+    count = {"n": 0}
+
+    def hook(cube):
+        count["n"] += 1
+        if count["n"] >= gets:
+            cube["labels"] = {"sandbox": name, "sandbox-id": fx.owner_id(name, cube["id"])}
+
+    fx.on_get = hook
+    return count
+
+
+def test_a_cube_another_run_has_made_but_not_yet_bound_is_waited_for_then_used(fx):
+    fx.add_cube("demo", labels={"sandbox": "demo", "sandbox-run": "another-run"})
+    count = bind_after(fx, 3)
+
+    result = up(fx, spec_of(create="touch $HOME/x"), ownership_wait=5.0)
+
+    assert result.created is False and result.cube_id == "cube_1"
+    assert count["n"] >= 3 and not fx.method_requests("POST", "/cubes")
+    assert (fx.home / "x").exists() and not fx.method_requests("DELETE")
+
+
+def test_a_cube_another_run_made_and_never_bound_is_refused_and_nothing_is_sent(fx):
+    fx.add_cube("demo", labels={"sandbox": "demo", "sandbox-run": "another-run"})
+
+    with pytest.raises(SandboxUpError, match="sandbox-id") as caught:
+        up(fx, spec_of(secrets=["TOKEN"]), secret_values={"TOKEN": SECRET}, ownership_wait=0.1)
+
+    assert caught.value.deleted is False and caught.value.phase == "find"
+    assert fx.commands == [] and not fx.method_requests("DELETE")
+    assert not fx.method_requests("POST", "/cubes")
+
+
+def test_up_deletes_the_cube_it_made_when_it_cannot_bind_it_to_its_owner(fx):
+    fx.fail_patch_with = (400, "labels refused")
+
+    with pytest.raises(SandboxUpError) as caught:
+        up(fx, spec_of(secrets=["TOKEN"]), secret_values={"TOKEN": SECRET})
+
+    assert caught.value.deleted is True and caught.value.cube_id == "cube_1"
+    assert len(fx.method_requests("DELETE")) == 1 and fx.commands == []
+
+
+def test_a_run_whose_create_is_answered_with_another_runs_cube_never_deletes_it(fx):
+    other = fx.add_cube("demo", labels={"sandbox": "demo", "sandbox-run": "another-run"})
+    fx.replay_next = other["id"]  # the create is answered with the other run's Cube
+    bind_after(fx, 2)
+
+    with pytest.raises(SandboxUpError) as caught:
+        sandbox_up(
+            HidesCubes(fx, hide=1),
+            spec_of(create="exit 1"),
+            private_key=fx.private_key,
+            poll_interval=0.005,
+            ssh_retry=0.02,
+            ownership_wait=5.0,
+        )
+
+    assert caught.value.deleted is False and caught.value.cube_id == other["id"]
     assert not fx.method_requests("DELETE")
 
 
-def test_a_replayed_create_of_a_live_cube_is_reported_as_not_created(fx):
-    first = fx.add_own_cube("demo")
-    fx.replay_next = first["id"]
-    real_list = fx.client.cubes.list
-    fx.client.cubes.list = lambda **kw: []  # type: ignore[method-assign]
-    try:
-        result = up(fx, spec_of())
-    finally:
-        fx.client.cubes.list = real_list  # type: ignore[method-assign]
+def test_a_run_whose_create_is_answered_with_a_cube_that_is_never_bound_leaves_it_alone(fx):
+    other = fx.add_cube("demo", labels={"sandbox": "demo", "sandbox-run": "another-run"})
+    fx.replay_next = other["id"]
 
-    assert result.created is False and result.cube_id == first["id"]
-    assert len(fx.method_requests("POST", "/cubes")) == 1
+    with pytest.raises(SandboxUpError, match="sandbox-id") as caught:
+        sandbox_up(
+            HidesCubes(fx, hide=1),
+            spec_of(),
+            private_key=fx.private_key,
+            poll_interval=0.005,
+            ownership_wait=0.1,
+        )
+
+    assert caught.value.deleted is False and fx.commands == []
+    assert not fx.method_requests("DELETE")
 
 
-def test_every_run_sends_its_own_key_so_up_after_down_never_meets_the_old_cube(fx):
+def test_a_422_for_a_reused_key_finds_the_sandbox_the_other_run_made(fx):
+    # The real API ties a key to its first body, and the body holds a run label of its own: a
+    # second run under the same derived key is answered 422. It then looks for the sandbox.
+    fx.fingerprint_keys = True
     first = up(fx, spec_of())
-    sandbox_down(fx.client, "demo")
+
+    again = sandbox_up(
+        HidesCubes(fx, hide=1),
+        spec_of(),
+        private_key=fx.private_key,
+        poll_interval=0.005,
+        ssh_retry=0.02,
+    )
+
+    posts = fx.method_requests("POST", "/cubes")
+    assert again.created is False and again.cube_id == first.cube_id and len(posts) == 2
+    assert posts[0].headers["idempotency-key"] == posts[1].headers["idempotency-key"]
+
+
+def test_a_422_for_a_reused_key_with_no_such_sandbox_asks_again_under_a_new_key(fx):
+    fx.fingerprint_keys = True
+    first = up(fx, spec_of())
+    sandbox_down(fx.client, "demo", private_key=fx.private_key)
 
     again = up(fx, spec_of())
 
     posts = fx.method_requests("POST", "/cubes")
-    assert again.created is True and again.cube_id != first.cube_id and len(posts) == 2
-    assert posts[0].headers["idempotency-key"] != posts[1].headers["idempotency-key"]
+    assert again.created is True and again.cube_id != first.cube_id and len(posts) == 3
+    assert posts[2].headers["idempotency-key"].startswith(posts[0].headers["idempotency-key"] + "-")
 
 
 def test_a_replay_of_a_deleted_cube_is_retried_once_when_the_key_was_derived(fx):
     first = up(fx, spec_of())
-    sandbox_down(fx.client, "demo")
+    sandbox_down(fx.client, "demo", private_key=fx.private_key)
     fx.replay_next = first.cube_id  # the API answers with the first request's snapshot
 
     again = up(fx, spec_of())
@@ -312,16 +474,14 @@ def test_a_replay_of_a_cube_that_is_gone_for_good_is_retried_too(fx):
 
 
 def test_a_replay_under_a_key_the_caller_gave_is_never_retried_and_never_adopted(fx):
-    first = up(fx, spec_of(), idempotency_key="my-own-key-1234567890")
-    sandbox_down(fx.client, "demo")
+    up(fx, spec_of(), idempotency_key="my-own-key-1234567890")
+    sandbox_down(fx.client, "demo", private_key=fx.private_key)
 
-    with pytest.raises(SandboxUpError, match="Idempotency-Key") as caught:
+    with pytest.raises(SandboxError, match="Idempotency-Key"):
         up(fx, spec_of(), idempotency_key="my-own-key-1234567890")
 
-    assert caught.value.deleted is False
     assert len(fx.method_requests("POST", "/cubes")) == 2
     assert len(fx.method_requests("DELETE")) == 1  # only the down; the replayed Cube is not ours
-    assert first.cube_id == caught.value.cube_id
 
 
 def test_the_cube_a_create_returns_is_checked_for_its_label_and_protection_again(fx):
@@ -466,7 +626,7 @@ def test_an_absolute_from_outside_the_folder_is_refused_also_in_a_base_file(tmp_
     )
     child = write(tmp_path / "app" / "krova.yaml", "extends: ../base/b.yaml\n")
 
-    with pytest.raises(SpecError, match="inside the folder of the spec") as caught:
+    with pytest.raises(SpecError, match="outside the folder of the spec") as caught:
         load_spec_file(child)
 
     assert caught.value.issues[0].path == "/files/0/from"
@@ -513,11 +673,26 @@ def test_status_masks_its_notes_with_the_values_it_finds_in_secrets_env(fx):
     spec = spec_of(secrets=["TOKEN"], ready={"run": 'echo "token=$TOKEN" >&2; exit 1'})
 
     # No secret_values: the status call does not know the value, only the Cube does.
-    result = sandbox_status(fx.client, "demo", private_key=fx.private_key, spec=spec)
+    result = sandbox_status(
+        fx.client, "demo", private_key=fx.private_key, spec=spec, run_ready=True
+    )
 
     notes = " ".join(result.notes)
     assert result.checks == "done" and result.ready is False
     assert "token=***" in notes and SECRET not in notes
+
+
+def test_status_runs_a_ready_command_or_url_only_when_asked_to(fx):
+    up(fx, spec_of(secrets=["TOKEN"]), secret_values={"TOKEN": SECRET})
+    marker = fx.home / "ran"
+    spec = spec_of(secrets=["TOKEN"], ready={"run": f"touch {marker}"})
+
+    quiet = sandbox_status(fx.client, "demo", private_key=fx.private_key, spec=spec)
+
+    assert quiet.checks == "done" and quiet.ready is None and not marker.exists()
+    assert "run_ready=True" in " ".join(quiet.notes)
+    loud = sandbox_status(fx.client, "demo", private_key=fx.private_key, spec=spec, run_ready=True)
+    assert loud.ready is True and marker.exists()
 
 
 # 6. Errors that must be a SpecError -------------------------------------------------------------
@@ -587,3 +762,51 @@ def test_a_secret_with_a_lone_surrogate_is_sized_and_written_without_an_encode_e
     got = resolve_secrets(declared(("T", "T")), env={"T": "abcd\ud800"}, allow_env=["T"])
 
     assert bytes(render_env_file(got.values)) == "T='abcd�'\n".encode()
+
+
+# 7. Round 3: parity with Node's last fixes -------------------------------------------------------
+
+
+def test_a_link_that_points_to_nothing_is_refused_at_load(tmp_path):
+    folder = tmp_path / "proj"
+    folder.mkdir()
+    (folder / "link.txt").symlink_to(tmp_path / "not-there.txt")
+    spec_file = write(
+        folder / "krova.yaml", "version: 1\nname: a\nfiles: [{path: /a, from: link.txt}]\n"
+    )
+
+    with pytest.raises(SpecError, match="points to nothing") as caught:
+        load_spec_file(spec_file)
+
+    assert caught.value.issues[0].path == "/files/0/from"
+
+
+def test_control_characters_in_the_names_of_secret_sources_become_question_marks():
+    sources = secret_sources(
+        declared(
+            ("A", "file:/tmp/x\x1b[2Jy\nz"),
+            ("B", "ENV\x1b[31mRED"),
+            ("C", "file:/tmp/a b\x85c\x7fd"),
+        )
+    )
+
+    assert sources == [
+        "A (file /tmp/x?[2Jy?z)",
+        "B (environment variable ENV?[31mRED)",
+        "C (file /tmp/a b?c?d)",
+    ]
+    assert plain("ok text") == "ok text" and plain("\x1b\x07") == "??"
+
+
+def test_sighup_is_an_interrupt_like_sigterm_and_the_cube_is_deleted(fx):
+    def hang_up(event):
+        if (event.phase, event.status) == ("create", "start"):
+            os.kill(os.getpid(), signal.SIGHUP)
+            time.sleep(1)  # the handler raises here, on the main thread
+
+    before = signal.getsignal(signal.SIGHUP)
+    with pytest.raises(KeyboardInterrupt, match="was deleted"):
+        up(fx, spec_of(create="echo hi"), on_event=hang_up)
+
+    assert len(fx.method_requests("DELETE")) == 1
+    assert signal.getsignal(signal.SIGHUP) is before

@@ -54,6 +54,7 @@ class Sandbox:
         ssh_timeout: float = 180.0,
         ssh_retry: float = 2.0,
         idempotency_key: str | None = None,
+        ownership_wait: float = 20.0,
     ) -> Sandbox:
         """Read the spec, read its secrets from this machine, and run ``sandbox_up``: find the
         Cube by its label ``sandbox=<name>`` or create it, write env and secrets over SSH, and run
@@ -108,6 +109,7 @@ class Sandbox:
             ssh_timeout=ssh_timeout,
             ssh_retry=ssh_retry,
             idempotency_key=idempotency_key,
+            ownership_wait=ownership_wait,
         )
         return cls(client, result, private_key)
 

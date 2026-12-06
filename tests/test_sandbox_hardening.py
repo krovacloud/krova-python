@@ -6,8 +6,8 @@ truncation, a derived Idempotency-Key, SIGTERM, and the small ones."""
 from __future__ import annotations
 
 import base64
-import json
 import os
+import re
 import signal
 import threading
 import time
@@ -89,7 +89,7 @@ def test_a_hand_labeled_foreign_cube_that_is_protected_is_left_alone_by_up_and_d
         up(fx, spec_of())
     for stop in (False, True):
         with pytest.raises(SandboxDownError):
-            sandbox_down(fx.client, "demo", stop=stop)
+            sandbox_down(fx.client, "demo", stop=stop, private_key=fx.private_key)
 
     assert fx.commands == []
     assert not fx.method_requests("DELETE") and not fx.method_requests("POST")
@@ -102,17 +102,17 @@ def test_status_only_reads_so_it_works_on_a_protected_cube(fx):
 
 
 def test_down_refuses_more_than_one_match_unless_asked_and_up_says_how(fx):
-    fx.add_cube("demo", labels={"sandbox": "demo"})
-    fx.add_cube("demo-2", labels={"sandbox": "demo"})
+    fx.add_own_cube("demo")
+    fx.add_own_cube("demo-2", sandbox="demo")
 
     with pytest.raises(SandboxDownError, match="allow_many") as caught:
-        sandbox_down(fx.client, "demo")
+        sandbox_down(fx.client, "demo", private_key=fx.private_key)
     assert caught.value.cube_ids == ["cube_1", "cube_2"]
     assert not fx.method_requests("DELETE")
     with pytest.raises(SpecError, match="allow_many"):
         up(fx, spec_of())
 
-    result = sandbox_down(fx.client, "demo", allow_many=True)
+    result = sandbox_down(fx.client, "demo", allow_many=True, private_key=fx.private_key)
 
     assert result.found == 2 and len(fx.method_requests("DELETE")) == 2
 
@@ -177,7 +177,7 @@ def test_a_baked_file_may_not_leave_the_specs_folder(tmp_path):
             tmp_path / "proj" / "krova.yaml",
             f"version: 1\nname: a\nfiles: [{{path: /a, from: '{source}', phase: setup}}]\n",
         )
-        with pytest.raises(SpecError, match="inside the folder of the spec") as caught:
+        with pytest.raises(SpecError, match="outside the folder of the spec") as caught:
             load_spec_file(spec_file)
         assert caught.value.issues[0].path == "/files/0/from"
     spec_file = write(
@@ -197,7 +197,7 @@ def test_a_symlink_inside_the_folder_that_points_outside_is_refused(tmp_path):
         folder / "krova.yaml", "version: 1\nname: a\nfiles: [{path: /a, from: link.txt}]\n"
     )
 
-    with pytest.raises(SpecError, match="inside the folder of the spec"):
+    with pytest.raises(SpecError, match="outside the folder of the spec"):
         load_spec_file(spec_file)
 
 
@@ -391,16 +391,24 @@ def test_up_refuses_a_short_secret_value_before_any_api_call(fx):
 
 
 def test_the_key_is_the_same_for_the_same_create_and_differs_when_the_body_does(fx):
-    a = idempotency_key_for(spec_of(), "ssh-ed25519 AAAA")
+    start = 1_000_000 * 600_000  # the first millisecond of a 10-minute window
 
-    assert a == idempotency_key_for(spec_of(), "ssh-ed25519 AAAA")
-    assert a != idempotency_key_for(spec_of(setup="echo hi"), "ssh-ed25519 AAAA")
-    assert a != idempotency_key_for(spec_of(ttl="2h"), "ssh-ed25519 AAAA")
-    assert a != idempotency_key_for(spec_of(name="other"), "ssh-ed25519 AAAA")
-    assert a != idempotency_key_for(spec_of(), "ssh-ed25519 BBBB")
-    assert a.startswith("sandbox-demo-") and 16 <= len(a) <= 255
-    odd = idempotency_key_for(spec_of(name="a.b_c-d"), "k")
-    assert all(c.isalnum() or c in "-_" for c in odd)
+    def key(spec, public="ssh-ed25519 AAAA", space="spc_1", now=start):
+        return idempotency_key_for(space, spec, public, now_ms=now)
+
+    a = key(spec_of())
+
+    assert a == key(spec_of())
+    assert a == key(spec_of(setup="echo hi"))  # setup is not part of the create body
+    assert a != key(spec_of(ttl="2h"))
+    assert a != key(spec_of(name="other"))
+    assert a != key(spec_of(), public="ssh-ed25519 BBBB")
+    assert a != key(spec_of(), space="spc_2")
+    # The window is 10 minutes: the same inside it, another one after it.
+    assert a == key(spec_of(), now=start + 599_999)
+    assert a != key(spec_of(), now=start + 600_000)
+    assert a.endswith("-1000000")
+    assert re.fullmatch(r"sandbox-[0-9a-f]{32}-\d+", a)
 
 
 def test_up_sends_the_derived_key_and_an_explicit_key_still_wins(fx):
@@ -409,20 +417,26 @@ def test_up_sends_the_derived_key_and_an_explicit_key_still_wins(fx):
     up(fx, spec_of(), idempotency_key="my-own-key-1234567890")
 
     keys = [r.headers["idempotency-key"] for r in fx.method_requests("POST", "/cubes")]
-    nonce = json.loads(fx.method_requests("POST", "/cubes")[0].body)["labels"]["sandbox-nonce"]
-    assert keys[0] == idempotency_key_for(spec_of(), public_key_of(fx.private_key), nonce=nonce)
+    assert re.fullmatch(r"sandbox-[0-9a-f]{32}-\d+", keys[0])
+    assert (
+        keys[0].split("-")[1]
+        == idempotency_key_for("spc_1", spec_of(), public_key_of(fx.private_key)).split("-")[1]
+    )
     assert keys[1] == "my-own-key-1234567890"
 
 
-def test_up_after_down_does_not_get_the_deleted_cube_back_from_a_replayed_key(fx):
+def test_up_after_down_gets_a_new_cube_though_the_api_replays_the_old_one_for_the_same_key(fx):
     first = up(fx, spec_of())
-    sandbox_down(fx.client, "demo")
+    sandbox_down(fx.client, "demo", private_key=fx.private_key)
 
     again = up(fx, spec_of())
 
     posts = fx.method_requests("POST", "/cubes")
-    assert again.created is True and again.cube_id != first.cube_id and len(posts) == 2
-    assert posts[0].headers["idempotency-key"] != posts[1].headers["idempotency-key"]
+    keys = [p.headers["idempotency-key"] for p in posts]
+    assert again.created is True and again.cube_id != first.cube_id
+    # The second create is answered with the deleted Cube; the third asks again under a new key.
+    assert len(posts) == 3 and keys[0] == keys[1] != keys[2]
+    assert keys[2].startswith(keys[0] + "-")
 
 
 # 6. SIGTERM and Ctrl-C after the create ---------------------------------------------------------

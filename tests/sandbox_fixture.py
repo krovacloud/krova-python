@@ -12,6 +12,7 @@ from __future__ import annotations
 import base64
 import json
 import re
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -68,12 +69,21 @@ class SandboxFixture:
     # When set, the answer to the next create made here carries Idempotency-Replayed, as the
     # answer to a retry of the same request does.
     mark_first_answer_replayed: bool = False
+    # As the real API does: a key is bound to the body of its first request, and a second body
+    # under the same key is answered 422 idempotency_key_reused instead of being replayed.
+    fingerprint_keys: bool = False
+    # When set, every PATCH (label update) answers this status.
+    fail_patch_with: tuple[int, str] | None = None
+    # Called with the Cube dict on every GET of one Cube.
+    on_get: Callable[[dict[str, Any]], None] | None = None
     _snapshots: dict[str, dict[str, Any]] = field(default_factory=dict)
     _counter: int = 0
     _polls: dict[str, int] = field(default_factory=dict)
-    # Idempotency-Key to the first response it got: (Cube id, the body of the answer). The API
-    # keeps it for 24 hours, even after the Cube is deleted, and answers with this old snapshot.
-    _replays: dict[str, tuple[str, dict[str, Any]]] = field(default_factory=dict)
+    _lock: threading.RLock = field(default_factory=threading.RLock)
+    # Idempotency-Key to the first request it got: (Cube id, the body of the answer, the request
+    # body). The API keeps it for 24 hours, even after the Cube is deleted, and answers with this
+    # old snapshot.
+    _replays: dict[str, tuple[str, dict[str, Any], dict[str, Any]]] = field(default_factory=dict)
 
     def owner_id(self, name: str, cube_id: str) -> str:
         """The sandbox-id label value ``sandbox_up`` gives this Cube, with this key."""
@@ -202,9 +212,14 @@ def start_sandbox_fixture(home: Path, *, real: dict[str, Any] | None = None) -> 
             body = json.loads(request.content)
             key = request.headers.get("idempotency-key")
             replay = fx._replays.get(key) if key is not None else None
+            if replay is not None and fx.fingerprint_keys and replay[2] != body:
+                return send(
+                    422,
+                    {"error": "This Idempotency-Key was used with a different request body."},
+                )
             if fx.replay_next is not None:
                 snapshot = fx._snapshots.get(fx.replay_next)
-                replay = (fx.replay_next, snapshot or _wire(fx.cubes[fx.replay_next]))
+                replay = (fx.replay_next, snapshot or _wire(fx.cubes[fx.replay_next]), body)
                 fx.replay_next = None
             if replay is not None:
                 # The API replays the first response for the same key, even for a Cube that has
@@ -223,7 +238,7 @@ def start_sandbox_fixture(home: Path, *, real: dict[str, Any] | None = None) -> 
             first = _wire(cube)
             fx._snapshots[cube["id"]] = first
             if key is not None:
-                fx._replays[key] = (cube["id"], first)
+                fx._replays[key] = (cube["id"], first, body)
             if fx.on_create is not None:
                 fx.on_create(cube)
             if fx.mark_first_answer_replayed:
@@ -238,6 +253,9 @@ def start_sandbox_fixture(home: Path, *, real: dict[str, Any] | None = None) -> 
             return send(404, {"error": "Cube not found"})
         sub = match.group(2)
         if request.method == "PATCH" and sub is None:
+            if fx.fail_patch_with is not None:
+                status, message = fx.fail_patch_with
+                return send(status, {"error": message})
             patch = json.loads(request.content)
             if "labels" in patch:
                 cube["labels"] = dict(patch["labels"])  # labels are replaced, not merged
@@ -247,6 +265,8 @@ def start_sandbox_fixture(home: Path, *, real: dict[str, Any] | None = None) -> 
                 fx._polls[cube["id"]] = fx._polls.get(cube["id"], 0) + 1
                 if fx._polls[cube["id"]] > fx.boot_polls:
                     cube["state"] = "running"
+            if fx.on_get is not None:
+                fx.on_get(cube)
             return send(200, {"cube": _wire(cube)})
         if request.method == "GET" and sub == "/ssh":
             answer = {**fx.ssh_answer, "user": fx.ssh_answer.get("user", cube["sshUser"])}
@@ -270,7 +290,9 @@ def start_sandbox_fixture(home: Path, *, real: dict[str, Any] | None = None) -> 
             return send(200, {"success": True})
         return send(404, {"error": "not found"})
 
-    fx.client = Krova(
-        api_key="kro_test_key", space_id=SPACE, transport=httpx.MockTransport(handler)
-    )
+    def locked(request: httpx.Request) -> httpx.Response:
+        with fx._lock:  # tests may run two sandbox_up calls at once
+            return handler(request)
+
+    fx.client = Krova(api_key="kro_test_key", space_id=SPACE, transport=httpx.MockTransport(locked))
     return fx

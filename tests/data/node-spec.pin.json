@@ -1,7 +1,7 @@
 {
   "about": "Where tests/data/node-vectors.json and krova/sandbox/krova-spec-v1.json come from, and the git blob ids they had there. Edit them only by copying Node's files again and updating this pin. scripts/check_spec_drift.py compares them with Node's.",
   "source": "krovacloud/krova-node, packages/sdk/spec/",
-  "readFrom": "branch train/s2-sandbox-up (krova-node PR 116) at commit 1802e2689c44934a53e740f1380a51973ec40416, until it merges to main",
+  "readFrom": "branch train/s2-sandbox-up (krova-node PR 116) at commit 7aba4ee1587d92c8cbf729c0718da379ee194d4c, until it merges to main",
   "vectors": { "file": "tests/data/node-vectors.json", "node": "packages/sdk/spec/vectors.json", "blob": "2fe31d1745c3693d66b9ba3d7b63b01d70232065" },
   "schema": { "file": "krova/sandbox/krova-spec-v1.json", "node": "packages/sdk/spec/krova-spec-v1.json", "blob": "61e11f716036fcabc75d6db0a7c7abe622e18223" }
 }

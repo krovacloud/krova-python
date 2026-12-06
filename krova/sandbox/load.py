@@ -45,26 +45,42 @@ def _inside(path: str, folder: str) -> bool:
     return real_path == real_folder or real_path.startswith(real_folder.rstrip(os.sep) + os.sep)
 
 
-def _confined_path(source: str, directory: str, at: str) -> str:
-    """The real path of a ``from``, which must be inside the folder of the file that names it.
+# The folder (real path) that each ``from`` path stored in a loaded spec must still stay inside when
+# it is read, as in Node's loader. Keyed by the stored path.
+_READ_ROOTS: dict[str, str] = {}
 
-    Relative paths start in that folder, and every link is followed before the check, so neither
-    ``../x``, an absolute path nor a link that leads out of the folder gets through. The real
-    path is what is stored: ``read_baked_file`` checks again that it is still a real path, so a
-    file swapped for a link after the load is not read. A file that does not exist yet is checked
-    by where its name leads.
+
+def _confined_path(source: str, directory: str, at: str) -> str:
+    """The path a ``from`` names, made absolute, and refused unless it stays inside the folder of
+    the file that names it, also after links are followed.
+
+    A spec can come from a cloned repository, and ``from: /home/me/.ssh/id_ed25519`` would copy
+    that file to the Cube. Relative paths start in that folder. A link that points to nothing is
+    refused (it could be pointed anywhere before it is read). The real path is stored when the
+    file exists, the written path when it does not yet, and ``read_baked_file`` checks again that
+    it still leads into the folder: a path that did not exist now may be a link then.
     """
     if "\0" in source:
         raise _fail(at, "must not contain a NUL byte")
-    lexical = source if os.path.isabs(source) else os.path.join(directory, source)
-    real = os.path.realpath(lexical)
-    if not _inside(real, directory):
+    lexical = os.path.normpath(source if os.path.isabs(source) else os.path.join(directory, source))
+    real_dir = os.path.realpath(directory)
+    if os.path.islink(lexical) and not os.path.exists(lexical):
         raise _fail(
             at,
-            f"must be a file inside the folder of the spec ({directory}), with links followed. "
-            "Copy the file there, or send the text as content.",
+            f'"{source}" is a symbolic link that points to nothing. Remove it, or put the file in '
+            "the spec's folder.",
         )
-    return real
+    real = os.path.realpath(lexical)  # follows links as far as the path exists
+    if not _inside(real, real_dir):
+        raise _fail(
+            at,
+            f'"{source}" is outside the folder of the spec file. A file to copy must be inside '
+            "that folder (a symbolic link, or a link in a folder on the way, that leads out of it "
+            "does not count). Put a copy there, or send the text as content.",
+        )
+    stored = real if os.path.exists(lexical) else lexical
+    _READ_ROOTS[stored] = real_dir
+    return stored
 
 
 def _absolutize_paths(raw: dict[str, Any], directory: str) -> None:
@@ -162,14 +178,14 @@ def read_baked_file(file: SpecFile) -> bytes:
             f"The file {source} is not an absolute path. Give from as an absolute path, or load "
             "the spec from a file with load_spec_file.",
         )
-    if os.path.realpath(source) != source:
-        # The loader stores the real path of the file. If it is not one now, the file was swapped
-        # for a link (or the path goes through one) after the spec was checked: the link may lead
-        # out of the spec's folder, so nothing is read.
+    root = _READ_ROOTS.get(source)
+    if root is not None and not _inside(os.path.realpath(source), root):
+        # A path that came out of load_spec_file must still lead into the spec's folder now,
+        # after links are followed.
         raise _fail(
             "/files",
-            f"The file {source} is, or goes through, a link, so it is not read: it may lead out "
-            "of the folder of the spec. Give the real path of the file.",
+            f"The file {source} leads outside the folder of the spec file (a link was put there "
+            "after the spec was loaded) and is not read.",
         )
     try:
         if os.stat(source).st_size > MAX_BAKED_FILE_BYTES:

@@ -15,9 +15,11 @@ from .validate import NAME_PATTERN, NAME_RULE
 SANDBOX_LABEL = "sandbox"
 # The second label of a sandbox Cube: an id only the owner of the SSH key can work out.
 SANDBOX_ID_LABEL = "sandbox-id"
-# Only on the create request: a per-run random value that proves the Cube the API answers with is
-# the one this run asked for. ``sandbox_up`` replaces it with ``sandbox-id`` right after the create.
-SANDBOX_NONCE_LABEL = "sandbox-nonce"
+# The label a Cube carries only between its creation and the moment ``sandbox_up`` binds it to its
+# owner: a random value that belongs to one run. A run that finds its own value on the Cube the
+# API answered knows that this call made that Cube (and not an earlier call whose answer the API
+# repeated). It is replaced by ``sandbox-id`` at once, so the Cube keeps 32 labels at most.
+SANDBOX_RUN_LABEL = "sandbox-run"
 
 
 def sandbox_owner_id(space_id: str, name: str, private_key: str | bytes, cube_id: str) -> str:
@@ -40,6 +42,19 @@ def check_name(name: str) -> str:
     if not isinstance(name, str) or not NAME_PATTERN.match(name):
         raise SpecError([SpecIssue("/name", f"{NAME_RULE}.")])
     return name
+
+
+def is_owned_cube(cube: Cube, space_id: str, name: str, private_key: str | bytes) -> bool:
+    """True when the Cube carries the ``sandbox-id`` that this key works out for it."""
+    return cube.labels.get(SANDBOX_ID_LABEL) == sandbox_owner_id(
+        space_id, name, private_key, cube.id
+    )
+
+
+def final_labels(spec_labels: dict[str, str], name: str, owner_id: str) -> dict[str, str]:
+    """The labels a finished sandbox Cube carries: the spec's own, the name, and the id bound to
+    this Cube. Setting them replaces the create-time ``sandbox-run`` label."""
+    return {**spec_labels, SANDBOX_LABEL: name, SANDBOX_ID_LABEL: owner_id}
 
 
 def _operation(cube: Cube) -> str | None:

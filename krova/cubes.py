@@ -212,10 +212,6 @@ class Cube:
     def __init__(self, cubes: Cubes, data: CubeData) -> None:
         self._cubes = cubes
         self.data = data
-        # True on the Cube ``cubes.create`` returned when the API answered an Idempotency-Key it
-        # had already seen (header ``Idempotency-Replayed: true``): the Cube, and this snapshot of
-        # it, are from the first request with that key, not from this call.
-        self.replayed = False
 
     def __repr__(self) -> str:
         return f"Cube(id={self.id!r}, name={self.name!r}, state={self.state!r})"
@@ -543,9 +539,7 @@ class Cubes:
                 status=response.status_code,
                 request_id=response.headers.get("x-request-id"),
             )
-        cube = Cube(self, parsed.cube)
-        cube.replayed = response.headers.get("idempotency-replayed", "").lower() == "true"
-        return cube
+        return Cube(self, parsed.cube)
 
     def get(self, cube_id: str) -> Cube:
         response = self._transport.call(_get_cube, self._space_id, cube_id)
