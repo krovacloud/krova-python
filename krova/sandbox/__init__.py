@@ -44,6 +44,7 @@ from .secret import (
     mask_secrets,
     render_env_file,
     resolve_secrets,
+    secret_sources,
 )
 from .types import (
     ReadyCheck,
@@ -101,6 +102,7 @@ __all__ = [
     "sandbox_down",
     "sandbox_status",
     "sandbox_up",
+    "secret_sources",
     "spec_hash",
     "spec_schema",
     "validate_spec",

@@ -19,7 +19,7 @@ from yaml.nodes import MappingNode, Node, ScalarNode
 from .types import SpecError, SpecIssue
 
 # Longest spec text read. A spec is configuration, not data.
-MAX_SPEC_BYTES = 1024 * 1024
+MAX_SPEC_BYTES = 256 * 1024
 # The most aliases (``*name``) one document may use, and the most values it may hold.
 MAX_ALIASES = 20
 MAX_NODES = 200_000
@@ -133,7 +133,7 @@ def parse_spec_text(text: str) -> Any:
     """Read a spec from YAML or JSON text and return the plain value; it checks nothing else.
 
     Raises ``SpecError`` for a syntax error (with the line), a duplicate key, more than one
-    document, an unsafe tag, an alias bomb, empty input or text over 1 MB.
+    document, an unsafe tag, an alias bomb, empty input or text over 256 KB.
     """
     if len(text.encode("utf-8", "surrogatepass")) > MAX_SPEC_BYTES:
         raise _fail(f"The spec is too large: the limit is {MAX_SPEC_BYTES // 1024} KB.")

@@ -75,7 +75,9 @@ def test_the_text_comes_only_from_reveal_and_the_secret_cannot_be_changed_or_pic
 
 
 def test_reads_a_secret_from_the_environment_by_name_and_wraps_it():
-    result = resolve_secrets(declared(("TOKEN", "MY_TOKEN", True)), env={"MY_TOKEN": VALUE})
+    result = resolve_secrets(
+        declared(("TOKEN", "MY_TOKEN", True)), env={"MY_TOKEN": VALUE}, allow_env=["MY_TOKEN"]
+    )
 
     assert isinstance(result.values["TOKEN"], Secret)
     assert result.values["TOKEN"].reveal() == VALUE
@@ -85,7 +87,10 @@ def test_reads_a_secret_from_the_environment_by_name_and_wraps_it():
 def test_reads_the_process_environment_by_default(monkeypatch):
     monkeypatch.setenv("SANDBOX_TEST_SECRET_SOURCE", VALUE)
 
-    result = resolve_secrets(declared(("TOKEN", "SANDBOX_TEST_SECRET_SOURCE", True)))
+    result = resolve_secrets(
+        declared(("TOKEN", "SANDBOX_TEST_SECRET_SOURCE", True)),
+        allow_env=["SANDBOX_TEST_SECRET_SOURCE"],
+    )
 
     assert result.values["TOKEN"].reveal() == VALUE
 
@@ -94,17 +99,20 @@ def test_reads_a_file_and_drops_one_trailing_newline(tmp_path):
     path = tmp_path / "tok"
     path.write_text(VALUE + "\n")
 
-    assert resolve_secrets(declared(("T", f"file:{path}", True))).values["T"].reveal() == VALUE
+    here = {"spec_dir": tmp_path}
+    one = resolve_secrets(declared(("T", f"file:{path}", True)), **here)
+    assert one.values["T"].reveal() == VALUE
     path.write_text(VALUE + "\n\n")
-    assert (
-        resolve_secrets(declared(("T", f"file:{path}", True))).values["T"].reveal() == VALUE + "\n"
-    )
+    two = resolve_secrets(declared(("T", f"file:{path}", True)), **here)
+    assert two.values["T"].reveal() == VALUE + "\n"
 
 
 def test_a_missing_required_secret_lists_all_of_them_and_names_where_they_come_from():
     with pytest.raises(SecretsError) as caught:
         resolve_secrets(
-            declared(("A", "A", True), ("B", "OTHER", True), ("C", "C", True)), env={"C": VALUE}
+            declared(("A", "A", True), ("B", "OTHER", True), ("C", "C", True)),
+            env={"C": VALUE},
+            allow_env=["A", "OTHER", "C"],
         )
 
     message = str(caught.value)
@@ -115,23 +123,33 @@ def test_a_missing_required_secret_lists_all_of_them_and_names_where_they_come_f
 
 
 def test_an_optional_secret_with_no_value_is_skipped_and_an_empty_value_counts_as_none():
-    result = resolve_secrets(declared(("A", "A", False), ("B", "B", False)), env={"B": ""})
+    result = resolve_secrets(
+        declared(("A", "A", False), ("B", "B", False)), env={"B": ""}, allow_env=["A", "B"]
+    )
 
     assert result.values == {} and result.skipped == ["A", "B"]
 
 
 def test_refuses_krova_variables_a_bad_source_a_nul_and_oversize_values():
-    with pytest.raises(SecretsError, match="not allowed"):
-        resolve_secrets(declared(("T", "KROVA_API_KEY", True)), env={"KROVA_API_KEY": VALUE})
+    with pytest.raises(SecretsError, match="not allowed here"):
+        resolve_secrets(
+            declared(("T", "KROVA_API_KEY", True)),
+            env={"KROVA_API_KEY": VALUE},
+            allow_env=["KROVA_API_KEY"],
+        )
     with pytest.raises(SecretsError, match="environment variable name or file"):
-        resolve_secrets(declared(("T", "not a name", True)))
+        resolve_secrets(declared(("T", "not a name", True)), allow_env=["not a name"])
     with pytest.raises(SecretsError, match="NUL"):
-        resolve_secrets(declared(("T", "T", True)), env={"T": "a\0b"})
+        resolve_secrets(declared(("T", "T", True)), env={"T": "a\0b"}, allow_env=["T"])
     with pytest.raises(SecretsError, match="4096"):
-        resolve_secrets(declared(("T", "T", True)), env={"T": "x" * 4097})
+        resolve_secrets(declared(("T", "T", True)), env={"T": "x" * 4097}, allow_env=["T"])
     many = [(f"S{i}", f"S{i}", True) for i in range(9)]
     with pytest.raises(SecretsError, match="32 KB"):
-        resolve_secrets(declared(*many), env={f"S{i}": "x" * 4000 for i in range(9)})
+        resolve_secrets(
+            declared(*many),
+            env={f"S{i}": "x" * 4000 for i in range(9)},
+            allow_env=[f"S{i}" for i in range(9)],
+        )
 
 
 def test_a_secret_error_is_a_spec_error_and_never_holds_the_value(tmp_path):
@@ -139,7 +157,7 @@ def test_a_secret_error_is_a_spec_error_and_never_holds_the_value(tmp_path):
     bad.write_bytes(b"\xff\xfe")
 
     with pytest.raises(SpecError) as caught:
-        resolve_secrets(declared(("T", f"file:{bad}", True)))
+        resolve_secrets(declared(("T", f"file:{bad}", True)), spec_dir=tmp_path)
 
     assert isinstance(caught.value, SecretsError)
 

@@ -8,9 +8,11 @@ copied by accident into a log line, and gives its text only through ``reveal()``
 
 from __future__ import annotations
 
+import base64
 import os
 import re
-from collections.abc import Callable, Mapping, Sequence
+import urllib.parse
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, NoReturn
 
@@ -18,6 +20,7 @@ from .types import ResolvedSecret, SpecError, SpecIssue
 
 MAX_SECRET_BYTES = 4096
 MAX_SECRETS_TOTAL_BYTES = 32 * 1024
+MIN_SECRET_CHARS = 4
 _ENV_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*\Z")
 _REDACTED = "***"
 
@@ -84,20 +87,53 @@ class ResolvedSecrets:
     skipped: list[str] = field(default_factory=list)
 
 
+def check_secret_length(name: str, text: str) -> None:
+    """Refuse a value the output mask cannot protect: it would garble ordinary output, so it is
+    not masked, and so it must not be sent."""
+    if len(text) < MIN_SECRET_CHARS:
+        raise SecretsError(
+            f"Secret {name} is shorter than {MIN_SECRET_CHARS} characters. A secret must be at "
+            f"least {MIN_SECRET_CHARS} characters, because the output mask cannot tell a shorter "
+            "one from ordinary text."
+        )
+
+
 def _describe_source(source: str) -> str:
     return f"file {source[5:]}" if source.startswith("file:") else f"environment variable {source}"
 
 
+def secret_sources(declared: Sequence[ResolvedSecret]) -> list[str]:
+    """Where the spec says each secret is read on this machine: names and places, never values.
+    For example ``API_TOKEN (environment variable MY_TOKEN)``."""
+    return [f"{s.name} ({_describe_source(s.from_)})" for s in declared]
+
+
+def _inside(path: str, folder: str) -> bool:
+    real_path, real_folder = os.path.realpath(path), os.path.realpath(folder)
+    return real_path == real_folder or real_path.startswith(real_folder.rstrip(os.sep) + os.sep)
+
+
 def resolve_secrets(
-    declared: Sequence[ResolvedSecret], *, env: Mapping[str, str] | None = None
+    declared: Sequence[ResolvedSecret],
+    *,
+    env: Mapping[str, str] | None = None,
+    spec_dir: str | os.PathLike[str] | None = None,
+    allow_env: Sequence[str] = (),
+    allow_files: Sequence[str | os.PathLike[str]] = (),
 ) -> ResolvedSecrets:
     """Read the values of the secrets a spec names, from this machine.
 
     ``from`` is an environment variable name (read from ``env``, default ``os.environ``) or
-    ``file:<path>``. A missing required secret raises ``SecretsError`` listing all of them, so a
-    caller can stop before any API call. A value is at most 4096 bytes with no NUL byte, and all
-    together at most 32 KB. One trailing newline of a file is dropped. Variables that start with
-    ``KROVA_`` are never read.
+    ``file:<path>``. A spec can come from somewhere you do not control, and naming a source is
+    all it takes to send that source to a Cube, so nothing is read without your say-so: an
+    environment variable must be in ``allow_env``, and a file must be inside ``spec_dir`` (the
+    folder of the spec file, after links are resolved) or inside a folder or be a file listed in
+    ``allow_files``. The error lists the sources (names and places, never values).
+
+    A missing required secret raises ``SecretsError`` listing all of them, so a caller can stop
+    before any API call. A value is at most 4096 bytes, at least 4 characters (the output mask
+    cannot protect a shorter one), with no NUL byte, and all together at most 32 KB. One trailing
+    newline of a file is dropped. Variables that start with ``KROVA_`` are never read.
     """
     environment = os.environ if env is None else env
     values: dict[str, Secret] = {}
@@ -105,6 +141,27 @@ def resolve_secrets(
     missing: list[str] = []
     missing_text: list[str] = []
     total = 0
+
+    not_allowed = [
+        s
+        for s in declared
+        if (
+            s.from_ not in allow_env
+            if not s.from_.startswith("file:")
+            else not (
+                (spec_dir is not None and _inside(s.from_[5:], os.fspath(spec_dir)))
+                or any(_inside(s.from_[5:], os.fspath(a)) for a in allow_files)
+            )
+        )
+    ]
+    if not_allowed:
+        raise SecretsError(
+            "The spec reads secrets from this machine, and these sources are not allowed: "
+            f"{', '.join(secret_sources(not_allowed))}. Pass allow_env=[...] for environment "
+            "variables and allow_files=[...] for files outside the spec's folder (through "
+            "Sandbox.create: allow_secret_env and allow_secret_files) to say they are yours. "
+            "Nothing was created."
+        )
 
     for secret in declared:
         source = secret.from_
@@ -140,6 +197,7 @@ def resolve_secrets(
             raise SecretsError(
                 f"Secret {secret.name} contains a NUL byte, which a shell file cannot hold."
             )
+        check_secret_length(secret.name, text)
         size = len(text.encode("utf-8"))
         if size > MAX_SECRET_BYTES:
             raise SecretsError(
@@ -192,28 +250,85 @@ def render_env_file(variables: Mapping[str, str | Secret]) -> bytes:
     return _RedactedBytes("".join(lines).encode("utf-8"))
 
 
-def mask_secrets(values: Sequence[str | Secret]) -> Callable[[str], str]:
-    """A function that replaces each secret value in a text with ``***``, as a last guard on
-    output a person or a model will read.
+def _spellings(text: str) -> set[str]:
+    """The ways a command is likely to print a value: as it is, shell-quoted, base64 (standard
+    and URL-safe, with and without padding, and the whole three-byte groups on their own, which is
+    all that is left of it when more data follows) and percent-encoded."""
+    forms = {text, text.replace("'", "'\\''")}
+    raw = text.encode("utf-8")
+    for encode in (base64.b64encode, base64.urlsafe_b64encode):
+        whole = encode(raw).decode("ascii")
+        forms.update({whole, whole.rstrip("=")})
+        forms.add(encode(raw[: len(raw) - len(raw) % 3]).decode("ascii"))
+    forms.update({urllib.parse.quote(text, safe=""), urllib.parse.quote_plus(text)})
+    return {form for form in forms if len(form) >= MIN_SECRET_CHARS}
 
-    It is best effort: it cannot see a value that a command has changed (encoded, split, or cut).
-    Values under 4 characters are left alone so that a short one does not garble the text. The
-    shell-quoted spelling of a value is masked too.
+
+class SecretMasker:
+    """Replaces each secret value, in the spellings ``_spellings`` lists, with ``***``. Call it on a
+    whole text, or call ``stream()`` for output that arrives in chunks.
+
+    It is best effort: it cannot see a value that a command has changed in another way (split
+    over lines, reversed, encrypted, cut). Values under 4 characters are left alone so that a
+    short one does not garble the text; ``resolve_secrets`` refuses them.
     """
-    forms: set[str] = set()
-    for item in values:
-        text = item.reveal() if isinstance(item, Secret) else item
-        if len(text) < 4:
-            continue
-        forms.add(text)
-        forms.add(text.replace("'", "'\\''"))
-    ordered = sorted(forms, key=len, reverse=True)
-    if not ordered:
-        return lambda text: text
 
-    def mask(text: str) -> str:
-        for form in ordered:
-            text = text.replace(form, _REDACTED)
-        return text
+    def __init__(self, values: Sequence[str | Secret]) -> None:
+        forms: set[str] = set()
+        for item in values:
+            text = item.reveal() if isinstance(item, Secret) else item
+            if len(text) >= MIN_SECRET_CHARS:
+                forms |= _spellings(text)
+        ordered = sorted(forms, key=len, reverse=True)
+        self._pattern = re.compile("|".join(re.escape(f) for f in ordered)) if ordered else None
+        # A value that straddles two chunks starts at most this far from the end of the first.
+        self.hold = max((len(f) for f in ordered), default=1) - 1
 
-    return mask
+    def __call__(self, text: str) -> str:
+        return text if self._pattern is None else self._pattern.sub(_REDACTED, text)
+
+    def stream(self) -> StreamMask:
+        """A fresh state for one stream of output."""
+        return StreamMask(self)
+
+    def __repr__(self) -> str:
+        return "SecretMasker(***)"
+
+
+class StreamMask:
+    """Masks output that arrives in pieces. It holds back the last ``hold`` characters (the
+    longest spelling minus one) until more arrives, so a value split between two chunks is still
+    found; ``flush()`` gives the rest at the end. One per stream, not shared between threads."""
+
+    def __init__(self, masker: SecretMasker) -> None:
+        self._masker = masker
+        self._buffer = ""
+
+    def feed(self, text: str) -> str:
+        """Add a chunk and return the text that can no longer start a secret, masked."""
+        self._buffer += text
+        pattern = self._masker._pattern  # noqa: SLF001
+        if pattern is None:
+            out, self._buffer = self._buffer, ""
+            return out
+        cut = len(self._buffer) - self._masker.hold
+        if cut <= 0:
+            return ""
+        for match in pattern.finditer(self._buffer):
+            if match.start() >= cut:
+                break
+            cut = max(cut, match.end())
+        out, self._buffer = self._buffer[:cut], self._buffer[cut:]
+        return pattern.sub(_REDACTED, out)
+
+    def flush(self) -> str:
+        """The held-back text, masked. The stream is empty afterwards."""
+        out, self._buffer = self._buffer, ""
+        return self._masker(out)
+
+
+def mask_secrets(values: Sequence[str | Secret]) -> SecretMasker:
+    """A masker for these secret values: ``mask_secrets(values)(text)`` replaces each value in
+    ``text`` with ``***``, as a last guard on output a person or a model will read. See
+    ``SecretMasker``."""
+    return SecretMasker(values)

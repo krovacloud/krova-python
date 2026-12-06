@@ -39,6 +39,11 @@ def list_live_cubes(client: Any, name: str) -> list[Cube]:
     return [cube for cube in cubes if not is_gone(cube)]
 
 
+def protected_cube_ids(cubes: list[Cube]) -> list[str]:
+    """The ids of the Cubes that have termination protection."""
+    return [cube.id for cube in cubes if cube.data.termination_protection]
+
+
 def find_sandbox_cubes(client: Any, name: str) -> list[Cube]:
     """The live Cubes that carry the label ``sandbox=<name>``.
 

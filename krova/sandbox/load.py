@@ -39,15 +39,31 @@ def _read_text(file: str) -> str:
         raise _fail("", f"Cannot read the spec file {file}{code}.") from None
 
 
+def _inside(path: str, folder: str) -> bool:
+    """True when ``path``, with every link followed, is ``folder`` or below it."""
+    real_path, real_folder = os.path.realpath(path), os.path.realpath(folder)
+    return real_path == real_folder or real_path.startswith(real_folder.rstrip(os.sep) + os.sep)
+
+
 def _absolutize_paths(raw: dict[str, Any], directory: str) -> None:
     """Paths in a file are relative to that file; make them absolute so a merge of several files
-    is unambiguous."""
+    is unambiguous. A baked file (``files[].from``) must be inside the folder of the file that
+    names it, links followed: a spec you did not write must not be able to send ``~/.ssh`` or
+    ``/etc`` to a Cube."""
     files = raw.get("files")
     if isinstance(files, list):
-        for entry in files:
+        for index, entry in enumerate(files):
             if isinstance(entry, dict) and isinstance(entry.get("from"), str):
-                if not os.path.isabs(entry["from"]):
-                    entry["from"] = os.path.normpath(os.path.join(directory, entry["from"]))
+                source = entry["from"]
+                if not os.path.isabs(source):
+                    source = os.path.normpath(os.path.join(directory, source))
+                    entry["from"] = source
+                if not _inside(source, directory):
+                    raise _fail(
+                        f"/files/{index}/from",
+                        f"must be a file inside the folder of the spec ({directory}), with links "
+                        "followed. Copy the file there.",
+                    )
     secrets = raw.get("secrets")
     if isinstance(secrets, dict):
         for definition in secrets.values():
@@ -123,6 +139,14 @@ def read_baked_file(file: SpecFile) -> bytes:
     source = file.from_
     if source is None:
         raise _fail("/files", "A file has neither content nor from.")
+    if not os.path.isabs(source):
+        # A spec from a file has absolute paths already. A relative one comes from a mapping, has
+        # no folder to stay inside, and would be read from wherever the process happens to be.
+        raise _fail(
+            "/files",
+            f"The file {source} is not an absolute path. Give from as an absolute path, or load "
+            "the spec from a file with load_spec_file.",
+        )
     try:
         if os.stat(source).st_size > MAX_BAKED_FILE_BYTES:
             raise _fail("/files", f"The file {source} is over the 1 MB limit.")

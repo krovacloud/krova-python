@@ -97,7 +97,8 @@ def test_paths_in_a_file_are_relative_to_that_file(tmp_path):
     assert loaded.files[0].from_ == str(tmp_path / "base" / "data" / "a.txt")
     assert read_baked_file(loaded.files[0]) == b"hello\n"
     assert loaded.secrets[0].from_ == f"file:{tmp_path / 'app' / 'tok'}"
-    assert resolve_secrets(loaded.secrets).values["T"].reveal() == "s3cret"
+    got = resolve_secrets(loaded.secrets, spec_dir=tmp_path / "app")
+    assert got.values["T"].reveal() == "s3cret"
 
 
 def test_a_baked_file_from_disk_hashes_like_the_same_text_as_content(tmp_path):

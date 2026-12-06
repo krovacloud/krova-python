@@ -9,7 +9,7 @@ from typing import Any
 from ..errors import PortWaitTimeout
 from ..shell import CubeShell
 from .errors import SandboxDownError
-from .find import SANDBOX_LABEL, find_sandbox_cubes, list_live_cubes
+from .find import SANDBOX_LABEL, find_sandbox_cubes, list_live_cubes, protected_cube_ids
 from .secret import Secret, mask_secrets
 from .types import SandboxSpec
 from .up import check_ready
@@ -31,16 +31,20 @@ class SandboxDownResult:
     cubes: list[DownAction] = field(default_factory=list)
 
 
-def sandbox_down(client: Any, name: str, *, stop: bool = False) -> SandboxDownResult:
+def sandbox_down(
+    client: Any, name: str, *, stop: bool = False, allow_many: bool = False
+) -> SandboxDownResult:
     """Delete the sandbox found by its label ``sandbox=<name>`` (or power it off with ``stop``).
 
     Nothing found is a success with ``found == 0``, so it can run twice. A Cube already being
     deleted is not touched. The delete is queued: the Cube may take a moment to go.
 
     It acts only on a Cube that carries exactly the label ``sandbox=<name>``, and it never acts
-    on a Cube with termination protection. If the API returns a Cube without that label, or a
-    protected one, it raises ``SandboxDownError`` before it touches any Cube, so a wrong answer
-    from the API cannot make it delete something that is not this sandbox.
+    on a Cube with termination protection, in either mode. If the API returns a Cube without that
+    label, or a protected one, it raises ``SandboxDownError`` before it touches any Cube, so a
+    wrong answer from the API cannot make it delete something that is not this sandbox. One
+    sandbox is one Cube: with more than one match it raises too, unless ``allow_many`` says you
+    mean to end all of them.
     """
     cubes = list_live_cubes(client, name)
     foreign = [c.id for c in cubes if c.labels.get(SANDBOX_LABEL) != name]
@@ -50,13 +54,21 @@ def sandbox_down(client: Any, name: str, *, stop: bool = False) -> SandboxDownRe
             f"({', '.join(foreign)}). Nothing was changed.",
             foreign,
         )
-    protected = [c.id for c in cubes if c.data.termination_protection]
+    protected = protected_cube_ids(cubes)
     if protected:
         raise SandboxDownError(
             f"The Cubes {', '.join(protected)} have termination protection, so sandbox down "
             "leaves them alone. Turn the protection off first if you want to end them. "
             "Nothing was changed.",
             protected,
+        )
+    if len(cubes) > 1 and not allow_many:
+        ids = [c.id for c in cubes]
+        raise SandboxDownError(
+            f"{len(cubes)} Cubes carry the label sandbox={name} ({', '.join(ids)}), and one "
+            "sandbox is one Cube. Check that all of them are yours, then pass allow_many=True to "
+            "end them all. Nothing was changed.",
+            ids,
         )
     actions: list[DownAction] = []
     for cube in cubes:

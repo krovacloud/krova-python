@@ -12,6 +12,7 @@ from __future__ import annotations
 import base64
 import json
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -51,8 +52,16 @@ class SandboxFixture:
     fail_create_with: tuple[int, str] | None = None
     # What GET .../ssh answers: set by the real-sshd tests.
     ssh_answer: dict[str, Any] = field(default_factory=dict)
+    # How many GET .../ssh calls answer an empty hostKeys list (keys not captured yet).
+    ssh_empty_polls: int = 0
+    # When set, every DELETE answers this status.
+    fail_delete_with: tuple[int, str] | None = None
+    # Called on every DELETE.
+    on_delete: Callable[[], None] | None = None
     _counter: int = 0
     _polls: dict[str, int] = field(default_factory=dict)
+    # Idempotency-Key to the id of the Cube the first create with it made.
+    _replays: dict[str, str] = field(default_factory=dict)
 
     @property
     def commands(self) -> list[str]:
@@ -161,6 +170,16 @@ def start_sandbox_fixture(home: Path, *, real: dict[str, Any] | None = None) -> 
                 status, message = fx.fail_create_with
                 return send(status, {"error": message})
             body = json.loads(request.content)
+            key = request.headers.get("idempotency-key")
+            if key is not None and fx._replays.get(key) in fx.cubes:
+                # The API replays the original response for the same key, even for a Cube that
+                # has been deleted since (the key lives 24 hours).
+                original = fx.cubes[fx._replays[key]]
+                return httpx.Response(
+                    201,
+                    json={"cube": _wire(original)},
+                    headers={"Idempotency-Replayed": "true"},
+                )
             cube = fx.add_cube(
                 body["name"],
                 state="pending",
@@ -168,6 +187,8 @@ def start_sandbox_fixture(home: Path, *, real: dict[str, Any] | None = None) -> 
                 image=body.get("image", "snapshot-image"),
                 resources={"vcpu": 2, "ramGb": 4, "diskGb": 20, **body.get("resources", {})},
             )
+            if key is not None:
+                fx._replays[key] = cube["id"]
             return send(201, {"cube": _wire(cube)})
         match = re.fullmatch(rf"{re.escape(BASE)}/cubes/([^/]+)(/[a-z-]+)?", path)
         cube = fx.cubes.get(match.group(1)) if match else None
@@ -181,8 +202,17 @@ def start_sandbox_fixture(home: Path, *, real: dict[str, Any] | None = None) -> 
                     cube["state"] = "running"
             return send(200, {"cube": _wire(cube)})
         if request.method == "GET" and sub == "/ssh":
-            return send(200, {**fx.ssh_answer, "user": fx.ssh_answer.get("user", cube["sshUser"])})
+            answer = {**fx.ssh_answer, "user": fx.ssh_answer.get("user", cube["sshUser"])}
+            if fx.ssh_empty_polls > 0:
+                fx.ssh_empty_polls -= 1
+                answer["hostKeys"] = []
+            return send(200, answer)
         if request.method == "DELETE" and sub is None:
+            if fx.on_delete is not None:
+                fx.on_delete()
+            if fx.fail_delete_with is not None:
+                status, message = fx.fail_delete_with
+                return send(status, {"error": message})
             cube["operation"] = "deleting"
             return send(200, {"success": True, "cube": _wire(cube)})
         if request.method == "POST" and sub == "/wake":

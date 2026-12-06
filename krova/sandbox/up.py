@@ -8,11 +8,16 @@ read (mode 0600). They never go in ``userData``, the create request, labels, log
 
 from __future__ import annotations
 
+import hashlib
+import json
+import signal
+import threading
 import time
 import uuid
 from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from types import FrameType
 from typing import Any
 
 from ..errors import (
@@ -21,9 +26,9 @@ from ..errors import (
     PortWaitTimeout,
     PrivateKeyError,
 )
-from ..shell import CubeShell, load_private_key
-from .errors import SandboxError, SandboxUpError
-from .find import SANDBOX_LABEL, find_sandbox_cubes
+from ..shell import CubeShell, load_private_key, open_shell
+from .errors import SandboxError, SandboxUpError, cube_tail
+from .find import SANDBOX_LABEL, find_sandbox_cubes, is_gone, protected_cube_ids
 from .hash import spec_hash
 from .load import read_baked_file
 from .remote import (
@@ -37,7 +42,15 @@ from .remote import (
     write_krova_file_script,
     write_marker,
 )
-from .secret import Secret, SecretsError, mask_secrets, render_env_file, shell_quote
+from .secret import (
+    Secret,
+    SecretMasker,
+    SecretsError,
+    check_secret_length,
+    mask_secrets,
+    render_env_file,
+    shell_quote,
+)
 from .types import Command, ReadyCheck, SandboxSpec, SpecError, SpecFile, SpecIssue
 
 _QUICK = 60.0
@@ -112,6 +125,24 @@ def create_kwargs(spec: SandboxSpec, ssh_public_key: str) -> dict[str, Any]:
     return kwargs
 
 
+def idempotency_key_for(
+    spec: SandboxSpec,
+    ssh_public_key: str,
+    read_file: Callable[[SpecFile], bytes] | None = None,
+) -> str:
+    """The Idempotency-Key of a create: ``sandbox-<name>-<hash>``, the same for the same create.
+
+    The hash covers the whole create request (the API ties a key to its first request body, and
+    answers a second body under the same key with an error) and the setup hash, so a changed spec
+    never reuses an old key. A retry of the same ``sandbox_up`` after a lost answer gets the
+    original Cube back, not a second one. It holds no secret: secrets are not in the request.
+    """
+    body = json.dumps(create_kwargs(spec, ssh_public_key), sort_keys=True, default=str)
+    setup = spec_hash(spec, read_file) if spec.image is not None else None
+    digest = hashlib.sha256(f"{body}\n{setup}".encode()).hexdigest()[:32]
+    return f"sandbox-{spec.name.replace('.', '-')}-{digest}"
+
+
 def _describe(error: BaseException) -> str:
     return str(error) or type(error).__name__
 
@@ -142,36 +173,58 @@ def _connect_with_retry(
     timeout: float,
     retry: float,
 ) -> CubeShell:
+    """Log in, retrying with a growing pause until ``timeout`` ends. Host keys the API has not
+    captured yet are waited for, never treated as a failure of the Cube; a host key that does not
+    match, or a private key that cannot be read, is never retried."""
     deadline = time.monotonic() + timeout
-    last: BaseException | None = None
+    last = "no answer"
+    no_keys = False
+    attempt = 0
     while True:
         try:
-            return client.cubes.connect(
-                cube_id, private_key=private_key, passphrase=passphrase, timeout=10.0
-            )
+            info = client.cubes.ssh(cube_id)
+            if info.host and info.host_keys:
+                return open_shell(
+                    host=info.host,
+                    port=info.port,
+                    user=info.user,
+                    host_keys=info.host_keys,
+                    private_key=private_key,
+                    passphrase=passphrase,
+                    timeout=10.0,
+                )
+            no_keys = True
+            last = "the API has no SSH host keys for the Cube yet"
         except (HostKeyMismatchError, PrivateKeyError):
-            # A host key that is not the pinned one, or a key that cannot be read, is never retried.
             raise
         except KrovaError as error:
             if error.status is not None and error.status < 500 and error.status != 429:
                 raise
-            last = error
+            no_keys = False
+            last = _describe(error)
         except Exception as error:  # noqa: BLE001 - the Cube's sshd may not be up yet
-            last = error
-        if time.monotonic() + retry > deadline:
+            no_keys = False
+            last = _describe(error)
+        left = deadline - time.monotonic()
+        if left <= 0:
+            if no_keys:
+                raise SandboxError(
+                    f"The API still had no SSH host keys for the Cube after {round(timeout)}s, so "
+                    "it cannot check who it is talking to. Nothing was sent to the Cube."
+                )
             raise SandboxError(
-                f"Could not log in over SSH within {round(timeout)}s: "
-                f"{_describe(last) if last else 'no answer'}. If the message says authentication "
-                "failed, the private key is not the one this Cube was created with."
+                f"Could not log in over SSH within {round(timeout)}s: {last}. If the message says "
+                "authentication failed, the private key is not the one this Cube was created with."
             )
-        time.sleep(retry)
+        time.sleep(min(retry * 2 ** min(attempt, 3), 10.0, left))
+        attempt += 1
 
 
 def check_ready(
     shell: CubeShell,
     spec: SandboxSpec,
     ready: ReadyCheck,
-    mask: Callable[[str], str],
+    mask: SecretMasker,
     attempt: float,
 ) -> tuple[bool, str]:
     """One look at a ready check. Returns ``(passed, detail)``; the detail is masked."""
@@ -215,7 +268,7 @@ def _run_items(
     *,
     load_env: bool,
     timeout: float,
-    mask: Callable[[str], str],
+    mask: SecretMasker,
     on_output: Callable[[str, str], None] | None,
     env: Mapping[str, str] | None = None,
 ) -> None:
@@ -253,7 +306,7 @@ def _wait_ready(
     shell: CubeShell,
     spec: SandboxSpec,
     ready: ReadyCheck,
-    mask: Callable[[str], str],
+    mask: SecretMasker,
     poll_interval: float,
 ) -> None:
     total = spec.timeouts["ready"]
@@ -270,6 +323,35 @@ def _wait_ready(
             break
         time.sleep(interval)
     raise SandboxError(f"The ready check did not pass within {round(total)}s. Last result: {last}")
+
+
+def _noop() -> None:
+    return None
+
+
+def _sigterm_as_interrupt() -> Callable[[], None]:
+    """Make SIGTERM raise ``KeyboardInterrupt`` on the main thread, as Ctrl-C does, so the cleanup
+    of a half-made Cube runs when a process is stopped. Returns the function that puts the old
+    handler back. Off the main thread signals cannot be set, and nothing is changed."""
+    if threading.current_thread() is not threading.main_thread():
+        return _noop
+
+    def handler(signum: int, frame: FrameType | None) -> None:
+        raise KeyboardInterrupt("terminated (SIGTERM)")
+
+    try:
+        previous = signal.signal(signal.SIGTERM, handler)
+    except (ValueError, OSError):
+        return _noop
+
+    def restore() -> None:
+        if previous is not None:
+            try:
+                signal.signal(signal.SIGTERM, previous)
+            except (ValueError, OSError):
+                pass
+
+    return restore
 
 
 def sandbox_up(
@@ -292,9 +374,12 @@ def sandbox_up(
 ) -> SandboxUpResult:
     """Bring a sandbox up from a spec, or find it again.
 
-    It looks for a Cube labeled ``sandbox=<name>``. With none it creates one (no ``user_data``,
-    an Idempotency-Key, the secrets nowhere in the request), waits for it to run, logs in over SSH
-    with the host keys the API gives and pins them, and then runs the phases:
+    It looks for a Cube labeled ``sandbox=<name>``; a Cube with termination protection is never
+    adopted (it raises ``SandboxError``). With none it creates one (no ``user_data``, an
+    Idempotency-Key derived from the name and the spec, the secrets nowhere in the request), waits
+    for it to run, logs in over SSH with the host keys the API gives (waiting, up to
+    ``ssh_timeout``, for keys the API has not captured yet) and pins them, and then runs the
+    phases:
 
     1. ``setup``, the first time only, with ``setup_env`` and no env or secrets (they are not on
        the Cube yet).
@@ -305,7 +390,9 @@ def sandbox_up(
     5. ``ready``, retried until it passes or ``timeouts.ready`` ends.
 
     A second call finds the same Cube and makes no new one. A failure after this call made the Cube
-    deletes it, unless ``keep_on_failure`` (Ctrl-C does the same). A required secret with no value,
+    deletes it, unless ``keep_on_failure``; Ctrl-C and SIGTERM do the same and then raise
+    ``KeyboardInterrupt`` saying what became of the Cube. A required secret with no value,
+    a secret shorter than 4 characters,
     a key that cannot be read, a ``sync`` key, or a baked file that cannot be read stops it before
     any API call.
 
@@ -343,20 +430,33 @@ def sandbox_up(
         for s in spec.secrets
         if s.name in values
     }
+    for secret_name, secret_value in secret_map.items():
+        check_secret_length(secret_name, secret_value.reveal())
     mask = mask_secrets(list(secret_map.values()))
     emit(UpEvent("validate", "done"))
 
     # ---- Find or create ----
     emit(UpEvent("find", "start"))
     found = find_sandbox_cubes(client, spec.name)
+    protected = protected_cube_ids(found)
+    if protected:
+        # Up writes env and secrets to the Cube it finds: never to one that is protected, which is
+        # more likely somebody's own Cube with a hand-made label than this sandbox.
+        raise SandboxError(
+            f"The Cube {', '.join(protected)} carries the label sandbox={spec.name} but has "
+            "termination protection, so sandbox up will not use or change it. If it is not this "
+            "sandbox, remove the label from it; if it is, turn the protection off first. "
+            "Nothing was changed."
+        )
     if len(found) > 1:
         raise SpecError(
             [
                 SpecIssue(
                     "/name",
                     f"{len(found)} Cubes carry the label sandbox={spec.name} "
-                    f"({', '.join(c.id for c in found)}). Delete the extra ones with "
-                    "sandbox_down, then run up again.",
+                    f"({', '.join(c.id for c in found)}). Check that they are all yours, end the "
+                    "extra ones, or all of them with sandbox_down(..., allow_many=True), then run "
+                    "up again.",
                 )
             ]
         )
@@ -390,15 +490,25 @@ def sandbox_up(
             )
     else:
         emit(UpEvent("create-cube", "start"))
-        cube = client.cubes.create(
-            **create_kwargs(spec, ssh_public_key),
-            idempotency_key=idempotency_key or f"sandbox-{uuid.uuid4()}",
-        )
+        key = idempotency_key or idempotency_key_for(spec, ssh_public_key, reader)
+        kwargs = create_kwargs(spec, ssh_public_key)
+        cube = client.cubes.create(**kwargs, idempotency_key=key)
+        if is_gone(cube):
+            # The API keeps an Idempotency-Key for 24 hours and answers it with the original
+            # Cube, even one that has been deleted since. This is a new create, so it gets a new
+            # key: the same request is allowed to be made again after a down.
+            cube = client.cubes.create(**kwargs, idempotency_key=f"{key}-{uuid.uuid4().hex[:8]}")
+            if is_gone(cube):
+                raise SandboxError(
+                    f"The API answered the create with the Cube {cube.id}, which is already "
+                    "deleted or being deleted. Nothing was set up."
+                )
         created = True
         emit(UpEvent("create-cube", "done", cube.id))
 
     phase = "boot"
     failure: BaseException | None = None
+    restore_sigterm = _sigterm_as_interrupt() if created else _noop
     try:
         # ---- Boot ----
         emit(UpEvent("boot", "start"))
@@ -590,8 +700,10 @@ def sandbox_up(
                 shell.close()
             except Exception:  # noqa: BLE001 - closing must not hide the real error
                 pass
-    except BaseException as error:  # noqa: BLE001 - cleanup must run for Ctrl-C too
+    except BaseException as error:  # noqa: BLE001 - cleanup must run for Ctrl-C and SIGTERM too
         failure = error
+    finally:
+        restore_sigterm()
 
     # ---- A failure: clean up, then raise outside the except block ----
     # (raising here keeps the original error from hanging on the new one as its context)
@@ -604,6 +716,17 @@ def sandbox_up(
             deleted = True
         except Exception as delete_error:  # noqa: BLE001
             delete_message = mask(_describe(delete_error))
+    bills_until = (
+        "until you delete it or its deadline passes"
+        if spec.ttl_minutes is not None
+        else "until you delete it"
+    )
+    if isinstance(failure, KeyboardInterrupt):
+        # Ctrl-C and SIGTERM: stay an interrupt, but say what happened to the Cube.
+        tail = cube_tail(cube.id, deleted=deleted, kept=created and not deleted)
+        if delete_message is not None:
+            tail += f" It could not be deleted ({delete_message}); it bills {bills_until}."
+        raise KeyboardInterrupt(f"sandbox up was interrupted in the {phase} step.{tail}") from None
     if not isinstance(failure, Exception):
         raise failure
     del failure
@@ -611,7 +734,7 @@ def sandbox_up(
         raise SandboxUpError(
             phase=phase,
             message=f"{message} The new Cube {cube.id} could not be deleted either "
-            f"({delete_message}); it bills until you delete it or its deadline passes.",
+            f"({delete_message}); it bills {bills_until}.",
             cube_id=cube.id,
             deleted=False,
             kept=True,

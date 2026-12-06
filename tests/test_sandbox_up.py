@@ -23,6 +23,7 @@ from krova.sandbox import (
     SecretsError,
     SpecError,
     UpEvent,
+    mask_secrets,
     public_key_of,
     validate_spec,
 )
@@ -470,7 +471,9 @@ def test_a_timed_out_script_error_does_not_hold_what_the_command_printed_even_in
     shell = fx.server.connect()
     try:
         with pytest.raises(RemoteCommandError) as caught:
-            run_script(shell, f'echo "partial {SECRET}"; sleep 30', timeout=0.5, mask=lambda t: t)
+            run_script(
+                shell, f'echo "partial {SECRET}"; sleep 30', timeout=0.5, mask=mask_secrets([])
+            )
     finally:
         shell.close()
 
@@ -700,6 +703,7 @@ def test_sandbox_create_reads_the_file_and_the_secrets_then_down_deletes_it(fx, 
         spec_file,
         private_key=fx.private_key,
         secret_source={"TOKEN": SECRET},
+        allow_secret_env=["TOKEN"],
         poll_interval=0.005,
         ssh_retry=0.02,
     )
@@ -718,6 +722,7 @@ def test_sandbox_create_accepts_a_mapping_and_stops_before_any_api_call_without_
             {"version": 1, "name": "m", "secrets": ["NOPE_TOKEN_XYZ"]},
             private_key=fx.private_key,
             secret_source={},
+            allow_secret_env=["NOPE_TOKEN_XYZ"],
         )
 
     assert fx.requests == []

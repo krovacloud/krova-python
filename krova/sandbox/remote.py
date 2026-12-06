@@ -11,7 +11,7 @@ from collections.abc import Callable, Mapping, Sequence
 
 from ..errors import RunTimeoutError, SshError
 from ..shell import CubeShell
-from .secret import shell_quote
+from .secret import SecretMasker, shell_quote
 from .types import Command
 
 # The folder on the Cube that holds the files this tool writes.
@@ -94,7 +94,7 @@ def run_script(
     script: str,
     *,
     timeout: float,
-    mask: Callable[[str], str],
+    mask: SecretMasker,
     stdin: bytes | None = None,
     env: Mapping[str, str] | None = None,
     on_output: Callable[[str, str], None] | None = None,
@@ -105,10 +105,19 @@ def run_script(
     Output reaches ``on_output(stream, text)`` and the error only after masking. Returns stdout.
     """
 
+    # One rolling mask per stream, so a value that arrives in two chunks is still found.
+    masks = {"stdout": mask.stream(), "stderr": mask.stream()}
+
     def forward(stream: str) -> Callable[[str], None] | None:
         if on_output is None:
             return None
-        return lambda text: on_output(stream, mask(text))
+
+        def emit(text: str) -> None:
+            safe = masks[stream].feed(text)
+            if safe:
+                on_output(stream, safe)
+
+        return emit
 
     timed_out = False
     result = None
@@ -125,6 +134,12 @@ def run_script(
         # Raised below, outside this block: the timeout error holds what the command printed,
         # and that must not hang on the new error as its context.
         timed_out = True
+    if on_output is not None:
+        # What the masks held back, now that no more can come.
+        for name, held in masks.items():
+            rest = held.flush()
+            if rest:
+                on_output(name, rest)
     if timed_out:
         raise RemoteCommandError(
             exit_code=None, timed_out=True, tail="", command_name=command_name, timeout=timeout
@@ -135,7 +150,8 @@ def run_script(
         raise RemoteCommandError(
             exit_code=result.exit_code,
             timed_out=False,
-            tail=mask(_tail_of(text)),
+            # Masked whole, then cut: a cut first could leave half a value that no longer matches.
+            tail=_tail_of(mask(text)),
             command_name=command_name,
         )
     return result.stdout

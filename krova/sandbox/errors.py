@@ -12,6 +12,17 @@ class SandboxError(KrovaError):
     themselves (not API errors, which stay ``KrovaError``)."""
 
 
+def cube_tail(cube_id: str | None, *, deleted: bool, kept: bool) -> str:
+    """The sentence that says what became of the Cube a failed ``sandbox_up`` was working on."""
+    if cube_id is None:
+        return ""
+    if deleted:
+        return f" The new Cube {cube_id} was deleted."
+    if kept:
+        return f" The Cube {cube_id} was kept; delete it with sandbox_down when you are done."
+    return f" The Cube {cube_id} was not made by this call and was left as it is."
+
+
 class SandboxUpError(SandboxError):
     """``sandbox_up`` failed after it began.
 
@@ -29,14 +40,7 @@ class SandboxUpError(SandboxError):
         deleted: bool = False,
         kept: bool = False,
     ) -> None:
-        if cube_id is None:
-            tail = ""
-        elif deleted:
-            tail = f" The new Cube {cube_id} was deleted."
-        elif kept:
-            tail = f" The Cube {cube_id} was kept; delete it with sandbox_down when you are done."
-        else:
-            tail = f" The Cube {cube_id} was not made by this call and was left as it is."
+        tail = cube_tail(cube_id, deleted=deleted, kept=kept)
         super().__init__(f"sandbox up failed in the {phase} step: {message}{tail}")
         self.phase = phase
         self.cube_id = cube_id
@@ -46,8 +50,9 @@ class SandboxUpError(SandboxError):
 class SandboxDownError(SandboxError):
     """``sandbox_down`` refused to act, and touched nothing.
 
-    It refuses when a Cube the API returned does not carry the label ``sandbox=<name>``, and when
-    a Cube is protected against deletion. ``cube_ids`` names the Cubes that caused the refusal.
+    It refuses when a Cube the API returned does not carry the label ``sandbox=<name>``, when a
+    Cube is protected against deletion, and when more than one Cube matches and ``allow_many`` was
+    not given. ``cube_ids`` names the Cubes that caused the refusal.
     """
 
     def __init__(self, message: str, cube_ids: Sequence[str]) -> None:

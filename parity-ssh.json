@@ -70,7 +70,8 @@
         { "symbol": "krova.sandbox:parse_spec_text", "params": ["text"] },
         { "symbol": "krova.sandbox:spec_hash", "params": ["spec", "read_file"] },
         { "symbol": "krova.sandbox:canonical_json", "params": ["value"] },
-        { "symbol": "krova.sandbox:resolve_secrets", "params": ["declared", "env"] }
+        { "symbol": "krova.sandbox:resolve_secrets", "params": ["declared", "env", "spec_dir", "allow_env", "allow_files"] },
+        { "symbol": "krova.sandbox:secret_sources", "params": ["declared"] }
       ],
       "readme": "validate_spec"
     },
@@ -83,7 +84,7 @@
         },
         {
           "symbol": "krova.sandbox:Sandbox.create",
-          "params": ["client", "spec", "private_key", "passphrase", "public_key", "secret_source", "lenient", "keep_on_failure", "on_event", "on_output"]
+          "params": ["client", "spec", "private_key", "passphrase", "public_key", "secret_source", "allow_secret_env", "allow_secret_files", "lenient", "keep_on_failure", "on_event", "on_output"]
         }
       ],
       "readme": "sandbox_up"
@@ -91,8 +92,8 @@
     "sandbox.down": {
       "node": ["sandbox:sandboxDown", "sandbox:Sandbox.down"],
       "python": [
-        { "symbol": "krova.sandbox:sandbox_down", "params": ["client", "name", "stop"] },
-        { "symbol": "krova.sandbox:Sandbox.down", "params": ["stop"] }
+        { "symbol": "krova.sandbox:sandbox_down", "params": ["client", "name", "stop", "allow_many"] },
+        { "symbol": "krova.sandbox:Sandbox.down", "params": ["stop", "allow_many"] }
       ],
       "readme": "sandbox_down"
     },
