@@ -1,0 +1,66 @@
+{
+  "about": "Features that go over the Cube's own SSH have no REST operation, so parity.json (which is keyed by 'METHOD /path') cannot list them. This file lists each one with the Python symbol that carries it, the Node SDK function it matches (krova-node, packages/cli/parity-ssh.json), and why there is no REST endpoint (decision B1). tests/test_parity_ssh.py checks that every symbol exists with the keyword arguments named here and that the README documents it. Python has no CLI, MCP server or AI SDK, so only the SDK column exists.",
+  "rest": "none: exec, files and Docker go over the Cube's own SSH from the caller's machine, never through a Krova API or an agent inside the Cube (decision B1)",
+  "features": {
+    "exec": {
+      "node": ["ssh:CubeShell.run", "ssh:CubeShell.spawn"],
+      "python": [
+        { "symbol": "krova.shell:CubeShell.run", "params": ["command", "cwd", "env", "timeout", "stdin"] },
+        { "symbol": "krova.shell:CubeShell.spawn", "params": ["command", "cwd", "env"] }
+      ],
+      "readme": "shell.run"
+    },
+    "files.read": {
+      "node": ["ssh:CubeFiles.read"],
+      "python": [{ "symbol": "krova.shell:CubeFiles.read", "params": ["path", "max_bytes"] }],
+      "readme": "files.read"
+    },
+    "files.write": {
+      "node": ["ssh:CubeFiles.write"],
+      "python": [{ "symbol": "krova.shell:CubeFiles.write", "params": ["path", "data"] }],
+      "readme": "files.write"
+    },
+    "files.list": {
+      "node": ["ssh:CubeFiles.list", "ssh:CubeFiles.stat"],
+      "python": [
+        { "symbol": "krova.shell:CubeFiles.list", "params": ["path", "max_entries"] },
+        { "symbol": "krova.shell:CubeFiles.stat", "params": ["path"] }
+      ],
+      "readme": "files.list"
+    },
+    "files.remove": {
+      "node": ["ssh:CubeFiles.remove"],
+      "python": [{ "symbol": "krova.shell:CubeFiles.remove", "params": ["path"] }],
+      "readme": "files.remove"
+    },
+    "files.sync": {
+      "node": ["ssh:CubeFiles.sync"],
+      "python": [
+        {
+          "symbol": "krova.shell:CubeFiles.sync",
+          "params": ["local_dir", "remote_path", "exclude", "delete", "pull", "max_delete"]
+        }
+      ],
+      "readme": "files.sync"
+    },
+    "run.job": {
+      "node": ["ssh:runJob"],
+      "python": [
+        {
+          "symbol": "krova.jobs:run_job",
+          "params": ["client", "spec", "command", "pull", "keep", "env", "timeout", "wait_timeout", "on_stdout", "on_stderr", "on_status"]
+        }
+      ],
+      "readme": "run_job"
+    },
+    "docker.host": {
+      "node": ["docker:dockerHost", "docker:buildDockerHost", "docker:defaultDockerAlias"],
+      "python": [
+        { "symbol": "krova.docker:docker_host", "params": ["cube", "known_hosts_file", "identity_file", "alias"] },
+        { "symbol": "krova.docker:build_docker_host", "params": ["info", "cube_id", "known_hosts_file", "identity_file", "alias"] },
+        { "symbol": "krova.docker:default_docker_alias", "params": ["cube_id"] }
+      ],
+      "readme": "docker_host"
+    }
+  }
+}

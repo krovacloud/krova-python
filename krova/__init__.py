@@ -2,6 +2,7 @@
 
 from .client import Krova
 from .cubes import Cube, CubePage, Cubes, CubeSize, HostKey, ResizeResult, SshInfo
+from .docker import DockerHost, build_docker_host, default_docker_alias, docker_host
 from .domains import DomainCreated
 from .errors import (
     CubeFailedError,
@@ -10,10 +11,17 @@ from .errors import (
     PortWaitTimeout,
     PrivateKeyError,
     ProcessError,
+    RunJobError,
     RunTimeoutError,
+    SshError,
+    SshFileError,
+    SshFileNotFoundError,
+    SshPermissionError,
+    SyncError,
     WaitTimeoutError,
 )
 from .imports import ImportPart
+from .jobs import RunJobResult, RunJobSpec, run_job
 from .processes import (
     CubeProcesses,
     ExitHook,
@@ -23,11 +31,24 @@ from .processes import (
     ProcessInfo,
     StartedProcess,
 )
-from .shell import CubeFiles, CubeShell, ExitStatus, OutputStream, RunResult, SpawnedProcess
+from .shell import (
+    CubeFiles,
+    CubeShell,
+    ExitStatus,
+    FileInfo,
+    OutputStream,
+    RunResult,
+    SpawnedProcess,
+)
+from .sync import SyncResult
 from .webhooks import WebhookCreated
 
 __all__ = [
     "Cube",
+    "build_docker_host",
+    "default_docker_alias",
+    "docker_host",
+    "run_job",
     "CubeFailedError",
     "CubeFiles",
     "CubePage",
@@ -35,9 +56,11 @@ __all__ = [
     "CubeShell",
     "CubeSize",
     "Cubes",
+    "DockerHost",
     "DomainCreated",
     "ExitHook",
     "ExitStatus",
+    "FileInfo",
     "HookState",
     "HostKey",
     "HostKeyMismatchError",
@@ -52,11 +75,20 @@ __all__ = [
     "ProcessError",
     "ProcessInfo",
     "ResizeResult",
+    "RunJobError",
+    "RunJobResult",
+    "RunJobSpec",
     "RunResult",
     "RunTimeoutError",
     "SpawnedProcess",
+    "SshError",
+    "SshFileError",
+    "SshFileNotFoundError",
     "SshInfo",
+    "SshPermissionError",
     "StartedProcess",
+    "SyncError",
+    "SyncResult",
     "WaitTimeoutError",
     "WebhookCreated",
 ]

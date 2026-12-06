@@ -13,16 +13,16 @@ Also in Node: [`@krovacloud/sdk`](https://www.npmjs.com/package/@krovacloud/sdk)
 
 ## Install
 
-Python 3.11 or newer. The current release is `v0.3.1`.
+Python 3.11 or newer. The current release is `v0.4.0`.
 
 ```bash
-pip install "krova @ git+https://github.com/krovacloud/krova-python@v0.3.1"
+pip install "krova @ git+https://github.com/krovacloud/krova-python@v0.4.0"
 ```
 
 Or install the wheel attached to the release:
 
 ```bash
-pip install "https://github.com/krovacloud/krova-python/releases/download/v0.3.1/krova-0.3.1-py3-none-any.whl"
+pip install "https://github.com/krovacloud/krova-python/releases/download/v0.4.0/krova-0.4.0-py3-none-any.whl"
 ```
 
 Every release lists the SHA256 of its wheel and sdist in `SHA256SUMS`. The agent framework extras are in [Agent framework tools](#agent-framework-tools).
@@ -283,6 +283,88 @@ with krova.cubes.connect(cube.id, private_key=open("id_ed25519").read()) as shel
 
 The Cube's host keys come from the API and are checked on every connection. If the server presents any other key, or the API has no keys for the Cube yet because it is still booting, `HostKeyMismatchError` is raised and nothing is sent. Pass `host_keys=[...]` to use keys you already hold.
 
+`run` also takes `stdin=` (a `str`, sent as UTF-8, or `bytes`), which goes to the command's standard input followed by end-of-file: `shell.run("wc -c", stdin=b"abc")`.
+
+### List, stat, remove and read part of a file
+
+`shell.files.list`, `stat`, `remove` and `read(..., max_bytes=)` are the SFTP calls an agent needs to look around a Cube. Paths are literal: no `~` or `$VAR` expansion, relative paths start in the login directory, and they are not a jail (the login user's permissions are the limit).
+
+```python
+for entry in shell.files.list("/srv/app"):  # sorted by name, without . and ..
+    print(entry.name, entry.kind, entry.size_bytes, entry.modified_at, entry.permissions)
+
+few = shell.files.list("/var/log", max_entries=101)  # stop reading a huge folder after 101 entries
+
+info = shell.files.stat("/srv/app/run.sh")  # follows a symlink to its target
+head = shell.files.read("/var/log/app.log", max_bytes=4096)  # the first 4 KB at most
+shell.files.remove("/srv/app/old.log")  # a file or a symlink, never a directory
+```
+
+`list` and `stat` return `FileInfo(name, kind, size_bytes, modified_at, mode, permissions)`. `kind` is `"file"`, `"directory"`, `"symlink"` or `"other"`. `modified_at` is an ISO 8601 time in UTC such as `2023-11-14T22:13:20.000Z`. `mode` is the permission bits as a number (`0o644` is 420) and `permissions` the same bits as four octal digits (`"0644"`). `list` reports a symlink as a symlink. With `max_entries` it reads the directory a batch at a time and stops once that many entries are in hand, so a folder of millions of files costs bounded memory; the result is then the first entries the Cube returned (sorted among themselves), not the first by name, so ask for one more than you show to learn whether there were more. `remove` on a symlink removes the link and not its target, and refuses a directory with an error that says so: it never deletes a tree.
+
+A failed `read`, `list`, `stat` or `remove` raises an `SshError` that names the path, such as `Cannot read app/x.txt: no such file or directory.`, and never contains a key or a secret. It is also an `OSError` (a `FileNotFoundError` or a `PermissionError` for those two causes), so code that caught those keeps working. An empty path or one with a NUL byte raises `ValueError` before anything is sent, and so does a `max_bytes` that is not a whole number of 1 or more.
+
+### Sync a folder
+
+`shell.files.sync` copies a local folder to a Cube and sends only what changed, or copies result files back. The rules match the Node SDK, so a project syncs the same way from either language.
+
+```python
+result = shell.files.sync("./myapp", "/srv/app", exclude=["*.log", "build/"])
+print(result.transferred, result.unchanged)  # a second call sends nothing
+
+shell.files.sync("./myapp", "/srv/app", delete=True)  # also remove files that are gone locally
+shell.files.sync("./myapp", "/srv/app", pull=["out", "coverage/lcov.info"])  # copy results back
+```
+
+- **What is sent.** The files `git ls-files --cached --others --exclude-standard` lists in the folder, or a directory walk outside a git repository. `.git` and `node_modules` are never sent, at any depth, and symlinks are skipped and listed in `result.skipped`. A file is sent when the Cube has no regular file at that path or its SHA-256 differs; size and modification time are not compared. A sent file gets the local permission bits. The remote folder is created if it is missing, and `~` is not expanded.
+- **`exclude`.** Glob patterns: one without a slash matches a name at any depth (`*.log`), one with a slash is anchored to the folder (`build/out`, `/dist`, `docs/**/*.md`), a trailing slash means directories only. `*` stops at a slash, `**` does not, `?` is one character, and `!` negation is not supported. At most 64 patterns of 256 characters, matched in time that is bounded by the pattern and path length.
+- **`delete=True`.** Removes regular files and symlinks on the Cube that are not in the local list, except anything under `.git` or `node_modules`, anything `exclude` matches and, in a git repo, anything git ignores. Empty directories stay. It refuses `/`, the home directory in any spelling, `/home/<user>`, `/root` and the top-level system folders as the target. It also refuses, before sending anything, when no local file would be sent (a wrong folder or a pattern that excludes everything would otherwise empty the Cube) and when it would remove more than `max_delete` files (200 by default; `max_delete=math.inf` turns that limit off, and nothing turns off the empty-list refusal). A delete cannot be undone.
+- **`pull=[paths]`.** Copies those files or folders, named relative to the remote folder, into the same place under the local folder, and sends and deletes nothing. It cannot be combined with `delete`. A pull path cannot be absolute, contain `..` or a backslash, or go into `.git`, `node_modules`, `.husky`, `.vscode` or `.envrc`, and files the Cube lists inside those folders are left behind. The names are matched in any letter case, with trailing dots and spaces and zero-width marks ignored, and `GIT~1` counts as `.git`, because a case-folding or Windows file system reaches the same folder. A pull never writes through a link: if any part of the local destination below the folder is a symlink it raises `SyncError`. Each file is written to a temporary file next to its destination, with the default permissions of a new file (nothing the Cube set, such as setuid, comes along), and replaces the local file only when the copy is complete; a failure leaves what was there untouched.
+
+`sync` returns a `SyncResult(direction, transferred, unchanged, deleted, skipped, source)`. A refused target or path, a missing local folder or a command that failed on the Cube raises `SyncError` (an `SshError`) with the reason, before anything is sent where it can be checked first. Paths and file names reach the Cube's shell quoted, so a name such as `$(id).txt` is only a name. A local file name with a backslash is never sent, because some systems read it as a separator; it is listed in `result.skipped` with the symlinks, so it is not dropped silently.
+
+The bytes travel over your existing SSH connection with `cat` over exec channels, so the Cube needs only a POSIX shell with `sha256sum`, `xargs` and `find` (Ubuntu and Debian include them). The Node CLI's `krova sync` uses `rsync` over the system `ssh`, which this SDK does not: the Python SDK never writes your private key to a file, and there is no CLI here. Every `git` call runs with `core.fsmonitor`, the pager, the editor and the other options that name a program set to harmless values, so a repo you cloned cannot run a command through its own config.
+
+### Run one job on a throwaway Cube
+
+`run_job` creates a sandbox Cube, syncs a folder to it, runs one command with its output streamed, copies result files back and deletes the Cube, also when something fails or you press Ctrl-C.
+
+```python
+from krova import RunJobSpec, run_job
+
+result = run_job(
+    krova,
+    RunJobSpec(image="ubuntu-24.04", local_dir=".", vcpu=2, ram_gb=4),
+    "pytest -q --junitxml=out/junit.xml",
+    pull=["out"],
+    on_stdout=print,
+)
+print(result.exit_code)  # the command's own exit code
+```
+
+The new Cube is created with `sandbox=True` and a delete deadline of `delete_after_minutes` (120 by default), so Krova deletes it by itself even if your process dies. With no key given, a one-job Ed25519 key is made: its public half goes into the Cube and the private half stays in memory and is never stored, logged or returned. Give `private_key` (and `passphrase`) to use your own, or `cube_id` with a `private_key` to run on a Cube that exists, which is never deleted. `keep=True` leaves a Cube that `run_job` created (the deadline still applies). `env=`, `timeout=` (seconds, for the command) and `wait_timeout=` (seconds to wait for the Cube to run and take a connection, 300 by default) are optional, `on_status` receives one short line per step, and `RunJobSpec.remote_path` (default `krova-job`) is the folder on the Cube where the command runs.
+
+The result is a `RunJobResult` with `exit_code`, `stdout`, `stderr`, `sync`, `pulled`, `pull_error`, `cube_id`, `created`, `deleted`, `kept`, `delete_at` and `delete_error`. A failing command is a normal result: its exit code comes back and the Cube is still deleted. A failed pull is reported in `pull_error` and never changes `exit_code`. If deleting the Cube fails, `delete_error` says so, because the Cube then still bills until its deadline. A failure after the Cube was made raises `RunJobError` (with `cube_id`, `deleted`, `delete_error`, and the real error as `__cause__`); Ctrl-C deletes the Cube and then raises `KeyboardInterrupt`. Everything that can be checked is checked before the Cube is created, because a Cube bills.
+
+### Docker on a Cube
+
+The `-docker` images ship Docker. `docker_host` returns what your local `docker` command needs to run on a Cube instead of your machine. It writes nothing and never touches your `~/.ssh/config`.
+
+```python
+from krova import docker_host
+
+host = docker_host(cube, known_hosts_file="/home/me/.config/krova/docker/known_hosts")
+print(host.env)  # DOCKER_HOST=ssh://krova-<cube id>
+# Save host.ssh_config in a file of its own and host.known_hosts at known_hosts_file,
+# then put "Include <that file>" at the top of ~/.ssh/config.
+```
+
+Docker runs the system `ssh` and cannot add `-i`, `-F` or `-o`, so the URL names only an alias and the alias resolves through the config entry, which pins the Cube's host keys with `StrictHostKeyChecking yes` and never forwards your ssh agent (`ForwardAgent no`). `host.url` is `ssh://<alias>`, `host.alias` the `Host` name, `host.ssh_config` the entry and `host.known_hosts` the pinned key lines. Pass `identity_file=` for the private key file. A custom `alias` must be `krova-` followed by up to 57 of `a-z`, `0-9` and `-`, so it can never shadow a host you ssh to yourself. Everything that lands in the config text is checked first, so a hostile address, user, key or path from the API cannot add a line such as `ProxyCommand`. `build_docker_host(info, cube_id, ...)` is the same from a `SshInfo`, and `default_docker_alias(cube_id)` gives the default alias. Bind mounts resolve on the Cube, not on your machine: sync the folder to `/work/<repo>` and mount that path. The Node SDK's `dockerHost` is the twin of this helper.
+
+### What goes over SSH, and what does not
+
+Exec, files, sync, `run_job` and `docker_host` have no REST operation (decision B1: they go over the Cube's own SSH from your machine, never through a Krova API), so `parity.json`, which is keyed by `"METHOD /path"`, cannot list them. `parity-ssh.json` lists each one with its Python symbol and keywords and the Node function it matches, and `tests/test_parity_ssh.py` fails when one is renamed or dropped or the README stops documenting it. Python has no CLI, MCP server or AI SDK of its own.
+
 ### Live output
 
 `run` takes `on_stdout` and `on_stderr`. Each gets the output as `str` pieces while the command runs, and `run` still returns everything at the end. The callbacks run on a reader thread, one per stream, so keep them short and thread-safe. A character split across two pieces is held back until it is whole. If a callback raises, the command is cut off and the exception comes out of `run`.
@@ -367,7 +449,7 @@ Give an agent three tools bound to one open `CubeShell`: `krova_run(command, cwd
 
 Each framework is an optional extra. `krova[crewai]` and `krova[openai-agents]` need different `openai` majors, so install only one of those two in an environment.
 
-LangChain (`pip install "krova[langchain] @ git+https://github.com/krovacloud/krova-python@v0.3.1"`):
+LangChain (`pip install "krova[langchain] @ git+https://github.com/krovacloud/krova-python@v0.4.0"`):
 
 ```python
 from krova.integrations.langchain import krova_tools
@@ -376,7 +458,7 @@ with krova.cubes.connect(cube.id, private_key=key) as shell:
     tools = krova_tools(shell)  # list of BaseTool, for example model.bind_tools(tools)
 ```
 
-CrewAI (`pip install "krova[crewai] @ git+https://github.com/krovacloud/krova-python@v0.3.1"`):
+CrewAI (`pip install "krova[crewai] @ git+https://github.com/krovacloud/krova-python@v0.4.0"`):
 
 ```python
 from crewai import Agent
@@ -386,7 +468,7 @@ with krova.cubes.connect(cube.id, private_key=key) as shell:
     coder = Agent(role="Engineer", goal="Fix the build", backstory="...", tools=krova_tools(shell))
 ```
 
-OpenAI Agents SDK (`pip install "krova[openai-agents] @ git+https://github.com/krovacloud/krova-python@v0.3.1"`):
+OpenAI Agents SDK (`pip install "krova[openai-agents] @ git+https://github.com/krovacloud/krova-python@v0.4.0"`):
 
 ```python
 from agents import Agent, Runner
@@ -405,7 +487,7 @@ Status 429 means you hit a limit. Each API key may make 600 requests per minute.
 
 Every 429 carries a `Retry-After` header with the seconds to wait, but `KrovaError` does not keep response headers. For a create over its limit, `message` names the plan and the allowance. On a plan that allows no new Cubes the header is left out, because waiting does not help. The SDK does not retry for you, so back off before you call again.
 
-`wait_until_running` raises `WaitTimeoutError` on timeout and `CubeFailedError` if the Cube ends up in `error`, `deleted`, `stopped` or `stopping`. Both are `KrovaError` subclasses, as are `HostKeyMismatchError`, `PrivateKeyError`, `RunTimeoutError`, `ProcessError` and `PortWaitTimeout`.
+`wait_until_running` raises `WaitTimeoutError` on timeout and `CubeFailedError` if the Cube ends up in `error`, `deleted`, `stopped` or `stopping`. Both are `KrovaError` subclasses, as are `SshError`, `RunJobError` and, through `SshError`, `HostKeyMismatchError`, `PrivateKeyError`, `RunTimeoutError`, `ProcessError`, `PortWaitTimeout`, `SyncError` and the file errors `SshFileError`, `SshFileNotFoundError` and `SshPermissionError`. Catch `SshError` for anything that went wrong over the Cube's own SSH; its messages name the path or the Cube and never hold a key or a secret.
 
 ## Development
 
@@ -426,7 +508,7 @@ scripts/generate.sh
 
 CI keeps three things in step. `scripts/check_openapi_drift.py` fails when `openapi.json` no longer matches the live spec (exit 1; exit 2 means it could not reach the spec, which is a warning and never a pass). A step regenerates `krova/_generated` and fails on any diff. `tests/test_parity.py` fails when an operation or option in `openapi.json` has no Python method or keyword in `parity.json`. When the snapshot is ahead of the live API, `openapi-pending.json` lists the spec pointers allowed to differ; empty it after the API deploys.
 
-The hand-written API is `krova/client.py`, one module per resource (`cubes.py`, `domains.py`, `tcp_mappings.py`, `snapshots.py`, `templates.py`, `backups.py`, `imports.py`, `webhooks.py` and `catalog.py`), `krova/models.py`, `krova/shell.py`, `krova/processes.py` and `krova/errors.py`. The tests in `tests/test_live_exec.py` and `tests/test_processes.py` run real shell commands behind a local SSH server (`tests/exec_server.py`), and `tests/test_sshd.py` uses a real OpenSSH `sshd` when one is installed and skips otherwise; `setsid` is Linux only, so the process tests skip on macOS.
+The hand-written API is `krova/client.py`, one module per resource (`cubes.py`, `domains.py`, `tcp_mappings.py`, `snapshots.py`, `templates.py`, `backups.py`, `imports.py`, `webhooks.py` and `catalog.py`), `krova/models.py`, `krova/shell.py`, `krova/processes.py`, `krova/sync.py`, `krova/jobs.py`, `krova/docker.py` and `krova/errors.py`. The tests in `tests/test_live_exec.py`, `tests/test_processes.py`, `tests/test_sync.py` and `tests/test_run_job.py` run real shell commands behind a local SSH server (`tests/exec_server.py`), and `tests/test_sshd.py`, `tests/test_files_sshd.py` and `tests/test_sync_sshd.py` use a real OpenSSH `sshd` when one is installed and skip otherwise; `setsid` is Linux only, so the process tests skip on macOS, and the sync tests need `sha256sum`, which macOS lacks, so run them in a Linux container there. `tests/test_parity_ssh.py` keeps `parity-ssh.json` (the features that go over SSH and have no REST operation) in step with the code and this README.
 
 ## Releasing
 
