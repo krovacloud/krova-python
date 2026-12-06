@@ -449,6 +449,14 @@ def _resolve(raw: dict[str, Any], default_name: str | None, out: list[SpecIssue]
                     "is reserved: Krova sets the label sandbox from the name of the sandbox",
                 )
             )
+        elif key == "sandbox-id":
+            out.append(
+                SpecIssue(
+                    "/labels/sandbox-id",
+                    "is reserved: Krova sets the label sandbox-id, which marks the Cubes this "
+                    "tool made",
+                )
+            )
         elif key.startswith("krova."):
             out.append(
                 SpecIssue(
@@ -484,6 +492,9 @@ def _resolve(raw: dict[str, Any], default_name: str | None, out: list[SpecIssue]
             )
 
     # files
+    for index, entry in enumerate(raw.get("files") or []):
+        if isinstance(entry.get("from"), str) and "\0" in entry["from"]:
+            out.append(SpecIssue(f"/files/{index}/from", "must not contain a NUL byte"))
     files = [
         SpecFile(
             path=f["path"],

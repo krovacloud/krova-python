@@ -9,8 +9,14 @@ from typing import Any
 from ..errors import PortWaitTimeout
 from ..shell import CubeShell
 from .errors import SandboxDownError
-from .find import SANDBOX_LABEL, find_sandbox_cubes, list_live_cubes, protected_cube_ids
-from .secret import Secret, mask_secrets
+from .find import (
+    SANDBOX_ID_LABEL,
+    SANDBOX_LABEL,
+    find_sandbox_cubes,
+    list_live_cubes,
+    sandbox_owner_id,
+)
+from .secret import Secret, mask_secrets, parse_env_file
 from .types import SandboxSpec
 from .up import check_ready
 
@@ -22,6 +28,12 @@ class DownAction:
 
 
 @dataclass(frozen=True)
+class DownSkip:
+    id: str
+    reason: str  # "protected" or "not-owned"
+
+
+@dataclass(frozen=True)
 class SandboxDownResult:
     """``found`` is how many live Cubes carried the label. 0 is not an error: ``sandbox_down``
     is safe to run twice."""
@@ -29,22 +41,34 @@ class SandboxDownResult:
     name: str
     found: int
     cubes: list[DownAction] = field(default_factory=list)
+    # Cubes with the label that were left alone. Only with ``allow_many``: otherwise ``down``
+    # raises.
+    skipped: list[DownSkip] = field(default_factory=list)
 
 
 def sandbox_down(
-    client: Any, name: str, *, stop: bool = False, allow_many: bool = False
+    client: Any,
+    name: str,
+    *,
+    stop: bool = False,
+    allow_many: bool = False,
+    private_key: str | bytes | None = None,
 ) -> SandboxDownResult:
     """Delete the sandbox found by its label ``sandbox=<name>`` (or power it off with ``stop``).
 
     Nothing found is a success with ``found == 0``, so it can run twice. A Cube already being
     deleted is not touched. The delete is queued: the Cube may take a moment to go.
 
-    It acts only on a Cube that carries exactly the label ``sandbox=<name>``, and it never acts
-    on a Cube with termination protection, in either mode. If the API returns a Cube without that
-    label, or a protected one, it raises ``SandboxDownError`` before it touches any Cube, so a
-    wrong answer from the API cannot make it delete something that is not this sandbox. One
-    sandbox is one Cube: with more than one match it raises too, unless ``allow_many`` says you
-    mean to end all of them.
+    The label is only a name, and anyone who may manage Cubes can put it on any Cube. So it acts
+    only on a Cube that carries exactly the label ``sandbox=<name>``, and it refuses, with
+    ``SandboxDownError`` and before it touches any Cube, when:
+
+    - a matching Cube has termination protection (for delete and for ``stop`` alike);
+    - more than one Cube matches, unless ``allow_many`` (which still never touches a protected
+      one, and lists what it left alone in ``result.skipped``);
+    - with ``private_key``, a matching Cube lacks the ``sandbox-id`` label that ``sandbox_up``
+      gives the Cubes it makes with that key. Without the key, ``down`` has only the label
+      ``sandbox=<name>`` to go on: pass it, as ``Sandbox.down`` does.
     """
     cubes = list_live_cubes(client, name)
     foreign = [c.id for c in cubes if c.labels.get(SANDBOX_LABEL) != name]
@@ -54,24 +78,47 @@ def sandbox_down(
             f"({', '.join(foreign)}). Nothing was changed.",
             foreign,
         )
-    protected = protected_cube_ids(cubes)
-    if protected:
-        raise SandboxDownError(
-            f"The Cubes {', '.join(protected)} have termination protection, so sandbox down "
-            "leaves them alone. Turn the protection off first if you want to end them. "
-            "Nothing was changed.",
-            protected,
-        )
+    skipped: list[DownSkip] = []
+    todo = []
+    for cube in cubes:
+        if cube.data.termination_protection:
+            skipped.append(DownSkip(cube.id, "protected"))
+        elif private_key is not None and cube.labels.get(SANDBOX_ID_LABEL) != sandbox_owner_id(
+            client.space_id, name, private_key, cube.id
+        ):
+            skipped.append(DownSkip(cube.id, "not-owned"))
+        else:
+            todo.append(cube)
     if len(cubes) > 1 and not allow_many:
         ids = [c.id for c in cubes]
         raise SandboxDownError(
             f"{len(cubes)} Cubes carry the label sandbox={name} ({', '.join(ids)}), and one "
-            "sandbox is one Cube. Check that all of them are yours, then pass allow_many=True to "
-            "end them all. Nothing was changed.",
+            "sandbox is one Cube, so one of them was probably labeled by hand. Nothing was "
+            "changed. Check them, delete the extra ones yourself, or pass allow_many=True to end "
+            "all of them that are not protected and that this key made.",
             ids,
+            "several",
+        )
+    if not allow_many and skipped:
+        why = skipped[0].reason
+        ids = [s.id for s in skipped if s.reason == why]
+        if why == "protected":
+            raise SandboxDownError(
+                f"The Cube {', '.join(ids)} carries the label sandbox={name} but has termination "
+                f"protection on, so sandbox down will not {'power it off' if stop else 'delete it'}"
+                ". Nothing was changed. If it is yours, turn the protection off first.",
+                ids,
+                "protected",
+            )
+        raise SandboxDownError(
+            f"The Cube {', '.join(ids)} carries the label sandbox={name} but not the "
+            f"{SANDBOX_ID_LABEL} label that sandbox up gives the Cubes it makes with this SSH key, "
+            "so it was left alone. Nothing was changed.",
+            ids,
+            "not-owned",
         )
     actions: list[DownAction] = []
-    for cube in cubes:
+    for cube in todo:
         if stop:
             if cube.state == "running":
                 client.cubes.power_off(cube.id)
@@ -79,7 +126,7 @@ def sandbox_down(
         else:
             client.cubes.delete(cube.id)
             actions.append(DownAction(cube.id, "delete"))
-    return SandboxDownResult(name=name, found=len(cubes), cubes=actions)
+    return SandboxDownResult(name=name, found=len(cubes), cubes=actions, skipped=skipped)
 
 
 @dataclass(frozen=True)
@@ -172,7 +219,8 @@ def sandbox_status(
     if cube.state != "running":
         notes.append(f"ready and ports were not checked: the Cube is {cube.state}.")
         return result
-    mask = mask_secrets(list((secret_values or {}).values()))
+    given = list((secret_values or {}).values())
+    mask = mask_secrets(given)
     shell: CubeShell | None = None
     ready: bool | None = None
     ports: list[PortStatus] | None = None
@@ -183,6 +231,16 @@ def sandbox_status(
             cube.id, private_key=private_key, passphrase=passphrase, timeout=10.0
         )
         ssh = {"host": shell.host, "port": shell.port, "user": shell.user}
+        # The ready command sees the secrets (the Cube loads secrets.env for it), and a note may
+        # carry what it prints: mask with the values the Cube holds, not only the ones given.
+        try:
+            held = shell.run(
+                ["/bin/sh", "-c", 'cat "$HOME/.krova/secrets.env" 2>/dev/null || true'],
+                timeout=10.0,
+            )
+            mask = mask_secrets([*given, *parse_env_file(held.stdout)])
+        except Exception:  # noqa: BLE001 - without them the given values still mask
+            pass
         if spec.ready is not None:
             passed, detail = check_ready(shell, spec, spec.ready, mask, 20.0)
             ready = passed

@@ -100,7 +100,9 @@ def test_creates_a_cube_with_the_specs_body_no_user_data_the_label_and_an_idempo
     assert body["region"] == "us-east"
     assert body["sandbox"] is True and body["deleteAfter"] == 120
     assert body["idleTimeoutMinutes"] == 30 and body["idleAction"] == "delete"
-    assert body["labels"] == {"team": "ml", "sandbox": "demo"}
+    # The create-time marker is replaced by sandbox-id right after (see test_sandbox_review2).
+    assert body["labels"]["team"] == "ml" and body["labels"]["sandbox"] == "demo"
+    assert set(body["labels"]) == {"team", "sandbox", "sandbox-nonce"}
     assert body["sshPublicKey"] == public_key_of(fx.private_key)
     assert "userData" not in body
     assert len(posts(fx)[0].headers["idempotency-key"]) >= 16
@@ -288,7 +290,7 @@ def test_a_second_up_finds_the_cube_by_label_creates_nothing_runs_create_once_an
 
 
 def test_wakes_a_stopped_cube(fx):
-    fx.add_cube("demo", state="stopped", labels={"sandbox": "demo"})
+    fx.add_own_cube("demo", state="stopped")
 
     result = up(fx, spec_of())
 
@@ -309,7 +311,7 @@ def test_refuses_a_cube_in_the_error_state_naming_the_reason(fx):
 
 
 def test_refuses_two_live_cubes_with_the_label_and_ignores_one_being_deleted(fx):
-    fx.add_cube("demo", labels={"sandbox": "demo"})
+    fx.add_own_cube("demo")
     fx.add_cube("demo2", labels={"sandbox": "demo"})
     with pytest.raises(SpecError, match="2 Cubes carry the label sandbox=demo"):
         up(fx, spec_of())
@@ -320,7 +322,7 @@ def test_refuses_two_live_cubes_with_the_label_and_ignores_one_being_deleted(fx)
 
 
 def test_warns_when_the_spec_no_longer_matches_the_cube_and_does_not_delete_it(fx):
-    fx.add_cube("demo", labels={"sandbox": "demo"}, image="debian-12")
+    fx.add_own_cube("demo", image="debian-12")
 
     result = up(fx, spec_of(image="ubuntu-24.04"))
 
@@ -624,13 +626,12 @@ def test_down_with_stop_refuses_a_foreign_cube_the_same_way(fx):
 
 
 def test_down_refuses_a_protected_cube_and_touches_nothing(fx):
-    fx.add_cube("demo", labels={"sandbox": "demo"})
-    fx.add_cube("demo-twin", labels={"sandbox": "demo"}, terminationProtection=True)
+    fx.add_cube("demo", labels={"sandbox": "demo"}, terminationProtection=True)
 
     with pytest.raises(SandboxDownError, match="termination protection") as caught:
         sandbox_down(fx.client, "demo")
 
-    assert caught.value.cube_ids == ["cube_2"]
+    assert caught.value.cube_ids == ["cube_1"]
     assert not fx.method_requests("DELETE")
     with pytest.raises(SandboxDownError):
         sandbox_down(fx.client, "demo", stop=True)

@@ -6,6 +6,7 @@ truncation, a derived Idempotency-Key, SIGTERM, and the small ones."""
 from __future__ import annotations
 
 import base64
+import json
 import os
 import signal
 import threading
@@ -408,7 +409,8 @@ def test_up_sends_the_derived_key_and_an_explicit_key_still_wins(fx):
     up(fx, spec_of(), idempotency_key="my-own-key-1234567890")
 
     keys = [r.headers["idempotency-key"] for r in fx.method_requests("POST", "/cubes")]
-    assert keys[0] == idempotency_key_for(spec_of(), public_key_of(fx.private_key))
+    nonce = json.loads(fx.method_requests("POST", "/cubes")[0].body)["labels"]["sandbox-nonce"]
+    assert keys[0] == idempotency_key_for(spec_of(), public_key_of(fx.private_key), nonce=nonce)
     assert keys[1] == "my-own-key-1234567890"
 
 
@@ -419,12 +421,8 @@ def test_up_after_down_does_not_get_the_deleted_cube_back_from_a_replayed_key(fx
     again = up(fx, spec_of())
 
     posts = fx.method_requests("POST", "/cubes")
-    assert again.created is True and again.cube_id != first.cube_id
-    assert (
-        len(posts) == 3
-        and posts[0].headers["idempotency-key"] == posts[1].headers["idempotency-key"]
-    )
-    assert posts[2].headers["idempotency-key"] != posts[1].headers["idempotency-key"]
+    assert again.created is True and again.cube_id != first.cube_id and len(posts) == 2
+    assert posts[0].headers["idempotency-key"] != posts[1].headers["idempotency-key"]
 
 
 # 6. SIGTERM and Ctrl-C after the create ---------------------------------------------------------

@@ -58,11 +58,17 @@ def _build_loader() -> None:
 
     def construct_int(loader: SafeConstructor, node: Node) -> int:
         text = str(loader.construct_scalar(node))
-        if text.startswith("0o"):
-            return int(text[2:], 8)
-        if text.startswith("0x"):
-            return int(text[2:], 16)
-        return int(text, 10)
+        try:
+            if text.startswith("0o"):
+                return int(text[2:], 8)
+            if text.startswith("0x"):
+                return int(text[2:], 16)
+            return int(text, 10)
+        except ValueError:
+            # Python refuses to turn thousands of digits into an int: say so as a spec error.
+            raise ConstructorError(
+                None, None, "an integer with more digits than a spec can use", node.start_mark
+            ) from None
 
     def construct_float(loader: SafeConstructor, node: Node) -> float:
         text = str(loader.construct_scalar(node)).lower()

@@ -18,10 +18,14 @@ from .validate import validate_spec
 class Sandbox:
     """A sandbox Cube that ``Sandbox.create`` brought up. ``name`` is the sandbox name (the label
     ``sandbox=<name>``), ``cube_id`` the Cube and ``result`` what ``create`` did, including its
-    warnings. It holds no key and no secret."""
+    warnings. It holds no secret. It does hold the SSH private key it was created with, only so
+    that ``down`` can check that the Cube is one this key made; the key is never in its ``repr``."""
 
-    def __init__(self, client: Any, result: SandboxUpResult) -> None:
+    def __init__(
+        self, client: Any, result: SandboxUpResult, private_key: str | bytes | None = None
+    ) -> None:
         self._client = client
+        self._private_key = private_key
         self.name = result.name
         self.cube_id = result.cube_id
         self.result = result
@@ -105,11 +109,19 @@ class Sandbox:
             ssh_retry=ssh_retry,
             idempotency_key=idempotency_key,
         )
-        return cls(client, result)
+        return cls(client, result, private_key)
 
     def down(self, *, stop: bool = False, allow_many: bool = False) -> SandboxDownResult:
-        """Delete the sandbox's Cube (or power it off with ``stop=True``). See ``sandbox_down``."""
-        return sandbox_down(self._client, self.name, stop=stop, allow_many=allow_many)
+        """Delete the sandbox's Cube (or power it off with ``stop=True``). It refuses a Cube that
+        has termination protection or that the key given to ``create`` did not make. See
+        ``sandbox_down``."""
+        return sandbox_down(
+            self._client,
+            self.name,
+            stop=stop,
+            allow_many=allow_many,
+            private_key=self._private_key,
+        )
 
     def status(self) -> SandboxStatusResult:
         """What the API says about the sandbox's Cube."""

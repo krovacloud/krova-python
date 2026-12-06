@@ -92,7 +92,7 @@
     "sandbox.down": {
       "node": ["sandbox:sandboxDown", "sandbox:Sandbox.down"],
       "python": [
-        { "symbol": "krova.sandbox:sandbox_down", "params": ["client", "name", "stop", "allow_many"] },
+        { "symbol": "krova.sandbox:sandbox_down", "params": ["client", "name", "stop", "allow_many", "private_key"] },
         { "symbol": "krova.sandbox:Sandbox.down", "params": ["stop", "allow_many"] }
       ],
       "readme": "sandbox_down"

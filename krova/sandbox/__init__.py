@@ -23,6 +23,7 @@ Example::
 
 from .down import (
     DownAction,
+    DownSkip,
     PortStatus,
     SandboxDownResult,
     SandboxStatusCube,
@@ -31,7 +32,7 @@ from .down import (
     sandbox_status,
 )
 from .errors import SandboxDownError, SandboxError, SandboxUpError
-from .find import SANDBOX_LABEL, find_sandbox_cubes
+from .find import SANDBOX_ID_LABEL, SANDBOX_LABEL, find_sandbox_cubes, sandbox_owner_id
 from .handle import Sandbox
 from .hash import HASH_PREFIX, canonical_json, hash_inputs, spec_hash
 from .load import load_spec_file, read_baked_file
@@ -61,10 +62,12 @@ from .validate import SCHEMA_URL, SPEC_VERSION, spec_schema, validate_spec
 
 __all__ = [
     "HASH_PREFIX",
+    "SANDBOX_ID_LABEL",
     "SANDBOX_LABEL",
     "SCHEMA_URL",
     "SPEC_VERSION",
     "DownAction",
+    "DownSkip",
     "PortStatus",
     "ReadyCheck",
     "RemoteCommandError",
@@ -100,6 +103,7 @@ __all__ = [
     "render_env_file",
     "resolve_secrets",
     "sandbox_down",
+    "sandbox_owner_id",
     "sandbox_status",
     "sandbox_up",
     "secret_sources",

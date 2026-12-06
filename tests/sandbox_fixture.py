@@ -58,10 +58,40 @@ class SandboxFixture:
     fail_delete_with: tuple[int, str] | None = None
     # Called on every DELETE.
     on_delete: Callable[[], None] | None = None
+    # Changes merged into the Cube the next create makes (a protected one, other labels).
+    create_patch: dict[str, Any] = field(default_factory=dict)
+    # Called with the Cube dict right after a create made it.
+    on_create: Callable[[dict[str, Any]], None] | None = None
+    # When set, the next create answers with the first response of this Cube's create and the
+    # header Idempotency-Replayed, as the API does for a key it has seen.
+    replay_next: str | None = None
+    # When set, the answer to the next create made here carries Idempotency-Replayed, as the
+    # answer to a retry of the same request does.
+    mark_first_answer_replayed: bool = False
+    _snapshots: dict[str, dict[str, Any]] = field(default_factory=dict)
     _counter: int = 0
     _polls: dict[str, int] = field(default_factory=dict)
-    # Idempotency-Key to the id of the Cube the first create with it made.
-    _replays: dict[str, str] = field(default_factory=dict)
+    # Idempotency-Key to the first response it got: (Cube id, the body of the answer). The API
+    # keeps it for 24 hours, even after the Cube is deleted, and answers with this old snapshot.
+    _replays: dict[str, tuple[str, dict[str, Any]]] = field(default_factory=dict)
+
+    def owner_id(self, name: str, cube_id: str) -> str:
+        """The sandbox-id label value ``sandbox_up`` gives this Cube, with this key."""
+        from krova.sandbox.up import sandbox_owner_id
+
+        return sandbox_owner_id(SPACE, name, self.private_key, cube_id)
+
+    def add_own_cube(self, name: str, sandbox: str | None = None, **patch: Any) -> dict[str, Any]:
+        """A Cube as ``sandbox_up`` leaves it: the labels sandbox and sandbox-id (bound to its
+        id). ``sandbox`` is the sandbox name when it is not the Cube's name."""
+        label_name = sandbox or name
+        cube = self.add_cube(name, **patch)
+        cube["labels"] = {
+            "sandbox": label_name,
+            "sandbox-id": self.owner_id(label_name, cube["id"]),
+            **patch.get("labels", {}),
+        }
+        return cube
 
     @property
     def commands(self) -> list[str]:
@@ -171,30 +201,47 @@ def start_sandbox_fixture(home: Path, *, real: dict[str, Any] | None = None) -> 
                 return send(status, {"error": message})
             body = json.loads(request.content)
             key = request.headers.get("idempotency-key")
-            if key is not None and fx._replays.get(key) in fx.cubes:
-                # The API replays the original response for the same key, even for a Cube that
-                # has been deleted since (the key lives 24 hours).
-                original = fx.cubes[fx._replays[key]]
+            replay = fx._replays.get(key) if key is not None else None
+            if fx.replay_next is not None:
+                snapshot = fx._snapshots.get(fx.replay_next)
+                replay = (fx.replay_next, snapshot or _wire(fx.cubes[fx.replay_next]))
+                fx.replay_next = None
+            if replay is not None:
+                # The API replays the first response for the same key, even for a Cube that has
+                # been deleted since (the key lives 24 hours): an old snapshot, not the Cube now.
                 return httpx.Response(
-                    201,
-                    json={"cube": _wire(original)},
-                    headers={"Idempotency-Replayed": "true"},
+                    201, json={"cube": replay[1]}, headers={"Idempotency-Replayed": "true"}
                 )
-            cube = fx.add_cube(
-                body["name"],
-                state="pending",
-                labels=body.get("labels", {}),
-                image=body.get("image", "snapshot-image"),
-                resources={"vcpu": 2, "ramGb": 4, "diskGb": 20, **body.get("resources", {})},
-            )
+            made = {
+                "state": "pending",
+                "labels": body.get("labels", {}),
+                "image": body.get("image", "snapshot-image"),
+                "resources": {"vcpu": 2, "ramGb": 4, "diskGb": 20, **body.get("resources", {})},
+                **fx.create_patch,
+            }
+            cube = fx.add_cube(body["name"], **made)
+            first = _wire(cube)
+            fx._snapshots[cube["id"]] = first
             if key is not None:
-                fx._replays[key] = cube["id"]
-            return send(201, {"cube": _wire(cube)})
+                fx._replays[key] = (cube["id"], first)
+            if fx.on_create is not None:
+                fx.on_create(cube)
+            if fx.mark_first_answer_replayed:
+                fx.mark_first_answer_replayed = False
+                return httpx.Response(
+                    201, json={"cube": first}, headers={"Idempotency-Replayed": "true"}
+                )
+            return send(201, {"cube": first})
         match = re.fullmatch(rf"{re.escape(BASE)}/cubes/([^/]+)(/[a-z-]+)?", path)
         cube = fx.cubes.get(match.group(1)) if match else None
         if match is None or cube is None:
             return send(404, {"error": "Cube not found"})
         sub = match.group(2)
+        if request.method == "PATCH" and sub is None:
+            patch = json.loads(request.content)
+            if "labels" in patch:
+                cube["labels"] = dict(patch["labels"])  # labels are replaced, not merged
+            return send(200, {"cube": _wire(cube)})
         if request.method == "GET" and sub is None:
             if cube["state"] == "pending":
                 fx._polls[cube["id"]] = fx._polls.get(cube["id"], 0) + 1

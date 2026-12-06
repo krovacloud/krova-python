@@ -45,25 +45,38 @@ def _inside(path: str, folder: str) -> bool:
     return real_path == real_folder or real_path.startswith(real_folder.rstrip(os.sep) + os.sep)
 
 
+def _confined_path(source: str, directory: str, at: str) -> str:
+    """The real path of a ``from``, which must be inside the folder of the file that names it.
+
+    Relative paths start in that folder, and every link is followed before the check, so neither
+    ``../x``, an absolute path nor a link that leads out of the folder gets through. The real
+    path is what is stored: ``read_baked_file`` checks again that it is still a real path, so a
+    file swapped for a link after the load is not read. A file that does not exist yet is checked
+    by where its name leads.
+    """
+    if "\0" in source:
+        raise _fail(at, "must not contain a NUL byte")
+    lexical = source if os.path.isabs(source) else os.path.join(directory, source)
+    real = os.path.realpath(lexical)
+    if not _inside(real, directory):
+        raise _fail(
+            at,
+            f"must be a file inside the folder of the spec ({directory}), with links followed. "
+            "Copy the file there, or send the text as content.",
+        )
+    return real
+
+
 def _absolutize_paths(raw: dict[str, Any], directory: str) -> None:
     """Paths in a file are relative to that file; make them absolute so a merge of several files
     is unambiguous. A baked file (``files[].from``) must be inside the folder of the file that
-    names it, links followed: a spec you did not write must not be able to send ``~/.ssh`` or
-    ``/etc`` to a Cube."""
+    names it, links followed (see ``_confined_path``): a spec you did not write must not be able
+    to send ``~/.ssh`` or ``/etc`` to a Cube."""
     files = raw.get("files")
     if isinstance(files, list):
         for index, entry in enumerate(files):
             if isinstance(entry, dict) and isinstance(entry.get("from"), str):
-                source = entry["from"]
-                if not os.path.isabs(source):
-                    source = os.path.normpath(os.path.join(directory, source))
-                    entry["from"] = source
-                if not _inside(source, directory):
-                    raise _fail(
-                        f"/files/{index}/from",
-                        f"must be a file inside the folder of the spec ({directory}), with links "
-                        "followed. Copy the file there.",
-                    )
+                entry["from"] = _confined_path(entry["from"], directory, f"/files/{index}/from")
     secrets = raw.get("secrets")
     if isinstance(secrets, dict):
         for definition in secrets.values():
@@ -139,6 +152,8 @@ def read_baked_file(file: SpecFile) -> bytes:
     source = file.from_
     if source is None:
         raise _fail("/files", "A file has neither content nor from.")
+    if "\0" in source:
+        raise _fail("/files", "A file path must not contain a NUL byte.")
     if not os.path.isabs(source):
         # A spec from a file has absolute paths already. A relative one comes from a mapping, has
         # no folder to stay inside, and would be read from wherever the process happens to be.
@@ -146,6 +161,15 @@ def read_baked_file(file: SpecFile) -> bytes:
             "/files",
             f"The file {source} is not an absolute path. Give from as an absolute path, or load "
             "the spec from a file with load_spec_file.",
+        )
+    if os.path.realpath(source) != source:
+        # The loader stores the real path of the file. If it is not one now, the file was swapped
+        # for a link (or the path goes through one) after the spec was checked: the link may lead
+        # out of the spec's folder, so nothing is read.
+        raise _fail(
+            "/files",
+            f"The file {source} is, or goes through, a link, so it is not read: it may lead out "
+            "of the folder of the spec. Give the real path of the file.",
         )
     try:
         if os.stat(source).st_size > MAX_BAKED_FILE_BYTES:

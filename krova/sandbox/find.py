@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 from typing import Any
 
 from ..cubes import Cube
@@ -11,6 +13,25 @@ from .validate import NAME_PATTERN, NAME_RULE
 
 # The label every sandbox Cube carries; its value is the sandbox name.
 SANDBOX_LABEL = "sandbox"
+# The second label of a sandbox Cube: an id only the owner of the SSH key can work out.
+SANDBOX_ID_LABEL = "sandbox-id"
+# Only on the create request: a per-run random value that proves the Cube the API answers with is
+# the one this run asked for. ``sandbox_up`` replaces it with ``sandbox-id`` right after the create.
+SANDBOX_NONCE_LABEL = "sandbox-nonce"
+
+
+def sandbox_owner_id(space_id: str, name: str, private_key: str | bytes, cube_id: str) -> str:
+    """The value of the ``sandbox-id`` label of one Cube: 32 hex digits of an HMAC-SHA256, keyed
+    with the SSH private key, over the Space, the sandbox name and the id of the Cube.
+
+    The label ``sandbox=<name>`` can be set by hand by anyone who may manage Cubes. This one
+    cannot be worked out without the key, so a Cube that carries it was labeled by a run that
+    held that key. It is bound to the Cube id, so copying the label from one Cube to another
+    proves nothing: the value is wrong for the other Cube. It does not reveal the key.
+    """
+    key = private_key if isinstance(private_key, bytes) else private_key.encode("utf-8")
+    message = f"krova-sandbox-id\0{space_id}\0{name}\0{cube_id}".encode()
+    return hmac.new(key, message, hashlib.sha256).hexdigest()[:32]
 
 
 def check_name(name: str) -> str:

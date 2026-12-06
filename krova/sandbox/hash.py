@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -19,6 +20,27 @@ from .types import SandboxSpec, SpecFile
 HASH_PREFIX = "h1"
 
 _MAX_SAFE_INTEGER = 2**53 - 1
+
+
+_LONE_SURROGATE = re.compile("[\ud800-\udfff]")
+
+
+def _paired(text: str) -> str:
+    """Join a surrogate pair into the one character it spells; a lone surrogate stays."""
+    return text.encode("utf-16", "surrogatepass").decode("utf-16", "surrogatepass")
+
+
+def json_string(text: str) -> str:
+    """A JSON string as ``JSON.stringify`` writes it: a lone surrogate is escaped as ``\\udXXX``
+    (lowercase hex) where ``json.dumps`` would leave it raw, and the text could not be encoded."""
+    quoted = json.dumps(_paired(text), ensure_ascii=False)
+    return _LONE_SURROGATE.sub(lambda m: f"\\u{ord(m.group()):04x}", quoted)
+
+
+def utf8_bytes(text: str) -> bytes:
+    """The UTF-8 bytes of a text as Node's ``Buffer.from(text, "utf8")`` makes them: a lone
+    surrogate becomes U+FFFD instead of an error."""
+    return text.encode("utf-16", "surrogatepass").decode("utf-16", "replace").encode("utf-8")
 
 
 def canonical_json(value: Any) -> str:
@@ -36,7 +58,7 @@ def canonical_json(value: Any) -> str:
     if value is False:
         return "false"
     if isinstance(value, str):
-        return json.dumps(value, ensure_ascii=False)
+        return json_string(value)
     if isinstance(value, int):
         if abs(value) > _MAX_SAFE_INTEGER:
             raise TypeError(f"Canonical JSON takes integers only; {value} is out of range.")
@@ -54,13 +76,7 @@ def canonical_json(value: Any) -> str:
             if not isinstance(key, str):
                 raise TypeError("Canonical JSON keys must be text.")
         entries = sorted(value.items(), key=lambda entry: entry[0])
-        return (
-            "{"
-            + ",".join(
-                f"{json.dumps(k, ensure_ascii=False)}:{canonical_json(v)}" for k, v in entries
-            )
-            + "}"
-        )
+        return "{" + ",".join(f"{json_string(k)}:{canonical_json(v)}" for k, v in entries) + "}"
     raise TypeError(f"Canonical JSON cannot hold a value of type {type(value).__name__}.")
 
 
@@ -90,7 +106,7 @@ def hash_inputs(spec: SandboxSpec, read_file: ReadSpecFile | None = None) -> dic
         entries = []
         for f in baked:
             if f.content is not None:
-                data = f.content.encode("utf-8")
+                data = utf8_bytes(f.content)
             elif read_file is not None:
                 data = read_file(f)
             else:

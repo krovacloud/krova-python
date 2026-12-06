@@ -28,7 +28,15 @@ from ..errors import (
 )
 from ..shell import CubeShell, load_private_key, open_shell
 from .errors import SandboxError, SandboxUpError, cube_tail
-from .find import SANDBOX_LABEL, find_sandbox_cubes, is_gone, protected_cube_ids
+from .find import (
+    SANDBOX_ID_LABEL,
+    SANDBOX_LABEL,
+    SANDBOX_NONCE_LABEL,
+    find_sandbox_cubes,
+    is_gone,
+    protected_cube_ids,
+    sandbox_owner_id,
+)
 from .hash import spec_hash
 from .load import read_baked_file
 from .remote import (
@@ -100,14 +108,23 @@ def public_key_of(private_key: str | bytes, passphrase: str | None = None) -> st
     return f"{key.get_name()} {key.get_base64()}"
 
 
-def create_kwargs(spec: SandboxSpec, ssh_public_key: str) -> dict[str, Any]:
-    """The arguments of ``cubes.create`` for a spec. There is no ``user_data``, and no secret."""
+def create_kwargs(
+    spec: SandboxSpec, ssh_public_key: str, nonce: str | None = None
+) -> dict[str, Any]:
+    """The arguments of ``cubes.create`` for a spec. There is no ``user_data``, and no secret.
+    With ``nonce`` the Cube also gets the label ``sandbox-nonce`` for the create only: it proves
+    the answer is the Cube this run asked for, and ``sandbox_up`` replaces it with the
+    ``sandbox-id`` label (which needs the Cube's id) right after."""
     kwargs: dict[str, Any] = {
         "name": spec.name,
         "vcpu": spec.resources.vcpu,
         "ram_gb": spec.resources.ram_gb,
         "ssh_public_key": ssh_public_key,
-        "labels": {**spec.labels, SANDBOX_LABEL: spec.name},
+        "labels": {
+            **spec.labels,
+            SANDBOX_LABEL: spec.name,
+            **({SANDBOX_NONCE_LABEL: nonce} if nonce is not None else {}),
+        },
     }
     if spec.template is not None:
         kwargs["snapshot_id"] = spec.template
@@ -129,15 +146,18 @@ def idempotency_key_for(
     spec: SandboxSpec,
     ssh_public_key: str,
     read_file: Callable[[SpecFile], bytes] | None = None,
+    nonce: str | None = None,
 ) -> str:
-    """The Idempotency-Key of a create: ``sandbox-<name>-<hash>``, the same for the same create.
+    """The Idempotency-Key of a create: ``sandbox-<name>-<hash>``, the same for the same request.
 
     The hash covers the whole create request (the API ties a key to its first request body, and
-    answers a second body under the same key with an error) and the setup hash, so a changed spec
-    never reuses an old key. A retry of the same ``sandbox_up`` after a lost answer gets the
-    original Cube back, not a second one. It holds no secret: secrets are not in the request.
+    answers a second body under the same key with an error), which holds the run's ``nonce``, and
+    the setup hash. So one run always sends one key, and a retry of its request after a lost
+    answer gets the original Cube back, not a second one; a new run (a new nonce) sends a new key
+    and so never gets back the Cube of an earlier run, deleted or not. It holds no secret:
+    secrets are not in the request.
     """
-    body = json.dumps(create_kwargs(spec, ssh_public_key), sort_keys=True, default=str)
+    body = json.dumps(create_kwargs(spec, ssh_public_key, nonce), sort_keys=True, default=str)
     setup = spec_hash(spec, read_file) if spec.image is not None else None
     digest = hashlib.sha256(f"{body}\n{setup}".encode()).hexdigest()[:32]
     return f"sandbox-{spec.name.replace('.', '-')}-{digest}"
@@ -325,6 +345,100 @@ def _wait_ready(
     raise SandboxError(f"The ready check did not pass within {round(total)}s. Last result: {last}")
 
 
+class _CreateRefused(SandboxError):
+    """The create answered with a Cube ``sandbox_up`` will not use. ``cube`` is that Cube and
+    ``made`` says whether this call made it (a replayed answer is another request's Cube, which
+    this call must never delete)."""
+
+    def __init__(self, message: str, cube: Any, made: bool) -> None:
+        super().__init__(message)
+        self.cube = cube
+        self.made = made
+
+
+def _live_cube(client: Any, cube_id: str) -> Any | None:
+    """The Cube as it is now, or ``None`` when it is gone or being deleted."""
+    try:
+        cube = client.cubes.get(cube_id)
+    except KrovaError as error:
+        if error.status == 404:
+            return None
+        raise
+    return None if is_gone(cube) else cube
+
+
+def _check_made(cube: Any, name: str, proof: tuple[str, str], made: bool) -> None:
+    """The Cube a create returned must carry exactly the label ``sandbox=<name>``, no termination
+    protection, and ``proof``: a label ``(key, value)`` that only the right Cube has. Checked again
+    here because nothing has proved yet that the answer is the Cube that was asked for."""
+    problem = None
+    if cube.labels.get(SANDBOX_LABEL) != name:
+        problem = f"does not carry the label sandbox={name}"
+    elif protected_cube_ids([cube]):
+        problem = "has termination protection, so it is not a sandbox this tool will use"
+    elif cube.labels.get(proof[0]) != proof[1]:
+        problem = (
+            "does not carry this run's marker, so it was not made by this call"
+            if proof[0] == SANDBOX_NONCE_LABEL
+            else f"does not carry the {SANDBOX_ID_LABEL} label of this SSH key"
+        )
+    if problem is not None:
+        raise _CreateRefused(
+            f"The API answered the create with the Cube {cube.id}, which {problem}. Nothing was "
+            "sent to it.",
+            cube,
+            made,
+        )
+
+
+def _create_cube(
+    client: Any,
+    kwargs: dict[str, Any],
+    name: str,
+    nonce: str,
+    private_key: str | bytes,
+    derived_key: str,
+    given_key: str | None,
+) -> tuple[Any, bool]:
+    """Make the Cube. Returns ``(cube, created)``.
+
+    ``created`` is True only for a Cube this call made: the answer carries this run's nonce label.
+    An answer with the header ``Idempotency-Replayed`` and another nonce (or none) is the Cube of
+    an earlier request with the same key: it is not this call's, it is never deleted by it, and it
+    is used only if it carries the ``sandbox-id`` of this key. A replay that carries this run's
+    nonce is this run's own request, sent again after a lost answer.
+
+    The API keeps a key for 24 hours and answers it with the first response, even after the Cube
+    was deleted. A replay whose Cube is gone is asked again under a fresh key, but only when the
+    key was derived here: a key the caller gave is theirs, and a refusal says so.
+    """
+    key = given_key or derived_key
+    for attempt in (0, 1):
+        cube = client.cubes.create(**kwargs, idempotency_key=key)
+        if not cube.replayed or cube.labels.get(SANDBOX_NONCE_LABEL) == nonce:
+            _check_made(cube, name, (SANDBOX_NONCE_LABEL, nonce), True)
+            return cube, True
+        live = _live_cube(client, cube.id)
+        if live is not None:
+            owner = sandbox_owner_id(client.space_id, name, private_key, live.id)
+            _check_made(live, name, (SANDBOX_ID_LABEL, owner), False)
+            return live, False
+        if given_key is not None or attempt == 1:
+            raise _CreateRefused(
+                f"The API answered the create with the Cube {cube.id}, from an earlier request "
+                "with the same Idempotency-Key, and that Cube is deleted or being deleted. "
+                + (
+                    "Use another idempotency_key."
+                    if given_key is not None
+                    else "Run sandbox up again."
+                ),
+                cube,
+                False,
+            )
+        key = f"{derived_key}-{uuid.uuid4().hex[:8]}"
+    raise AssertionError("unreachable")  # pragma: no cover
+
+
 def _noop() -> None:
     return None
 
@@ -442,11 +556,13 @@ def sandbox_up(
     if protected:
         # Up writes env and secrets to the Cube it finds: never to one that is protected, which is
         # more likely somebody's own Cube with a hand-made label than this sandbox.
-        raise SandboxError(
-            f"The Cube {', '.join(protected)} carries the label sandbox={spec.name} but has "
-            "termination protection, so sandbox up will not use or change it. If it is not this "
-            "sandbox, remove the label from it; if it is, turn the protection off first. "
-            "Nothing was changed."
+        raise SandboxUpError(
+            phase="find",
+            message=f"The Cube {protected[0]} carries the label sandbox={spec.name} but has "
+            "termination protection, so it is not a sandbox this tool will use. Nothing was "
+            "changed. Choose another name, or remove the label.",
+            cube_id=protected[0],
+            deleted=False,
         )
     if len(found) > 1:
         raise SpecError(
@@ -465,6 +581,7 @@ def sandbox_up(
 
     warnings: list[str] = []
     created = False
+    cube: Any
     if existing is not None:
         if existing.state == "error":
             last_error = existing.data.last_error
@@ -473,6 +590,22 @@ def sandbox_up(
                 phase="find",
                 message=f"The Cube {existing.id} is in the error state{why}. Delete it with "
                 "sandbox_down, then run up again.",
+                cube_id=existing.id,
+                deleted=False,
+            )
+        # Only a Cube this tool labeled, with this key, is taken over: a hand-set label proves
+        # nothing, and a login to a Cube that is not ours would hand it the secrets. The id is
+        # bound to this Cube's own id, so a copy of the label on another Cube does not match.
+        if existing.labels.get(SANDBOX_ID_LABEL) != sandbox_owner_id(
+            client.space_id, spec.name, private_key, existing.id
+        ):
+            raise SandboxUpError(
+                phase="find",
+                message=f"The Cube {existing.id} carries the label sandbox={spec.name} but not "
+                f"the {SANDBOX_ID_LABEL} label that sandbox up gives the Cubes it makes with this "
+                "SSH key, so it was not made by this tool with this key, and no login was tried "
+                "and no secret was sent to it. Nothing was changed. Choose another name, or use "
+                "the key that made it.",
                 cube_id=existing.id,
                 deleted=False,
             )
@@ -489,28 +622,48 @@ def sandbox_up(
                 f"{spec.resources.vcpu} and {spec.resources.ram_gb}. The Cube was not changed."
             )
     else:
-        emit(UpEvent("create-cube", "start"))
-        key = idempotency_key or idempotency_key_for(spec, ssh_public_key, reader)
-        kwargs = create_kwargs(spec, ssh_public_key)
-        cube = client.cubes.create(**kwargs, idempotency_key=key)
-        if is_gone(cube):
-            # The API keeps an Idempotency-Key for 24 hours and answers it with the original
-            # Cube, even one that has been deleted since. This is a new create, so it gets a new
-            # key: the same request is allowed to be made again after a down.
-            cube = client.cubes.create(**kwargs, idempotency_key=f"{key}-{uuid.uuid4().hex[:8]}")
-            if is_gone(cube):
-                raise SandboxError(
-                    f"The API answered the create with the Cube {cube.id}, which is already "
-                    "deleted or being deleted. Nothing was set up."
-                )
-        created = True
-        emit(UpEvent("create-cube", "done", cube.id))
+        cube = None
 
-    phase = "boot"
+    # From here an interrupt must not leave a Cube behind: SIGTERM is turned into Ctrl-C before
+    # the create call, and stays that way until the cleanup has finished.
+    phase = "create-cube"
     failure: BaseException | None = None
-    restore_sigterm = _sigterm_as_interrupt() if created else _noop
+    result: SandboxUpResult | None = None
+    restore_sigterm = _sigterm_as_interrupt() if existing is None else _noop
     try:
+        if existing is None:
+            emit(UpEvent("create-cube", "start"))
+            nonce = uuid.uuid4().hex
+            cube, created = _create_cube(
+                client,
+                create_kwargs(spec, ssh_public_key, nonce),
+                spec.name,
+                nonce,
+                private_key,
+                idempotency_key_for(spec, ssh_public_key, reader, nonce),
+                idempotency_key,
+            )
+            if created:
+                # The id of the Cube is known only now, and the label is bound to it: replace the
+                # create-time marker with it. A failure here deletes the Cube like any other.
+                wanted = sandbox_owner_id(client.space_id, spec.name, private_key, cube.id)
+                cube = client.cubes.set_labels(
+                    cube.id, {**spec.labels, SANDBOX_LABEL: spec.name, SANDBOX_ID_LABEL: wanted}
+                )
+                if cube.labels.get(SANDBOX_ID_LABEL) != wanted:
+                    raise SandboxError(
+                        f"The API did not keep the label {SANDBOX_ID_LABEL} on the Cube {cube.id}."
+                    )
+            emit(
+                UpEvent(
+                    "create-cube",
+                    "done",
+                    cube.id if created else f"{cube.id} (made by an earlier request)",
+                )
+            )
+
         # ---- Boot ----
+        phase = "boot"
         emit(UpEvent("boot", "start"))
         if cube.state == "stopped":
             client.cubes.wake(cube.id)
@@ -681,7 +834,7 @@ def sandbox_up(
                 _wait_ready(shell, spec, spec.ready, mask, poll_interval)
                 emit(UpEvent("ready", "done"))
 
-            return SandboxUpResult(
+            result = SandboxUpResult(
                 name=spec.name,
                 cube_id=cube.id,
                 created=created,
@@ -702,47 +855,77 @@ def sandbox_up(
                 pass
     except BaseException as error:  # noqa: BLE001 - cleanup must run for Ctrl-C and SIGTERM too
         failure = error
-    finally:
+        if isinstance(error, _CreateRefused):
+            cube, created = error.cube, error.made
+
+    if failure is None:
         restore_sigterm()
+        assert result is not None
+        return result
 
     # ---- A failure: clean up, then raise outside the except block ----
-    # (raising here keeps the original error from hanging on the new one as its context)
-    message = mask(_describe(failure))
-    deleted = False
-    delete_message: str | None = None
-    if created and not keep_on_failure:
-        try:
-            client.cubes.delete(cube.id)
-            deleted = True
-        except Exception as delete_error:  # noqa: BLE001
-            delete_message = mask(_describe(delete_error))
-    bills_until = (
-        "until you delete it or its deadline passes"
-        if spec.ttl_minutes is not None
-        else "until you delete it"
-    )
-    if isinstance(failure, KeyboardInterrupt):
-        # Ctrl-C and SIGTERM: stay an interrupt, but say what happened to the Cube.
-        tail = cube_tail(cube.id, deleted=deleted, kept=created and not deleted)
+    # (raising here keeps the original error from hanging on the new one as its context). The
+    # SIGTERM handler stays until the cleanup is over, and a second interrupt during the delete
+    # is caught, so the message about the Cube is still the one that comes out.
+    try:
+        message = mask(_describe(failure))
+        if cube is None:
+            # The create call itself failed or was interrupted: there is no Cube id to clean up.
+            if isinstance(failure, KeyboardInterrupt):
+                raise KeyboardInterrupt(
+                    "sandbox up was interrupted while the Cube was being made. A Cube may exist: "
+                    f"look for the label sandbox={spec.name} with sandbox_status, and end it "
+                    "with sandbox_down."
+                ) from None
+            raise failure
+        deleted = False
+        delete_message: str | None = None
+        delete_interrupted = False
+        if created and not keep_on_failure:
+            try:
+                client.cubes.delete(cube.id)
+                deleted = True
+            except KeyboardInterrupt:
+                delete_interrupted = True
+            except Exception as delete_error:  # noqa: BLE001
+                delete_message = mask(_describe(delete_error))
+        bills_until = (
+            "until you delete it or its deadline passes"
+            if spec.ttl_minutes is not None
+            else "until you delete it"
+        )
+        if isinstance(failure, KeyboardInterrupt) or delete_interrupted:
+            # Ctrl-C and SIGTERM: stay an interrupt, but say what happened to the Cube.
+            if delete_interrupted:
+                tail = (
+                    f" The new Cube {cube.id} was being deleted when the run was interrupted "
+                    "again, so it may still exist and bill: check it with sandbox_status and end "
+                    "it with sandbox_down."
+                )
+            else:
+                tail = cube_tail(cube.id, deleted=deleted, kept=created and not deleted)
+            if delete_message is not None:
+                tail += f" It could not be deleted ({delete_message}); it bills {bills_until}."
+            raise KeyboardInterrupt(
+                f"sandbox up was interrupted in the {phase} step.{tail}"
+            ) from None
+        if not isinstance(failure, Exception):
+            raise failure
         if delete_message is not None:
-            tail += f" It could not be deleted ({delete_message}); it bills {bills_until}."
-        raise KeyboardInterrupt(f"sandbox up was interrupted in the {phase} step.{tail}") from None
-    if not isinstance(failure, Exception):
-        raise failure
-    del failure
-    if delete_message is not None:
+            raise SandboxUpError(
+                phase=phase,
+                message=f"{message} The new Cube {cube.id} could not be deleted either "
+                f"({delete_message}); it bills {bills_until}.",
+                cube_id=cube.id,
+                deleted=False,
+                kept=True,
+            )
         raise SandboxUpError(
             phase=phase,
-            message=f"{message} The new Cube {cube.id} could not be deleted either "
-            f"({delete_message}); it bills {bills_until}.",
+            message=message,
             cube_id=cube.id,
-            deleted=False,
-            kept=True,
+            deleted=deleted,
+            kept=created and not deleted,
         )
-    raise SandboxUpError(
-        phase=phase,
-        message=message,
-        cube_id=cube.id,
-        deleted=deleted,
-        kept=created and not deleted,
-    )
+    finally:
+        restore_sigterm()

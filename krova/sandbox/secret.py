@@ -11,11 +11,13 @@ from __future__ import annotations
 import base64
 import os
 import re
+import shlex
 import urllib.parse
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, NoReturn
 
+from .hash import utf8_bytes
 from .types import ResolvedSecret, SpecError, SpecIssue
 
 MAX_SECRET_BYTES = 4096
@@ -118,8 +120,8 @@ def resolve_secrets(
     *,
     env: Mapping[str, str] | None = None,
     spec_dir: str | os.PathLike[str] | None = None,
-    allow_env: Sequence[str] = (),
-    allow_files: Sequence[str | os.PathLike[str]] = (),
+    allow_env: Sequence[str] | str = (),
+    allow_files: Sequence[str | os.PathLike[str]] | str | os.PathLike[str] = (),
 ) -> ResolvedSecrets:
     """Read the values of the secrets a spec names, from this machine.
 
@@ -141,16 +143,27 @@ def resolve_secrets(
     missing: list[str] = []
     missing_text: list[str] = []
     total = 0
+    # A bare string is one name or one path: it must not turn into a substring test or a list of
+    # characters.
+    allowed_env = [allow_env] if isinstance(allow_env, str) else list(allow_env)
+    allowed_files = (
+        [allow_files] if isinstance(allow_files, str | os.PathLike) else list(allow_files)
+    )
 
+    for secret in declared:
+        if secret.from_.startswith("file:") and "\0" in secret.from_:
+            raise SecretsError(
+                f"Secret {secret.name}: the file path contains a NUL byte, which no path can hold."
+            )
     not_allowed = [
         s
         for s in declared
         if (
-            s.from_ not in allow_env
+            s.from_ not in allowed_env
             if not s.from_.startswith("file:")
             else not (
                 (spec_dir is not None and _inside(s.from_[5:], os.fspath(spec_dir)))
-                or any(_inside(s.from_[5:], os.fspath(a)) for a in allow_files)
+                or any(_inside(s.from_[5:], os.fspath(a)) for a in allowed_files)
             )
         )
     ]
@@ -198,7 +211,7 @@ def resolve_secrets(
                 f"Secret {secret.name} contains a NUL byte, which a shell file cannot hold."
             )
         check_secret_length(secret.name, text)
-        size = len(text.encode("utf-8"))
+        size = len(utf8_bytes(text))
         if size > MAX_SECRET_BYTES:
             raise SecretsError(
                 f"Secret {secret.name} is over the limit of {MAX_SECRET_BYTES} bytes."
@@ -247,7 +260,22 @@ def render_env_file(variables: Mapping[str, str | Secret]) -> bytes:
         value = variables[name]
         text = value.reveal() if isinstance(value, Secret) else value
         lines.append(f"{name}={shell_quote(text)}\n")
-    return _RedactedBytes("".join(lines).encode("utf-8"))
+    return _RedactedBytes(utf8_bytes("".join(lines)))
+
+
+def parse_env_file(text: str) -> list[str]:
+    """The values in a file of ``NAME='value'`` lines, as ``render_env_file`` writes it. Used to
+    learn what a Cube's ``secrets.env`` holds, so output can be masked. A value may span lines;
+    anything that is not an assignment is skipped."""
+    values: list[str] = []
+    for match in re.finditer(r"^[A-Za-z_][A-Za-z0-9_]*=((?:'[^']*'|\\'|[^\s'])+)", text, re.M):
+        try:
+            parts = shlex.split(match.group(1))
+        except ValueError:
+            continue
+        if parts:
+            values.append(parts[0])
+    return values
 
 
 def _spellings(text: str) -> set[str]:
@@ -260,7 +288,10 @@ def _spellings(text: str) -> set[str]:
         whole = encode(raw).decode("ascii")
         forms.update({whole, whole.rstrip("=")})
         forms.add(encode(raw[: len(raw) - len(raw) % 3]).decode("ascii"))
-    forms.update({urllib.parse.quote(text, safe=""), urllib.parse.quote_plus(text)})
+    for encoded in (urllib.parse.quote(text, safe=""), urllib.parse.quote_plus(text)):
+        # Percent escapes come in both cases (%2F and %2f); the value's own letters stay as is.
+        lowered = re.sub(r"%[0-9A-F]{2}", lambda m: m.group().lower(), encoded)
+        forms.update({encoded, lowered})
     return {form for form in forms if len(form) >= MIN_SECRET_CHARS}
 
 
