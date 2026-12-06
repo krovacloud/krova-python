@@ -61,6 +61,8 @@ PULL_FORBIDDEN = frozenset({".git", "node_modules", ".husky", ".vscode", ".envrc
 DEFAULT_MAX_DELETE = 200
 # Characters some file systems drop from a name (zero-width and bidirectional marks), so a name
 # with one in it can be the same folder as ``.git`` there.
+# An 8.3 short name: up to six characters of the long name, ``~`` and a number.
+_SHORT_NAME = re.compile(r"([^~]+)~[0-9]+")
 _IGNORABLE_RANGES = (
     (0x200B, 0x200F),
     (0x202A, 0x202E),
@@ -130,6 +132,8 @@ def _q(arg: str) -> str:
 
 # What a caller may hand in. A pattern list comes from a person or an agent, so it is bounded.
 MAX_EXCLUDE_PATTERNS = 64
+MAX_EXCLUDE_DOUBLE_STARS = 8
+MAX_EXCLUDE_TOTAL = 4096
 MAX_EXCLUDE_LENGTH = 256
 # A pattern with more variable-length parts than this is matched by ``_dp_match``, which is
 # bounded by pattern length times text length, instead of by a regular expression, which can take
@@ -216,6 +220,10 @@ def compile_excludes(patterns: Iterable[str]) -> Callable[[str], bool]:
     listed = list(patterns)
     if len(listed) > MAX_EXCLUDE_PATTERNS:
         raise ValueError(f"At most {MAX_EXCLUDE_PATTERNS} exclude patterns are allowed.")
+    if sum(len(p) for p in listed if isinstance(p, str)) > MAX_EXCLUDE_TOTAL:
+        raise ValueError(
+            f"The exclude patterns can have at most {MAX_EXCLUDE_TOTAL} characters in all."
+        )
     rules: list[tuple[bool, bool, Callable[[str], bool]]] = []
     for raw in listed:
         if not isinstance(raw, str) or raw.strip() == "":
@@ -238,7 +246,12 @@ def compile_excludes(patterns: Iterable[str]) -> Callable[[str], bool]:
         if text == "":
             raise ValueError("An exclude pattern cannot be empty.")
         anchored = leading_slash or "/" in text
-        rules.append((dir_only, anchored, _matcher(_glob_tokens(text))))
+        tokens = _glob_tokens(text)
+        if sum(1 for kind, _ in tokens if kind in ("dstar", "dslash")) > MAX_EXCLUDE_DOUBLE_STARS:
+            raise ValueError(
+                f"An exclude pattern can have at most {MAX_EXCLUDE_DOUBLE_STARS} ** parts."
+            )
+        rules.append((dir_only, anchored, _matcher(tokens)))
 
     def excluded(rel_path: str) -> bool:
         segments = rel_path.split("/")
@@ -279,13 +292,21 @@ def _is_clean_relative(path: str) -> bool:
 def _pull_forbidden(path: str) -> str | None:
     """The first segment of ``path`` that a pull never writes into, if any."""
     for segment in re.split(r"[\\/]", path):
+        # A colon names an alternate data stream on Windows (``.git::$INDEX_ALLOCATION`` is the
+        # ``.git`` folder), and nothing a pull brings back needs one.
+        if ":" in segment:
+            return segment
         # Case-insensitive file systems, trailing dots and spaces (Windows), zero-width marks and
-        # the 8.3 short name of .git all reach the same folder.
+        # the 8.3 short names (``GIT~1``, ``GIT~2``, ``NODE_M~1``) all reach the same folder.
         name = _drop_ignorable(segment).lower().rstrip(". ")
-        if name == "git~1":
-            return ".git"
         if name in PULL_FORBIDDEN:
             return name
+        short = _SHORT_NAME.fullmatch(name)
+        if short is not None:
+            base = short.group(1).lstrip(".")
+            for blocked in PULL_FORBIDDEN:
+                if base and blocked.lstrip(".")[:6].startswith(base):
+                    return blocked
     return None
 
 
@@ -666,6 +687,17 @@ def _write_atomically(path: str, chunks: Iterable[bytes]) -> None:
         with os.fdopen(fd, "wb") as out:
             for chunk in chunks:
                 out.write(chunk)
+        # The destination was checked before the transfer began, which can take a while. Look
+        # again just before the file goes in, and never replace a link someone put there since.
+        try:
+            now = os.lstat(path)
+        except FileNotFoundError:
+            now = None
+        if now is not None and stat.S_ISLNK(now.st_mode):
+            raise SyncError(
+                f"Refusing to write {json.dumps(os.path.basename(path))}: it became a link while "
+                "the file was being copied, and a pull never writes through a link."
+            )
         os.replace(tmp, path)
     except BaseException:
         try:
@@ -673,6 +705,37 @@ def _write_atomically(path: str, chunks: Iterable[bytes]) -> None:
         except OSError:
             pass
         raise
+
+
+def _accepted_listing(find_output: str, wanted: Sequence[str]) -> list[str]:
+    """The files of a ``find`` listing that a pull may copy.
+
+    The Cube wrote the listing, so it is not trusted. It is compared with the paths that were
+    asked for, not with itself: every entry must be one of them or sit cleanly under one, and any
+    other entry (``package.json`` when only ``out`` was asked for, a ``..`` path, an absolute path)
+    is an error that names it, with nothing copied. Entries that are fine but not wanted on this
+    machine are left behind: a forbidden folder nested in a pulled folder (a ``.git`` with hooks, a
+    ``.vscode``, a name with a colon), and a name with a backslash.
+    """
+    files: set[str] = set()
+    for item in find_output.split("\0"):
+        if not item:
+            continue
+        entry = item.removeprefix("./")
+        if not any(entry == w or entry.startswith(f"{w}/") for w in wanted):
+            raise SyncError(
+                f"The Cube listed {json.dumps(entry)}, which is not under any path you asked for "
+                f"({', '.join(wanted)}). Nothing was copied."
+            )
+        if any(part in ("", ".", "..") for part in entry.split("/")) or "\x00" in entry:
+            raise SyncError(
+                f"The Cube listed {json.dumps(entry)}, which is not a clean path. "
+                "Nothing was copied."
+            )
+        if "\\" in entry or _pull_forbidden(entry) is not None:
+            continue
+        files.add(entry)
+    return sorted(files)
 
 
 def _pull_paths(
@@ -688,10 +751,7 @@ def _pull_paths(
         ),
         f"find {', '.join(wanted)} on the Cube",
     )
-    listed = {p.removeprefix("./") for p in out.split("\0") if p}
-    # What the Cube lists is not trusted: a forbidden folder nested in a pulled folder (a .git
-    # with hooks, a .vscode, ...) is left behind, like a pull path that names one.
-    files = sorted(p for p in listed if _is_clean_relative(p) and _pull_forbidden(p) is None)
+    files = _accepted_listing(out, wanted)
     local_root = os.path.abspath(local_dir)
     os.makedirs(local_root, exist_ok=True)
     _check_no_links(local_root, files)

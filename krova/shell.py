@@ -338,7 +338,8 @@ class CubeFiles:
 
         ``exclude`` takes glob patterns: a pattern without a slash matches a name at any depth
         (``*.log``), one with a slash is anchored to the folder (``build/out``), a trailing slash
-        means directories only. At most 64 patterns of 256 characters.
+        means directories only. At most 64 patterns, each at most 256 characters with at most 8
+        ``**`` parts, and 4096 characters in all.
 
         ``delete=True`` also removes files on the Cube that are not in the local list (never under
         ``.git`` or ``node_modules``, never excluded or git-ignored ones). It refuses ``/``, the
@@ -348,9 +349,10 @@ class CubeFiles:
 
         ``pull=[paths]`` switches to copying those files or folders (relative to ``remote_path``)
         from the Cube into ``local_dir``. It sends nothing, cannot be combined with ``delete``,
-        never goes into ``.git``, ``node_modules``, ``.husky``, ``.vscode`` or ``.envrc``, and never
-        writes through a link in ``local_dir``. Each file lands through a temporary file and only
-        replaces the local one when complete.
+        never goes into ``.git``, ``node_modules``, ``.husky``, ``.vscode`` or ``.envrc`` (or a
+        path segment with a colon, or their 8.3 short names), refuses any file the Cube lists that
+        is not under a path you asked for, and never writes through a link in ``local_dir``. Each
+        file lands through a temporary file and only replaces the local one when complete.
 
         Returns a ``SyncResult``. Raises ``SyncError`` for a refused target or path or a command on
         the Cube that failed.

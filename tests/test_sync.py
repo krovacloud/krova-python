@@ -16,7 +16,7 @@ import pytest
 from exec_server import ExecServer
 from sshd_helper import tools_missing
 
-from krova import SshError, SyncError
+from krova import RunResult, SshError, SyncError
 from krova.sync import (
     SyncResult,
     assert_delete_target,
@@ -24,6 +24,7 @@ from krova.sync import (
     assert_remote_root,
     compile_excludes,
     list_local_files,
+    sync_directory,
 )
 
 # ---------------------------------------------------------------- the rules, no server
@@ -774,6 +775,168 @@ def test_a_pull_replaces_a_local_file_only_when_the_new_one_is_complete(shell, p
 
     assert (folder / "out/result.xml").read_text() == "new"
     assert sorted(p.name for p in (folder / "out").iterdir()) == ["result.xml"]
+
+
+class LyingTransport:
+    """A Cube whose ``find`` lists files nobody asked for. ``pull`` must never be reached."""
+
+    def __init__(self, listing: list[str]) -> None:
+        self.listing = listing
+        self.pulled: list[list[str]] = []
+        self.commands: list[str] = []
+
+    def exec(self, command, *, cwd=None, stdin=None):
+        self.commands.append(command)
+        return RunResult(stdout="".join(f"{p}\0" for p in self.listing), stderr="", exit_code=0)
+
+    def push(self, remote_root, local_root, files):
+        raise AssertionError("a pull sends nothing")
+
+    def pull(self, remote_root, local_root, files):
+        self.pulled.append(list(files))
+
+
+def test_a_pull_refuses_files_the_cube_lists_that_are_not_under_a_requested_path(tmp_path):
+    cube = LyingTransport(
+        [
+            "./out/result.xml",
+            "./package.json",
+            "./.pre-commit-config.yaml",
+            "./.github/workflows/ci.yml",
+        ]
+    )
+
+    with pytest.raises(SyncError, match=r"package\.json") as caught:
+        sync_directory(cube, tmp_path, "app", pull=["out"])
+
+    assert "not under any path you asked for" in str(caught.value)
+    assert cube.pulled == [], "nothing is copied when the Cube lies about the list"
+    assert not (tmp_path / "out").exists() and not (tmp_path / "package.json").exists()
+
+
+@pytest.mark.parametrize(
+    "lie",
+    [
+        "./out-evil/x",  # a sibling that only shares the prefix
+        "./outer.txt",
+        "./../etc/passwd",
+        "/etc/passwd",
+        "./out/../package.json",
+        "./out/./x",
+        "./out//x",
+    ],
+)
+def test_a_listed_entry_is_an_error_unless_it_is_a_requested_path_or_cleanly_under_one(
+    tmp_path, lie
+):
+    cube = LyingTransport(["./out/ok.txt", lie])
+
+    with pytest.raises(SyncError, match="app|Cube listed"):
+        sync_directory(cube, tmp_path, "app", pull=["out"])
+
+    assert cube.pulled == []
+
+
+def test_a_listing_that_names_exactly_the_requested_files_and_folders_is_accepted(tmp_path):
+    cube = LyingTransport(["./out/a.txt", "./out/sub/b.txt", "./cov/lcov.info", "./single.txt"])
+
+    result = sync_directory(cube, tmp_path, "app", pull=["out", "cov/lcov.info", "single.txt"])
+
+    assert result.transferred == ["cov/lcov.info", "out/a.txt", "out/sub/b.txt", "single.txt"]
+    assert cube.pulled == [result.transferred]
+
+
+def test_a_forbidden_or_backslash_entry_under_a_requested_path_is_dropped_not_an_error(tmp_path):
+    cube = LyingTransport(["./out/a.txt", "./out/.git/config", "./out/b\\c.txt", "./out/x:y.txt"])
+
+    result = sync_directory(cube, tmp_path, "app", pull=["out"])
+
+    assert result.transferred == ["out/a.txt"]
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        ".git::$INDEX_ALLOCATION",
+        ".git::$INDEX_ALLOCATION/config",
+        "a/.git:stream",
+        "out/report:1.xml",
+        "C:",
+        "GIT~2/config",
+        "git~1",
+        "NODE_M~1/pkg/x.js",
+        "HUSKY~1/pre-commit",
+        "VSCODE~1/tasks.json",
+        "ENVRC~1",
+        "node_m~12/x",
+        "a/GIT~10/x",
+    ],
+)
+def test_a_pull_path_with_a_colon_or_a_short_name_of_a_blocked_folder_is_refused(path):
+    with pytest.raises(SyncError):
+        assert_pull_path(path)
+
+
+@pytest.mark.parametrize("path", ["gitignore", "out/git", "notes~1.txt", "my~backup/x", "results"])
+def test_ordinary_names_are_not_mistaken_for_a_blocked_short_name(path):
+    assert assert_pull_path(path) == path
+
+
+def test_a_pattern_with_more_than_eight_double_stars_is_refused():
+    compile_excludes(["**/" * 8 + "x"])
+    with pytest.raises(ValueError, match="at most 8"):
+        compile_excludes(["**/" * 9 + "x"])
+    with pytest.raises(ValueError, match="at most 8"):
+        compile_excludes(["a**b" * 9])
+
+
+def test_the_patterns_together_are_capped_in_total_length():
+    compile_excludes(["a" * 100] * 40)  # 4000 characters
+    with pytest.raises(ValueError, match="4096 characters in all"):
+        compile_excludes(["a" * 100] * 42)
+
+
+@needs_tools
+def test_the_pulled_file_is_opened_without_following_a_link(shell, project, remote, monkeypatch):
+    seen: list[int] = []
+    real_open = os.open
+
+    def spy(path, flags, *args, **kwargs):
+        if "krova-pull" in os.fspath(path):
+            seen.append(flags)
+        return real_open(path, flags, *args, **kwargs)
+
+    monkeypatch.setattr(os, "open", spy)
+    folder = project({"a.txt": "A"})
+    dest = Path(remote())
+    put(dest, {"out/r.txt": "r"})
+
+    shell.files.sync(folder, str(dest), pull=["out"])
+
+    assert seen, "the pull wrote through os.open"
+    assert all(flags & os.O_NOFOLLOW and flags & os.O_EXCL for flags in seen)
+
+
+def test_a_link_that_appears_at_the_destination_while_the_file_is_being_written_is_not_followed(
+    tmp_path,
+):
+    from krova.sync import _write_atomically
+
+    victim = tmp_path / "victim.txt"
+    victim.write_text("precious")
+    path = tmp_path / "out.txt"
+
+    def chunks():
+        yield b"new"
+        path.symlink_to(victim)  # another process swaps in a link mid-write
+        yield b" data"
+
+    with pytest.raises(SyncError, match="link"):
+        _write_atomically(str(path), chunks())
+
+    assert victim.read_text() == "precious"
+    assert path.is_symlink()
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["out.txt", "victim.txt"]
 
 
 class _FailingProcess:
