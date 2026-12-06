@@ -28,6 +28,7 @@ reaches the Cube's shell quoted. Nothing here is a REST call.
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
 import math
@@ -43,7 +44,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal, Protocol
 
-from .errors import SyncError
+from .errors import SyncError, safe_text
 
 if TYPE_CHECKING:
     from .shell import CubeShell, RunResult
@@ -59,10 +60,10 @@ ALWAYS_SKIPPED = frozenset({".git", "node_modules"})
 PULL_FORBIDDEN = frozenset({".git", "node_modules", ".husky", ".vscode", ".envrc"})
 # How many files one ``delete`` may remove unless ``max_delete`` says otherwise.
 DEFAULT_MAX_DELETE = 200
-# Characters some file systems drop from a name (zero-width and bidirectional marks), so a name
-# with one in it can be the same folder as ``.git`` there.
 # An 8.3 short name: up to six characters of the long name, ``~`` and a number.
 _SHORT_NAME = re.compile(r"([^~]+)~[0-9]+")
+# Characters some file systems drop from a name (zero-width and bidirectional marks), so a name
+# with one in it can be the same folder as ``.git`` there.
 _IGNORABLE_RANGES = (
     (0x200B, 0x200F),
     (0x202A, 0x202E),
@@ -88,9 +89,20 @@ class SyncResult:
 
     ``direction`` is ``"push"`` or ``"pull"``. ``transferred`` holds the files sent or pulled.
     Push only: ``unchanged`` counts files whose content already matched, ``deleted`` lists what
-    ``delete`` removed on the Cube, ``skipped`` lists local symlinks and names with a backslash
-    (not sent) and ``source`` says how the local list was built (``"git"`` or ``"walk"``). For a
-    pull, ``source`` is ``None``.
+    ``delete`` removed on the Cube, ``skipped`` lists the files that were left out on purpose and
+    ``source`` says how the local list was built (``"git"`` or ``"walk"``). For a pull, ``source``
+    is ``None``.
+
+    ``skipped`` and ``skipped_reasons`` apply to both directions. A push skips local symlinks and
+    names with a backslash. A pull leaves behind what the Cube listed under a requested path but
+    this machine must not receive: a ``.git``, ``node_modules``, ``.husky``, ``.vscode`` or
+    ``.envrc`` folder, a name with a colon, a short name of one of those, a name with a backslash.
+    ``skipped_reasons`` maps each skipped path to the reason, in words.
+
+    ``transferred``, ``deleted`` and ``skipped`` hold the names exactly as they are, and a name
+    that came from a Cube can hold control characters such as terminal escape sequences: do not
+    print them to a terminal as they are (``krova.errors.safe_text`` writes them out). The error
+    messages of this SDK already do.
     """
 
     direction: Literal["push", "pull"]
@@ -99,6 +111,7 @@ class SyncResult:
     deleted: list[str] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
     source: Literal["git", "walk"] | None = None
+    skipped_reasons: dict[str, str] = field(default_factory=dict)
 
 
 class SyncTransport(Protocol):
@@ -139,6 +152,8 @@ MAX_EXCLUDE_LENGTH = 256
 # bounded by pattern length times text length, instead of by a regular expression, which can take
 # time that grows with a power of the text length.
 _REGEX_MAX_STARS = 2
+# ...and so does a text longer than this, whatever the pattern.
+_REGEX_MAX_TEXT = 512
 
 _Token = tuple[str, str]
 
@@ -171,7 +186,8 @@ def _glob_tokens(glob: str) -> list[_Token]:
 def _tokens_to_regex(tokens: Sequence[_Token]) -> re.Pattern[str]:
     pieces = {"star": "[^/]*", "dstar": ".*", "dslash": "(?:.*/)?", "one": "[^/]"}
     parts = (re.escape(char) if kind == "lit" else pieces[kind] for kind, char in tokens)
-    return re.compile("".join(parts))
+    # DOTALL: a file name can hold a newline, and ``.`` must match it like any other character.
+    return re.compile("".join(parts), re.DOTALL)
 
 
 def _dp_match(tokens: Sequence[_Token], text: str) -> bool:
@@ -201,10 +217,19 @@ def _dp_match(tokens: Sequence[_Token], text: str) -> bool:
 
 def _matcher(tokens: list[_Token]) -> Callable[[str], bool]:
     stars = sum(1 for kind, _ in tokens if kind in ("star", "dstar", "dslash"))
-    if stars <= _REGEX_MAX_STARS:
-        regex = _tokens_to_regex(tokens)
-        return lambda text: regex.fullmatch(text) is not None
-    return lambda text: _dp_match(tokens, text)
+    if stars > _REGEX_MAX_STARS:
+        return lambda text: _dp_match(tokens, text)
+    regex = _tokens_to_regex(tokens)
+
+    def matches(text: str) -> bool:
+        # A regular expression with two variable parts takes time that grows with the square of
+        # the text. That is nothing for a normal path and a lot for a hostile one, so a long text
+        # goes to the matcher whose time grows with its length.
+        if len(text) > _REGEX_MAX_TEXT:
+            return _dp_match(tokens, text)
+        return regex.fullmatch(text) is not None
+
+    return matches
 
 
 def compile_excludes(patterns: Iterable[str]) -> Callable[[str], bool]:
@@ -289,25 +314,31 @@ def _is_clean_relative(path: str) -> bool:
     return all(segment not in ("", ".", "..") for segment in path.split("/"))
 
 
-def _pull_forbidden(path: str) -> str | None:
-    """The first segment of ``path`` that a pull never writes into, if any."""
+def _pull_block(path: str) -> tuple[str, str] | None:
+    """The first segment of ``path`` that a pull never writes into, as ``(name, reason)``."""
     for segment in re.split(r"[\\/]", path):
         # A colon names an alternate data stream on Windows (``.git::$INDEX_ALLOCATION`` is the
         # ``.git`` folder), and nothing a pull brings back needs one.
         if ":" in segment:
-            return segment
+            return segment, "a name with a colon (an alternate data stream on Windows)"
         # Case-insensitive file systems, trailing dots and spaces (Windows), zero-width marks and
         # the 8.3 short names (``GIT~1``, ``GIT~2``, ``NODE_M~1``) all reach the same folder.
         name = _drop_ignorable(segment).lower().rstrip(". ")
         if name in PULL_FORBIDDEN:
-            return name
+            return name, f"inside {name}, which a pull never writes into"
         short = _SHORT_NAME.fullmatch(name)
         if short is not None:
             base = short.group(1).lstrip(".")
-            for blocked in PULL_FORBIDDEN:
+            for blocked in sorted(PULL_FORBIDDEN):
                 if base and blocked.lstrip(".")[:6].startswith(base):
-                    return blocked
+                    return blocked, f"a short name that can be the folder {blocked}"
     return None
+
+
+def _pull_forbidden(path: str) -> str | None:
+    """The first segment of ``path`` that a pull never writes into, if any."""
+    block = _pull_block(path)
+    return None if block is None else block[0]
 
 
 def assert_remote_root(remote_path: str) -> str:
@@ -384,7 +415,9 @@ def assert_pull_path(path: str) -> str:
         )
     forbidden = _pull_forbidden(clean)
     if forbidden is not None:
-        raise SyncError(f"A pull path cannot go into {forbidden}: {json.dumps(path)}.")
+        raise SyncError(
+            f"A pull path cannot go into {safe_text(forbidden)}: {safe_text(json.dumps(path))}."
+        )
     return clean
 
 
@@ -396,33 +429,58 @@ class LocalFiles:
     files: list[str]
     skipped: list[str]
     source: Literal["git", "walk"]
+    skipped_reasons: dict[str, str] = field(default_factory=dict)
 
 
-# Every git call here runs in a folder whose ``.git/config`` the caller may not have written. Git
-# options that name a program to run are set to harmless values on the command line, which beats
-# the repository's own config: ``core.fsmonitor`` would otherwise run a hook of the repo's choice.
+# Every git call here runs in a folder whose ``.git/config`` the caller may not have written. The
+# options that name a program to run are set to nothing or to a harmless value on the command
+# line, which beats the repository's own config: ``core.fsmonitor`` would otherwise run a program
+# of the repository's choice. These are the same options the Node SDK sets. This is a defense
+# beyond what is known to be needed, not proof that no git setting can run a program: ``git``
+# is still run in a folder you chose, and you should not sync a folder you do not trust.
 _GIT = [
     "git",
-    "--no-optional-locks",
     *("-c", "core.fsmonitor=false"),
-    *("-c", "core.pager=cat"),
-    *("-c", "core.editor=true"),
-    *("-c", "core.sshCommand=false"),
-    *("-c", "core.askPass=false"),
-    *("-c", "core.gitProxy=false"),
     *("-c", "core.hooksPath=/dev/null"),
+    *("-c", "core.sshCommand="),
+    *("-c", "core.pager=cat"),
+    *("-c", "core.askPass="),
+    *("-c", "core.editor=true"),
+    *("-c", "diff.external="),
+    *("-c", "protocol.allow=never"),
+    *("-c", "gc.auto=0"),
 ]
+
+# Variables that name a program, which the caller's environment may carry.
+_GIT_DROPPED_ENV = (
+    "GIT_EXTERNAL_DIFF",
+    "GIT_SSH",
+    "GIT_SSH_COMMAND",
+    "GIT_ASKPASS",
+    "SSH_ASKPASS",
+    "GIT_EDITOR",
+    "GIT_PROXY_COMMAND",
+    "GIT_CONFIG_PARAMETERS",
+)
+# What git says when the folder simply is not a repository, in the C locale.
+_NOT_A_REPOSITORY = ("not a git repository", "must be run in a work tree")
 
 
 def _git_env() -> dict[str, str]:
     env = dict(os.environ)
-    env["GIT_TERMINAL_PROMPT"] = "0"
-    for name in ("GIT_EXTERNAL_DIFF", "GIT_SSH_COMMAND", "GIT_PAGER", "GIT_ASKPASS"):
+    for name in _GIT_DROPPED_ENV:
         env.pop(name, None)
+    env.update(
+        GIT_TERMINAL_PROMPT="0", GIT_PAGER="cat", GIT_OPTIONAL_LOCKS="0", LC_ALL="C", LANG="C"
+    )
     return env
 
 
 def _git_file_list(folder: str) -> list[str] | None:
+    """The files git lists, or ``None`` when there is no git or the folder is not a repository.
+
+    Any other git failure is an error: a walk would ignore ``.gitignore`` and could send files
+    that git was told to leave out, such as ``.env``."""
     try:
         proc = subprocess.run(
             [*_GIT, "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
@@ -433,7 +491,14 @@ def _git_file_list(folder: str) -> list[str] | None:
     except OSError:
         return None  # no git on this machine
     if proc.returncode != 0:
-        return None  # not a repository
+        said = proc.stderr.decode(errors="replace").strip()
+        if any(text in said for text in _NOT_A_REPOSITORY):
+            return None
+        raise SyncError(
+            f"git could not list the files in {safe_text(json.dumps(folder))}, and a plain walk "
+            "would ignore .gitignore, so nothing was sent: "
+            f"{safe_text(said, keep_lines=True) or f'exit code {proc.returncode}'}"
+        )
     return [os.fsdecode(p) for p in proc.stdout.split(b"\0") if p]
 
 
@@ -474,6 +539,7 @@ def list_local_files(
 
     files: list[str] = []
     skipped: list[str] = []
+    reasons: dict[str, str] = {}
     for rel in dict.fromkeys(candidates):
         if _has_skipped_segment(rel) or excluded(rel):
             continue
@@ -481,6 +547,7 @@ def list_local_files(
             # Some systems read a backslash as a path separator, so such a name is never sent.
             # It is reported in ``skipped``, like a symlink, and not dropped without a word.
             skipped.append(rel)
+            reasons[rel] = "a name with a backslash, which some systems read as a separator"
             continue
         if not _is_clean_relative(rel):
             continue
@@ -492,10 +559,18 @@ def list_local_files(
         mode = info.st_mode
         if (mode & 0o170000) == 0o120000:
             skipped.append(rel)
+            reasons[rel] = "a symlink: links are skipped, not followed"
         elif (mode & 0o170000) == 0o100000:
+            try:
+                rel.encode("utf-8")
+            except UnicodeEncodeError:
+                raise SyncError(
+                    f"The local file name {ascii(rel)} is not valid UTF-8 and cannot be sent to "
+                    "the Cube. Rename it, or leave it out with exclude."
+                ) from None
             files.append(rel)
         # Anything else (a directory, a submodule, a socket) is not a file to send.
-    return LocalFiles(sorted(files), sorted(skipped), source)
+    return LocalFiles(sorted(files), sorted(skipped), source, reasons)
 
 
 def _local_ignored(folder: str, paths: Sequence[str]) -> set[str]:
@@ -511,8 +586,10 @@ def _local_ignored(folder: str, paths: Sequence[str]) -> set[str]:
     if proc.returncode == 1:
         return set()  # none of them is ignored
     if proc.returncode != 0:
-        why = proc.stderr.decode(errors="replace").strip() or f"exit code {proc.returncode}"
-        raise SyncError(f"Could not check the local ignore rules: {why}")
+        why = safe_text(proc.stderr.decode(errors="replace").strip(), keep_lines=True)
+        raise SyncError(
+            f"Could not check the local ignore rules: {why or f'exit code {proc.returncode}'}"
+        )
     return {os.fsdecode(p) for p in proc.stdout.split(b"\0") if p}
 
 
@@ -530,8 +607,9 @@ _REMOTE_LIST_COMMAND = (
 
 def _must(result: RunResult, what: str) -> str:
     if result.exit_code != 0:
-        why = result.stderr.strip() or f"exit code {result.exit_code}"
-        raise SyncError(f"Could not {what}: {why}")
+        # The error text comes from the Cube: no terminal escapes get through.
+        why = safe_text(result.stderr.strip(), keep_lines=True) or f"exit code {result.exit_code}"
+        raise SyncError(f"Could not {safe_text(what)}: {why}")
     return result.stdout
 
 
@@ -600,18 +678,21 @@ def _push_directory(
             "exclude, or leave out delete."
         )
 
-    _must(transport.exec(f"mkdir -p -- {_q(root)}"), f"create {root} on the Cube")
-
     deleted: list[str] = []
     if delete:
-        # Decided before anything is sent, so a refused delete changes nothing on the Cube.
-        deleted = _delete_candidates(transport, root, local_root, local, excluded)
+        # Decided before anything is sent or made, so a refused delete changes nothing on the Cube,
+        # not even by creating the folder. A folder that is not there has nothing to delete.
+        probe = root if root.startswith("/") else f"./{root}"
+        if transport.exec(f"test -d {_q(probe)}").exit_code == 0:
+            deleted = _delete_candidates(transport, root, local_root, local, excluded)
         if len(deleted) > max_delete:
             raise SyncError(
                 f"Refusing to delete {len(deleted)} files in {root}: more than max_delete "
                 f"({max_delete}). Nothing was sent or removed. Check that the local folder and "
                 "the Cube folder are the ones you mean, then raise max_delete."
             )
+
+    _must(transport.exec(f"mkdir -p -- {_q(root)}"), f"create {root} on the Cube")
 
     remote = _remote_hashes(transport, root, local.files)
     with ThreadPoolExecutor(_HASH_WORKERS) as pool:
@@ -640,6 +721,7 @@ def _push_directory(
         deleted=deleted,
         skipped=local.skipped,
         source=local.source,
+        skipped_reasons=local.skipped_reasons,
     )
 
 
@@ -707,35 +789,154 @@ def _write_atomically(path: str, chunks: Iterable[bytes]) -> None:
         raise
 
 
-def _accepted_listing(find_output: str, wanted: Sequence[str]) -> list[str]:
-    """The files of a ``find`` listing that a pull may copy.
+_HAS_DIR_FD = (
+    all(
+        function in os.supports_dir_fd
+        # ``os.replace`` takes ``src_dir_fd`` and ``dst_dir_fd`` as ``os.rename`` does, and only
+        # ``os.rename`` is listed.
+        for function in (os.open, os.mkdir, os.rename, os.unlink, os.stat)
+    )
+    and hasattr(os, "O_NOFOLLOW")
+    and hasattr(os, "O_DIRECTORY")
+)
+
+
+def _link_or_file_error(rel: str, parent_fd: int, name: str, shown: str) -> SyncError:
+    """Say what is at ``name`` when it could not be opened as a folder without following links."""
+    try:
+        info = os.stat(name, dir_fd=parent_fd, follow_symlinks=False)
+    except OSError:
+        return SyncError(
+            f"Refusing to write {safe_text(json.dumps(rel))}: {safe_text(shown)} is in the way."
+        )
+    what = (
+        "is a link in the local folder, and a pull never writes through a link"
+        if stat.S_ISLNK(info.st_mode)
+        else "is a file, not a folder"
+    )
+    return SyncError(f"Refusing to write {safe_text(json.dumps(rel))}: {safe_text(shown)} {what}.")
+
+
+def _open_folder(parent_fd: int, name: str, rel: str, shown: str) -> int:
+    """Open the folder ``name`` inside ``parent_fd``, creating it if it is missing, and never
+    following a link: whatever is at ``name`` is looked at once, through the descriptor, so it
+    cannot be swapped for a link between a check and the use."""
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    try:
+        try:
+            return os.open(name, flags, dir_fd=parent_fd)
+        except FileNotFoundError:
+            try:
+                os.mkdir(name, 0o777, dir_fd=parent_fd)
+            except FileExistsError:
+                pass
+            return os.open(name, flags, dir_fd=parent_fd)
+    except OSError as err:
+        if err.errno in (errno.ELOOP, errno.ENOTDIR, errno.EMLINK):
+            raise _link_or_file_error(rel, parent_fd, name, shown) from None
+        raise
+
+
+def _write_below(local_root: str, rel: str, chunks: Iterable[bytes]) -> None:
+    """Write ``chunks`` to ``rel`` below ``local_root`` and never through a link.
+
+    The folders are opened one at a time from ``local_root`` with ``O_NOFOLLOW`` and
+    ``O_DIRECTORY``, each from the descriptor of the one before, and the temporary file is created
+    and renamed through the last descriptor. A folder swapped for a link after it was opened is no
+    longer on the path being used: the write still lands in the folder that was opened. A link
+    that is already there is refused. ``local_root`` itself may be a link: it is the folder you
+    named. Without ``dir_fd`` support (Windows) this falls back to path-based calls, which check
+    the links beforehand but leave a short window.
+    """
+    parts = rel.split("/")
+    if not _HAS_DIR_FD:
+        path = os.path.join(local_root, *parts)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        _write_atomically(path, chunks)
+        return
+    held: list[int] = []
+    try:
+        current = os.open(local_root, os.O_RDONLY | os.O_DIRECTORY)
+        held.append(current)
+        for index, folder in enumerate(parts[:-1]):
+            shown = "/".join(parts[: index + 1])
+            current = _open_folder(current, folder, rel, shown)
+            held.append(current)
+        _write_in_folder(current, parts[-1], rel, chunks)
+    finally:
+        for descriptor in held:
+            os.close(descriptor)
+
+
+def _write_in_folder(folder_fd: int, name: str, rel: str, chunks: Iterable[bytes]) -> None:
+    tmp = f".{name}.krova-pull-{secrets.token_hex(6)}.tmp"
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+    fd = os.open(tmp, flags, 0o666, dir_fd=folder_fd)
+    try:
+        with os.fdopen(fd, "wb") as out:
+            for chunk in chunks:
+                out.write(chunk)
+        try:
+            now = os.stat(name, dir_fd=folder_fd, follow_symlinks=False)
+        except FileNotFoundError:
+            now = None
+        if now is not None and stat.S_ISLNK(now.st_mode):
+            raise SyncError(
+                f"Refusing to write {safe_text(json.dumps(rel))}: it became a link while the file "
+                "was being copied, and a pull never writes through a link."
+            )
+        if now is not None and stat.S_ISDIR(now.st_mode):
+            raise SyncError(
+                f"Refusing to write {safe_text(json.dumps(rel))}: "
+                "a folder of that name is in the way."
+            )
+        os.replace(tmp, name, src_dir_fd=folder_fd, dst_dir_fd=folder_fd)
+    except BaseException:
+        try:
+            os.unlink(tmp, dir_fd=folder_fd)
+        except OSError:
+            pass
+        raise
+
+
+def _accepted_listing(
+    find_output: str, wanted: Sequence[str]
+) -> tuple[list[str], dict[str, str]]:
+    """The files of a ``find`` listing that a pull may copy, and the ones left behind with why.
 
     The Cube wrote the listing, so it is not trusted. It is compared with the paths that were
     asked for, not with itself: every entry must be one of them or sit cleanly under one, and any
     other entry (``package.json`` when only ``out`` was asked for, a ``..`` path, an absolute path)
     is an error that names it, with nothing copied. Entries that are fine but not wanted on this
-    machine are left behind: a forbidden folder nested in a pulled folder (a ``.git`` with hooks, a
-    ``.vscode``, a name with a colon), and a name with a backslash.
+    machine are left behind and reported with the reason: a forbidden folder nested in a pulled
+    folder (a ``.git`` with hooks, a ``.vscode``), a name with a colon, a short name of a
+    forbidden folder, and a name with a backslash.
     """
     files: set[str] = set()
+    left: dict[str, str] = {}
     for item in find_output.split("\0"):
         if not item:
             continue
         entry = item.removeprefix("./")
+        shown = safe_text(json.dumps(entry))
         if not any(entry == w or entry.startswith(f"{w}/") for w in wanted):
             raise SyncError(
-                f"The Cube listed {json.dumps(entry)}, which is not under any path you asked for "
-                f"({', '.join(wanted)}). Nothing was copied."
+                f"The Cube listed {shown}, which is not under any path you asked for "
+                f"({', '.join(safe_text(w) for w in wanted)}). Nothing was copied."
             )
         if any(part in ("", ".", "..") for part in entry.split("/")) or "\x00" in entry:
             raise SyncError(
-                f"The Cube listed {json.dumps(entry)}, which is not a clean path. "
-                "Nothing was copied."
+                f"The Cube listed {shown}, which is not a clean path. Nothing was copied."
             )
-        if "\\" in entry or _pull_forbidden(entry) is not None:
+        if "\\" in entry:
+            left[entry] = "a name with a backslash, which some systems read as a path separator"
+            continue
+        block = _pull_block(entry)
+        if block is not None:
+            left[entry] = block[1]
             continue
         files.add(entry)
-    return sorted(files)
+    return sorted(files), left
 
 
 def _pull_paths(
@@ -751,13 +952,15 @@ def _pull_paths(
         ),
         f"find {', '.join(wanted)} on the Cube",
     )
-    files = _accepted_listing(out, wanted)
+    files, left = _accepted_listing(out, wanted)
     local_root = os.path.abspath(local_dir)
     os.makedirs(local_root, exist_ok=True)
     _check_no_links(local_root, files)
     if files:
         transport.pull(root, local_root, files)
-    return SyncResult(direction="pull", transferred=files)
+    return SyncResult(
+        direction="pull", transferred=files, skipped=sorted(left), skipped_reasons=left
+    )
 
 
 def sync_directory(
@@ -818,16 +1021,16 @@ class ShellSyncTransport:
             )
             result = self._shell.run(line, cwd=remote_root, stdin=data)
             if result.exit_code != 0:
-                why = result.stderr.strip() or f"exit code {result.exit_code}"
-                raise SyncError(f"Could not send {rel}: {why}")
+                why = safe_text(result.stderr.strip(), keep_lines=True)
+                raise SyncError(
+                    f"Could not send {safe_text(rel)}: {why or f'exit code {result.exit_code}'}"
+                )
 
         with ThreadPoolExecutor(_TRANSFER_WORKERS) as pool:
             list(pool.map(send, files))
 
     def pull(self, remote_root: str, local_root: str, files: Sequence[str]) -> None:
         def fetch(rel: str) -> None:
-            path = os.path.join(local_root, *rel.split("/"))
-            os.makedirs(os.path.dirname(path), exist_ok=True)
             with self._shell.spawn(["cat", "--", f"./{rel}"], cwd=remote_root) as proc:
 
                 def chunks() -> Iterator[bytes]:
@@ -837,11 +1040,13 @@ class ShellSyncTransport:
                     status = proc.wait()
                     if status.exit_code != 0:
                         said = b"".join(proc.stderr.iter_bytes()).decode(errors="replace").strip()
+                        said = safe_text(said, keep_lines=True)
                         raise SyncError(
-                            f"Could not copy {rel} back: {said or f'exit code {status.exit_code}'}"
+                            f"Could not copy {safe_text(rel)} back: "
+                            f"{said or f'exit code {status.exit_code}'}"
                         )
 
-                _write_atomically(path, chunks())
+                _write_below(local_root, rel, chunks())
 
         with ThreadPoolExecutor(_TRANSFER_WORKERS) as pool:
             list(pool.map(fetch, files))

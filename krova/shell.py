@@ -36,6 +36,7 @@ from .errors import (
     SshFileError,
     SshFileNotFoundError,
     SshPermissionError,
+    safe_text,
 )
 
 if TYPE_CHECKING:
@@ -254,6 +255,10 @@ class FileInfo:
     pipe). ``modified_at`` is an ISO 8601 time in UTC with second precision, such as
     ``2023-11-14T22:13:20.000Z``. ``mode`` holds the permission bits as a number (``0o644`` is
     420) and ``permissions`` the same bits as four octal digits (``"0644"``).
+
+    ``name`` is exactly what the Cube sent. A name can hold control characters, including terminal
+    escape sequences: do not print it to a terminal as it is. ``krova.errors.safe_text(name)``
+    writes them out. Error messages of this SDK already do.
     """
 
     name: str
@@ -297,12 +302,21 @@ def _file_error(action: str, path: str, err: OSError) -> SshFileError:
     """An ``SshError`` that names the action and the path. Only the error number and, for an
     unknown failure, the server's own text go into it."""
     code = getattr(err, "errno", None)
+    shown = safe_text(path)
+    error: SshFileError
     if code == errno.ENOENT:
-        return SshFileNotFoundError(f"Cannot {action} {path}: no such file or directory.")
-    if code in (errno.EACCES, errno.EPERM):
-        return SshPermissionError(f"Cannot {action} {path}: permission denied.")
-    why = (getattr(err, "strerror", None) or str(err)).rstrip(".")
-    return SshFileError(f"Cannot {action} {path}: {why}.")
+        error = SshFileNotFoundError(f"Cannot {action} {shown}: no such file or directory.")
+        error.errno = errno.ENOENT
+    elif code in (errno.EACCES, errno.EPERM):
+        error = SshPermissionError(f"Cannot {action} {shown}: permission denied.")
+        error.errno = code
+    else:
+        # The server's own text is Cube-derived: it must not carry terminal escapes.
+        why = safe_text(getattr(err, "strerror", None) or str(err)).rstrip(".")
+        error = SshFileError(f"Cannot {action} {shown}: {why}.")
+        error.errno = code
+    error.filename = path
+    return error
 
 
 class CubeFiles:
