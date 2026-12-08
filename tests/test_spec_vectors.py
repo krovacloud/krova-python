@@ -63,6 +63,21 @@ def test_every_hash_vector_gives_the_same_canonical_string_and_hash(case):
     assert spec_hash(spec, read) == case["hash"]
 
 
+@pytest.mark.parametrize("case", VECTORS["ownerId"]["cases"], ids=lambda c: c["name"])
+def test_every_owner_id_vector_gives_the_same_sandbox_id_byte_for_byte(case):
+    from krova.sandbox import sandbox_owner_id
+
+    key = case["key"]
+    for as_text_or_bytes in (key, key.encode("utf-8")):
+        got = sandbox_owner_id(case["spaceId"], case["sandbox"], as_text_or_bytes, case["cubeId"])
+        assert got == case["id"]
+
+
+def test_the_four_owner_id_cases_cover_lf_crlf_padding_and_a_key_that_is_not_pem():
+    names = [c["name"] for c in VECTORS["ownerId"]["cases"]]
+    assert len(names) == 4 and "CRLF" in names[1] and "not PEM" in names[3]
+
+
 def test_the_vectors_cover_non_ascii_quotes_newlines_and_code_point_order():
     text = json.dumps(VECTORS["hash"]["cases"], ensure_ascii=False)
     assert "héllo" in text

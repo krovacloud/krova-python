@@ -12,6 +12,7 @@ import base64
 import os
 import re
 import shlex
+import unicodedata
 import urllib.parse
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -104,10 +105,14 @@ _CONTROL = re.compile("[\\x00-\\x1f\\x7f-\\x9f\\u2028\\u2029]")
 
 
 def plain(text: str) -> str:
-    """Text for a terminal or a log: every control character (ESC, line breaks, the C1 range) and
-    the line and paragraph separators become ``?``. A file path can hold escape sequences or line
-    breaks that would rewrite what a person is asked to approve."""
-    return _CONTROL.sub("?", text)
+    """Text for a terminal or a log: every control character (ESC, line breaks, the C1 range), the
+    line and paragraph separators, and every Unicode format character (category Cf: bidi
+    overrides, zero-width characters, the byte order mark, the soft hyphen) become ``?``. A file
+    path can hold escape sequences, line breaks or text-direction marks that would rewrite what a
+    person is asked to approve."""
+    return "".join(
+        "?" if unicodedata.category(ch) == "Cf" else ch for ch in _CONTROL.sub("?", text)
+    )
 
 
 def _describe_source(source: str) -> str:

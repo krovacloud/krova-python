@@ -51,6 +51,8 @@ class SandboxFixture:
     boot_polls: int = 1
     # When set, the next create answers this status instead of making a Cube.
     fail_create_with: tuple[int, str] | None = None
+    # The JSON body of that answer, when it is not just {"error": message}.
+    fail_create_body: dict[str, Any] | None = None
     # What GET .../ssh answers: set by the real-sshd tests.
     ssh_answer: dict[str, Any] = field(default_factory=dict)
     # How many GET .../ssh calls answer an empty hostKeys list (keys not captured yet).
@@ -69,9 +71,14 @@ class SandboxFixture:
     # When set, the answer to the next create made here carries Idempotency-Replayed, as the
     # answer to a retry of the same request does.
     mark_first_answer_replayed: bool = False
-    # As the real API does: a key is bound to the body of its first request, and a second body
-    # under the same key is answered 422 idempotency_key_reused instead of being replayed.
-    fingerprint_keys: bool = False
+    # As the real API does (krova-cloud lib/api/idempotency.ts): a key is bound to the body of its
+    # first request, and a second body under the same key is answered 422 with the code
+    # idempotency_key_reused instead of being replayed. Switch it off to see a replay.
+    fingerprint_keys: bool = True
+    # Keys whose first request is still being processed: a create under one answers 409.
+    in_flight_keys: set[str] = field(default_factory=set)
+    # When set, every GET of one Cube answers this status.
+    fail_get_with: tuple[int, str] | None = None
     # When set, every PATCH (label update) answers this status.
     fail_patch_with: tuple[int, str] | None = None
     # Called with the Cube dict on every GET of one Cube.
@@ -145,7 +152,7 @@ class SandboxFixture:
 
 def _wire(cube: dict[str, Any]) -> dict[str, Any]:
     wire = {**cube_json(cube["state"], cube["id"]), **cube}
-    wire["createdAt"] = "2026-12-06T00:00:00.000Z"
+    wire["createdAt"] = cube.get("createdAt", "2026-12-06T00:00:00.000Z")
     wire["updatedAt"] = wire["createdAt"]
     return wire
 
@@ -208,14 +215,25 @@ def start_sandbox_fixture(home: Path, *, real: dict[str, Any] | None = None) -> 
         if request.method == "POST" and path == f"{BASE}/cubes":
             if fx.fail_create_with is not None:
                 status, message = fx.fail_create_with
-                return send(status, {"error": message})
+                return send(status, fx.fail_create_body or {"error": message})
             body = json.loads(request.content)
             key = request.headers.get("idempotency-key")
             replay = fx._replays.get(key) if key is not None else None
+            if key is not None and (key in fx.in_flight_keys or "*" in fx.in_flight_keys):
+                return httpx.Response(
+                    409,
+                    json={
+                        "error": "A request with this Idempotency-Key is already being processed."
+                    },
+                    headers={"Idempotency-Status": "in-progress"},
+                )
             if replay is not None and fx.fingerprint_keys and replay[2] != body:
                 return send(
                     422,
-                    {"error": "This Idempotency-Key was used with a different request body."},
+                    {
+                        "error": "Idempotency-Key was already used for a different request",
+                        "code": "idempotency_key_reused",
+                    },
                 )
             if fx.replay_next is not None:
                 snapshot = fx._snapshots.get(fx.replay_next)
@@ -261,6 +279,9 @@ def start_sandbox_fixture(home: Path, *, real: dict[str, Any] | None = None) -> 
                 cube["labels"] = dict(patch["labels"])  # labels are replaced, not merged
             return send(200, {"cube": _wire(cube)})
         if request.method == "GET" and sub is None:
+            if fx.fail_get_with is not None:
+                status, message = fx.fail_get_with
+                return send(status, {"error": message})
             if cube["state"] == "pending":
                 fx._polls[cube["id"]] = fx._polls.get(cube["id"], 0) + 1
                 if fx._polls[cube["id"]] > fx.boot_polls:

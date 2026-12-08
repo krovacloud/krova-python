@@ -78,7 +78,7 @@ def write(path, text="x"):
 
 
 def test_the_owner_id_is_an_hmac_of_space_name_and_cube_id_keyed_with_the_ssh_key():
-    key = "-----BEGIN KEY-----\nabc\n-----END KEY-----\n"
+    key = "-----BEGIN KEY-----\nabc\n-----END KEY-----"  # no final newline: it is already normal
     expected = hmac.new(
         key.encode(), b"krova-sandbox-id\0spc_1\0demo\0cube_1", hashlib.sha256
     ).hexdigest()[:32]
@@ -89,7 +89,7 @@ def test_the_owner_id_is_an_hmac_of_space_name_and_cube_id_keyed_with_the_ssh_ke
     assert got == sandbox_owner_id("spc_1", "demo", key.encode(), "cube_1")
     assert got != sandbox_owner_id("spc_2", "demo", key, "cube_1")
     assert got != sandbox_owner_id("spc_1", "other", key, "cube_1")
-    assert got != sandbox_owner_id("spc_1", "demo", key + " ", "cube_1")
+    assert got != sandbox_owner_id("spc_1", "demo", key.replace("abc", "abd"), "cube_1")
     assert got != sandbox_owner_id("spc_1", "demo", key, "cube_2")
     assert key not in got
 
@@ -101,11 +101,11 @@ PARITY_KEY = (
 
 
 def test_the_owner_id_and_the_idempotency_key_equal_what_nodes_own_code_computed():
-    # Computed by Node's code (krova-node 7aba4ee: sandboxOwnerId, createBody, canonicalJson and
+    # Computed by Node's code (krova-node 91213e3: sandboxOwnerId, createBody, canonicalJson and
     # stableIdempotencyKey) for the same inputs, in node:22, and copied here.
     assert (
         sandbox_owner_id("spc_1", "demo", PARITY_KEY, "cube_1")
-        == "b6f78e4c3a36c55554198391b5bab588"
+        == "2118d163662fe9810c4eab935fc19f53"
     )
     assert (
         sandbox_owner_id("spc_ü", "dëmo", "kéy ✓", "cube_é") == "83c97f42340026ac176046bda9be3184"
@@ -440,6 +440,7 @@ def test_a_422_for_a_reused_key_with_no_such_sandbox_asks_again_under_a_new_key(
 
 
 def test_a_replay_of_a_deleted_cube_is_retried_once_when_the_key_was_derived(fx):
+    fx.fingerprint_keys = False  # an API that replays the answer (see test_sandbox_round3 for 422)
     first = up(fx, spec_of())
     sandbox_down(fx.client, "demo", private_key=fx.private_key)
     fx.replay_next = first.cube_id  # the API answers with the first request's snapshot
@@ -463,6 +464,7 @@ def test_a_replay_of_this_runs_own_request_is_its_cube_and_is_deleted_on_failure
 
 
 def test_a_replay_of_a_cube_that_is_gone_for_good_is_retried_too(fx):
+    fx.fingerprint_keys = False
     first = up(fx, spec_of())
     fx.cubes.pop(first.cube_id)
     fx.replay_next = first.cube_id
@@ -474,6 +476,7 @@ def test_a_replay_of_a_cube_that_is_gone_for_good_is_retried_too(fx):
 
 
 def test_a_replay_under_a_key_the_caller_gave_is_never_retried_and_never_adopted(fx):
+    fx.fingerprint_keys = False
     up(fx, spec_of(), idempotency_key="my-own-key-1234567890")
     sandbox_down(fx.client, "demo", private_key=fx.private_key)
 

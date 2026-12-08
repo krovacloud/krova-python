@@ -15,6 +15,7 @@ from .find import (
     check_name,
     find_sandbox_cubes,
     is_owned_cube,
+    is_unbound_leftover,
     list_live_cubes,
 )
 from .secret import Secret, mask_secrets, parse_env_file
@@ -69,7 +70,9 @@ def sandbox_down(
     - more than one Cube matches, unless ``allow_many`` (which still never touches a protected
       one, and lists what it left alone in ``result.skipped``);
     - a matching Cube lacks the ``sandbox-id`` label that ``sandbox_up`` works out from
-      ``private_key`` for that Cube (``Sandbox.down`` passes its key).
+      ``private_key`` for that Cube (``Sandbox.down`` passes its key). With the key, a Cube that
+      has a ``sandbox-run`` label and no ``sandbox-id`` and was made more than 15 minutes ago is
+      also removed: it is what an ``up`` that failed before it bound the Cube leaves behind.
 
     ``private_key`` is required. Without it ``down`` raises (reason ``no-key``) before any call,
     unless ``label_only=True``: then it acts on the label ``sandbox=<name>`` alone, which anyone
@@ -99,8 +102,10 @@ def sandbox_down(
     for cube in cubes:
         if cube.data.termination_protection:
             skipped.append(DownSkip(cube.id, "protected"))
-        elif private_key is not None and not is_owned_cube(
-            cube, client.space_id, name, private_key
+        elif (
+            private_key is not None
+            and not is_owned_cube(cube, client.space_id, name, private_key)
+            and not is_unbound_leftover(cube)
         ):
             skipped.append(DownSkip(cube.id, "not-owned"))
         else:
@@ -228,13 +233,22 @@ def sandbox_status(
     )
     if not cubes:
         return result
-    cube = cubes[0]
     if len(cubes) > 1:
         notes.append(
-            f"{len(cubes)} Cubes carry the label sandbox={name}; the checks look at the first."
+            f"{len(cubes)} Cubes carry the label sandbox={name}; the checks look only at one "
+            "that this SSH key made."
         )
     if private_key is None or spec is None:
         notes.append("ready and ports were not checked: they need the SSH key and the spec.")
+        return result
+    # The checks log in and may run the spec's commands: only on a Cube that this key made (the
+    # label alone can be set by hand on any Cube).
+    cube = next((c for c in cubes if is_owned_cube(c, client.space_id, name, private_key)), None)
+    if cube is None:
+        notes.append(
+            f"ready and ports were not checked: no Cube with the label sandbox={name} carries the "
+            f"{SANDBOX_ID_LABEL} that this SSH key works out for it, so nothing was logged in to."
+        )
         return result
     if cube.state != "running":
         notes.append(f"ready and ports were not checked: the Cube is {cube.state}.")

@@ -31,7 +31,7 @@ from .find import (
     SANDBOX_ID_LABEL,
     SANDBOX_LABEL,
     SANDBOX_RUN_LABEL,
-    final_labels,
+    bound_labels,
     find_sandbox_cubes,
     is_gone,
     is_owned_cube,
@@ -429,14 +429,20 @@ def _create_cube(
 
     The API also ties a key to the body of its first request, and the body of every run holds its
     own ``sandbox-run`` label, so a second run under the same derived key is answered 422
-    ``idempotency_key_reused`` (Node's loader meets the same answer). Then this looks for the
-    sandbox: a live Cube with the label is another run's and is adopted like any found Cube (it
-    must prove it is this key's), and with none the request is made again under a fresh key.
+    ``idempotency_key_reused``. For a key derived here (never one the caller gave, whose 422 is
+    raised) this then lists the live Cubes with the label: more than one is refused, one is
+    returned as another run's (``mine`` False; the caller adopts it only if it proves to be this
+    key's), and with none the request is made once more under ``<key>-<uuid>``. A 409 (the first
+    request with the key is still being processed) is raised.
+
+    A Cube this call made that cannot be read back is deleted, since nothing else would claim it.
     """
+    made: Any = None
+    seen: Any = None
     try:
         made = client.cubes.create(**kwargs, idempotency_key=key)
     except KrovaError as error:
-        if key_was_given or error.status != 422 or "idempotency" not in str(error).lower():
+        if key_was_given or not _is_key_reused(error):
             raise
         others = find_sandbox_cubes(client, name)
         if len(others) > 1:
@@ -446,29 +452,75 @@ def _create_cube(
                         "/name",
                         f"{len(others)} Cubes carry the label sandbox={name} "
                         f"({', '.join(c.id for c in others)}). Check that they are all yours, "
-                        "then run up again.",
+                        "end the extra ones with sandbox_down, then run up again.",
                     )
                 ]
             ) from None
-        if others:
-            return others[0], False
-        made = client.cubes.create(**kwargs, idempotency_key=f"{key}-{uuid.uuid4()}")
-    seen = _live_cube(client, made.id)
-    if seen is None and not key_was_given:
-        made = client.cubes.create(**kwargs, idempotency_key=f"{key}-{uuid.uuid4()}")
-        seen = _live_cube(client, made.id)
-    if seen is None:
-        raise SandboxError(
-            f"The Cube {made.id} that the API answered the create with cannot be read or is being "
-            "deleted"
-            + (
-                ": the Idempotency-Key you gave was used before, and the API answers a key it has "
-                "seen with its first response for 24 hours. Give a new key."
-                if key_was_given
-                else "."
+        seen = others[0] if others else None
+        if seen is None:
+            made = client.cubes.create(**kwargs, idempotency_key=f"{key}-{uuid.uuid4()}")
+
+    def read_back(answer: Any) -> Any | None:
+        try:
+            return _live_cube(client, answer.id)
+        except Exception as error:  # noqa: BLE001 - whatever the read says, the Cube must go
+            ours = answer.labels.get(SANDBOX_RUN_LABEL) == run_id
+            deleted = False
+            if ours:
+                try:
+                    client.cubes.delete(answer.id)
+                    deleted = True
+                except Exception:  # noqa: BLE001 - said below
+                    pass
+            raise SandboxUpError(
+                phase="create-cube",
+                message=f"The Cube {answer.id} was made but could not be read back "
+                f"({_describe(error)})."
+                + (
+                    ""
+                    if deleted
+                    else " It could not be deleted either; sandbox_down removes it (with the same "
+                    "SSH key) once it is 15 minutes old, or delete it by hand."
+                ),
+                cube_id=answer.id,
+                deleted=deleted,
+                kept=not deleted,
+            ) from None
+
+    if seen is None and made is not None:
+        seen = read_back(made)
+        if seen is None and not key_was_given:
+            # The API answers one key with one Cube for 24 hours. After a down that Cube is gone.
+            made = client.cubes.create(**kwargs, idempotency_key=f"{key}-{uuid.uuid4()}")
+            seen = read_back(made)
+        if seen is None:
+            raise SandboxError(
+                f"The Cube {made.id} that the API answered the create with cannot be read or is "
+                "being deleted"
+                + (
+                    ": the Idempotency-Key you gave was used before, and the API answers a key it "
+                    "has seen with its first response for 24 hours. Give a new key."
+                    if key_was_given
+                    else "."
+                )
             )
-        )
+    if seen is None:
+        raise SandboxError("The create was answered without a Cube.")
     return seen, seen.labels.get(SANDBOX_RUN_LABEL) == run_id
+
+
+def _is_key_reused(error: KrovaError) -> bool:
+    """The 422 the API answers a create with when its Idempotency-Key was first used for another
+    body (krova-cloud ``lib/api/idempotency.ts``): status 422 and the code
+    ``idempotency_key_reused`` (in the error or the body), or the word idempotency in the text."""
+    if error.status != 422:
+        return False
+    body_code = error.body.get("code") if isinstance(error.body, dict) else None
+    return (
+        error.code == "idempotency_key_reused"
+        or body_code == "idempotency_key_reused"
+        or "idempotency" in error.message.lower()
+    )
 
 
 def _confirm_owned(
@@ -500,7 +552,9 @@ def _confirm_owned(
                 f"{SANDBOX_ID_LABEL} that sandbox up works out from this SSH key for this Cube, "
                 "so it was not made by this tool with this key (a label can be set by hand or "
                 "copied from another Cube). No secret was sent to it and nothing was changed. "
-                "Choose another name, or use the key that made it.",
+                "Choose another name, or use the key that made it. (If it is what an earlier "
+                "sandbox up left unfinished, it has a sandbox-run label and no sandbox-id, and "
+                "sandbox down removes it once it is 15 minutes old.)",
                 cube_id=current.id,
                 deleted=False,
             )
@@ -762,7 +816,13 @@ def sandbox_up(
                 # Cube does not match. One update replaces every label, which drops sandbox-run.
                 phase = "create-cube"
                 owner = sandbox_owner_id(client.space_id, spec.name, private_key, cube.id)
-                client.cubes.set_labels(cube.id, final_labels(spec.labels, spec.name, owner))
+                # The API has no compare-and-set on labels and a label update replaces them all, so
+                # read the labels as they are now and keep any that another tool added since the
+                # create: the window is narrowed, not closed.
+                current = client.cubes.get(cube.id)
+                client.cubes.set_labels(
+                    cube.id, bound_labels(dict(current.labels), spec.name, owner)
+                )
 
         # ---- Boot ----
         phase = "boot"
