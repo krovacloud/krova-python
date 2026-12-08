@@ -52,13 +52,15 @@ class SandboxDownError(SandboxError):
 
     It refuses when a Cube the API returned does not carry the label ``sandbox=<name>``, when a
     Cube is protected against deletion, when a Cube lacks the ``sandbox-id`` label of the key given,
-    and when more than one Cube matches and ``allow_many`` was not given. ``cube_ids`` names the
-    Cubes that caused the refusal and ``reason`` says why.
+    when more than one Cube matches and ``allow_many`` was not given, and when ``stop`` is asked
+    for a Cube that deletes itself when stopped. ``cube_ids`` names the Cubes that caused the
+    refusal and ``reason`` says why.
     """
 
     def __init__(self, message: str, cube_ids: Sequence[str], reason: str = "foreign") -> None:
         super().__init__(message)
         self.cube_ids = list(cube_ids)
         # "foreign" (the label is not exactly sandbox=<name>), "protected", "not-owned" (no
-        # sandbox-id of the key given) or "several".
+        # sandbox-id of the key given), "several" or "delete-when-stopped" (stop was asked for a
+        # Cube that deletes itself when stopped).
         self.reason = reason

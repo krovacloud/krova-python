@@ -73,9 +73,10 @@ def test_every_owner_id_vector_gives_the_same_sandbox_id_byte_for_byte(case):
         assert got == case["id"]
 
 
-def test_the_four_owner_id_cases_cover_lf_crlf_padding_and_a_key_that_is_not_pem():
+def test_the_owner_id_cases_cover_lf_crlf_padding_an_indent_and_a_key_that_is_not_pem():
     names = [c["name"] for c in VECTORS["ownerId"]["cases"]]
-    assert len(names) == 4 and "CRLF" in names[1] and "not PEM" in names[3]
+    assert len(names) == 5
+    assert "CRLF" in names[1] and "indented" in names[3] and "not PEM" in names[4]
 
 
 def test_the_vectors_cover_non_ascii_quotes_newlines_and_code_point_order():

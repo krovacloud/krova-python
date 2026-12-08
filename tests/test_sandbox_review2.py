@@ -671,7 +671,7 @@ def test_parse_env_file_reads_back_what_render_env_file_wrote():
     assert parse_env_file("") == [] and parse_env_file("not an assignment\n") == []
 
 
-def test_status_masks_its_notes_with_the_values_it_finds_in_secrets_env(fx):
+def test_status_never_shows_the_output_of_a_failed_ready_command(fx):
     up(fx, spec_of(secrets=["TOKEN"]), secret_values={"TOKEN": SECRET})
     spec = spec_of(secrets=["TOKEN"], ready={"run": 'echo "token=$TOKEN" >&2; exit 1'})
 
@@ -682,7 +682,8 @@ def test_status_masks_its_notes_with_the_values_it_finds_in_secrets_env(fx):
 
     notes = " ".join(result.notes)
     assert result.checks == "done" and result.ready is False
-    assert "token=***" in notes and SECRET not in notes
+    assert SECRET not in notes and "token=" not in notes
+    assert "did not pass" in notes and "not shown" in notes
 
 
 def test_status_runs_a_ready_command_or_url_only_when_asked_to(fx):

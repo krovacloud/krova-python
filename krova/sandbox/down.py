@@ -26,7 +26,7 @@ from .up import check_ready
 @dataclass(frozen=True)
 class DownAction:
     id: str
-    action: str  # "delete" or "stop"
+    action: str  # "delete", "stop" or "already-stopped"
 
 
 @dataclass(frozen=True)
@@ -72,7 +72,12 @@ def sandbox_down(
     - a matching Cube lacks the ``sandbox-id`` label that ``sandbox_up`` works out from
       ``private_key`` for that Cube (``Sandbox.down`` passes its key). With the key, a Cube that
       has a ``sandbox-run`` label and no ``sandbox-id`` and was made more than 15 minutes ago is
-      also removed: it is what an ``up`` that failed before it bound the Cube leaves behind.
+      also removed: it is what an ``up`` that failed before it bound the Cube leaves behind;
+    - ``stop`` is asked for a Cube with ``delete_when_stopped`` set: powering it off would delete
+      it (and its disk) instead of keeping it.
+
+    With ``stop``, a Cube that is not running is reported as already stopped and nothing is sent
+    for it.
 
     ``private_key`` is required. Without it ``down`` raises (reason ``no-key``) before any call,
     unless ``label_only=True``: then it acts on the label ``sandbox=<name>`` alone, which anyone
@@ -139,11 +144,27 @@ def sandbox_down(
             "not-owned",
         )
     actions: list[DownAction] = []
+    if stop:
+        # A Cube with delete_when_stopped deletes itself, and its disk, when it is powered off:
+        # stop would delete it instead of keeping it. Refuse before anything is changed.
+        doomed = [cube for cube in todo if cube.data.delete_when_stopped]
+        if doomed:
+            ids = ", ".join(cube.id for cube in doomed)
+            raise SandboxDownError(
+                f"The Cube {ids} is set to delete itself when stopped, so sandbox down with "
+                "stop=True would delete it and its disk instead of keeping it. Nothing was "
+                "changed. Call sandbox down without stop to delete it on purpose, or turn "
+                "delete_when_stopped off first.",
+                [cube.id for cube in doomed],
+                "delete-when-stopped",
+            )
     for cube in todo:
         if stop:
             if cube.state == "running":
                 client.cubes.power_off(cube.id)
-            actions.append(DownAction(cube.id, "stop"))
+                actions.append(DownAction(cube.id, "stop"))
+            else:
+                actions.append(DownAction(cube.id, "already-stopped"))
         else:
             client.cubes.delete(cube.id)
             actions.append(DownAction(cube.id, "delete"))
@@ -285,7 +306,15 @@ def sandbox_status(
             passed, detail = check_ready(shell, spec, spec.ready, mask, 20.0)
             ready = passed
             if not passed:
-                notes.append(f"ready: {detail}")
+                if spec.ready.kind == "command":
+                    # A command can print a secret, and status may not have the values to mask
+                    # it with (unlike up): the pass/fail is reported, never its output.
+                    notes.append(
+                        "ready: the ready command did not pass. Its output is not shown: it may "
+                        "hold a secret that status cannot mask. Run sandbox up to see it masked."
+                    )
+                else:
+                    notes.append(f"ready: {detail}")
         if spec.ports:
             ports = []
             for entry in spec.ports:

@@ -1,4 +1,5 @@
-"""Fix round 3: the changes of Node PR 116 round 3 (krova-node 91213e3), ported and tested.
+"""Fix round 3: the changes of Node PR 116 round 3 (krova-node 91213e3) and its review findings
+(b061578), ported and tested.
 
 A 422 ``idempotency_key_reused`` answered to a derived key, ``status`` logging in only to a Cube
 this key made, a failed read-back after the create, the leftover of an ``up`` that never bound its
@@ -17,7 +18,7 @@ from sshd_helper import tools_missing
 from test_sandbox_review2 import HidesCubes, bind_after
 
 from krova import KrovaError, sandbox_down, sandbox_status, sandbox_up
-from krova.sandbox import SandboxUpError, SpecError, validate_spec
+from krova.sandbox import SandboxDownError, SandboxUpError, SpecError, validate_spec
 from krova.sandbox.find import owner_key_bytes, sandbox_owner_id
 from krova.sandbox.secret import plain
 
@@ -386,3 +387,43 @@ def test_bidi_and_zero_width_characters_become_question_marks_like_controls():
     assert plain(sample) == "a?b?c?d?e?f"
     assert plain("tab\there\x1b") == "tab?here?"
     assert plain("ordinary ünïcode 日本 text") == "ordinary ünïcode 日本 text"
+
+
+# 7. The round 3 review findings (Node b061578) --------------------------------------------------
+
+
+def test_down_stop_refuses_a_cube_that_deletes_itself_when_stopped(fx):
+    fx.add_own_cube("demo", deleteWhenStopped=True)
+
+    with pytest.raises(SandboxDownError, match="delete_when_stopped") as caught:
+        sandbox_down(fx.client, "demo", stop=True, private_key=fx.private_key)
+
+    assert caught.value.reason == "delete-when-stopped"
+    assert not fx.method_requests("POST") and not fx.method_requests("DELETE")
+
+
+def test_down_stop_reports_a_stopped_cube_as_already_stopped(fx):
+    fx.add_own_cube("demo", state="stopped")
+
+    result = sandbox_down(fx.client, "demo", stop=True, private_key=fx.private_key)
+
+    assert [(a.id, a.action) for a in result.cubes] == [("cube_1", "already-stopped")]
+    assert not fx.method_requests("POST") and not fx.method_requests("DELETE")
+
+
+def test_down_stop_powers_a_running_cube_off(fx):
+    fx.add_own_cube("demo")
+
+    result = sandbox_down(fx.client, "demo", stop=True, private_key=fx.private_key)
+
+    assert [(a.id, a.action) for a in result.cubes] == [("cube_1", "stop")]
+    assert len(fx.method_requests("POST", "/power-off")) == 1
+
+
+def test_a_timeouts_duration_too_large_for_the_timer_is_refused():
+    with pytest.raises(SpecError) as caught:
+        validate_spec({"version": 1, "name": "a", "timeouts": {"ready": "200000000d"}})
+
+    assert caught.value.issues[0].path == "/timeouts/ready"
+    # The largest value that still has a millisecond value is accepted.
+    validate_spec({"version": 1, "name": "a", "timeouts": {"ready": "104249991d"}})

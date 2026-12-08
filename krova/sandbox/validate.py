@@ -58,6 +58,9 @@ NAME_PATTERN = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9._-]{0,61}[A-Za-z0-9])?\Z")
 
 _UNIT_SECONDS = {"s": 1, "m": 60, "h": 3600, "d": 86400}
 _DURATION = re.compile(r"^[1-9][0-9]*[smhd]\Z")
+# The largest whole number a JavaScript number holds exactly: a duration in milliseconds above
+# it has no value in Node (``durationMs`` gives undefined), so a wait on it would never end.
+_MAX_TIMER_MS = 2**53 - 1
 
 
 def duration_seconds(text: object) -> int | None:
@@ -508,10 +511,20 @@ def _resolve(raw: dict[str, Any], default_name: str | None, out: list[SpecIssue]
 
     # timeouts
     raw_timeouts = raw.get("timeouts") or {}
-    timeouts = {
-        phase: float(duration_seconds(raw_timeouts.get(phase, default)) or 0)
-        for phase, default in DEFAULT_TIMEOUTS.items()
-    }
+    timeouts: dict[str, float] = {}
+    for phase, default in DEFAULT_TIMEOUTS.items():
+        seconds = duration_seconds(raw_timeouts.get(phase, default))
+        # The schema takes any run of digits, but a duration too large for a safe integer has no
+        # milliseconds value in Node, and a wait on it would never end. Refuse it, as Node does.
+        if seconds is None or seconds * 1000 > _MAX_TIMER_MS:
+            out.append(
+                SpecIssue(
+                    f"/timeouts/{phase}",
+                    "must be a duration that fits the tool's timer (a smaller number with s, m, "
+                    "h or d)",
+                )
+            )
+        timeouts[phase] = float(seconds or 0)
 
     # ready
     ready: ReadyCheck | None = None
