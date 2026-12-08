@@ -13,6 +13,7 @@ import os
 import socket
 import subprocess
 import threading
+import time
 from pathlib import Path
 
 import paramiko
@@ -59,6 +60,10 @@ class _Interface(paramiko.ServerInterface):
         return True
 
     def _run(self, channel: paramiko.Channel, text: str) -> None:
+        # paramiko sends the "exec accepted" reply after check_channel_exec_request returns. A
+        # command that finishes first closes the channel before that reply and the client's
+        # exec_command fails with "Channel closed", which a real sshd never does. Let the reply go.
+        time.sleep(0.03)
         path = self.path_override or os.environ["PATH"]
         if self.path_prefix:
             path = f"{self.path_prefix}:{path}"

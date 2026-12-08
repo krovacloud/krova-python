@@ -9,23 +9,38 @@ from __future__ import annotations
 
 import base64
 import codecs
+import errno
 import io
 import os
+import posixpath
 import queue
 import re
 import shlex
+import stat
 import threading
 import time
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from types import TracebackType
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 import paramiko
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec, ed25519, rsa
 
-from .errors import HostKeyMismatchError, PrivateKeyError, RunTimeoutError
+from .errors import (
+    HostKeyMismatchError,
+    PrivateKeyError,
+    RunTimeoutError,
+    SshFileError,
+    SshFileNotFoundError,
+    SshPermissionError,
+    safe_text,
+)
+
+if TYPE_CHECKING:
+    from .sync import SyncResult
 
 _ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _SIGNAL_NAME = re.compile(r"[A-Z][A-Z0-9]{1,9}")
@@ -229,26 +244,232 @@ class _RejectUnknownHostKey(paramiko.RejectPolicy):
         )
 
 
+FileKind = Literal["file", "directory", "symlink", "other"]
+
+
+@dataclass(frozen=True)
+class FileInfo:
+    """One file, directory or link on a Cube, as ``files.list`` and ``files.stat`` return it.
+
+    ``kind`` is ``"file"``, ``"directory"``, ``"symlink"`` or ``"other"`` (a device, socket or
+    pipe). ``modified_at`` is an ISO 8601 time in UTC with second precision, such as
+    ``2023-11-14T22:13:20.000Z``. ``mode`` holds the permission bits as a number (``0o644`` is
+    420) and ``permissions`` the same bits as four octal digits (``"0644"``).
+
+    ``name`` is exactly what the Cube sent. A name can hold control characters, including terminal
+    escape sequences: do not print it to a terminal as it is. ``krova.errors.safe_text(name)``
+    writes them out. Error messages of this SDK already do.
+    """
+
+    name: str
+    kind: FileKind
+    size_bytes: int
+    modified_at: str
+    mode: int
+    permissions: str
+
+
+def _check_remote_path(path: str) -> None:
+    if not isinstance(path, str) or path == "":
+        raise ValueError("A remote path cannot be empty.")
+    if "\x00" in path:
+        raise ValueError("A remote path cannot contain a NUL byte.")
+
+
+def _file_info(name: str, attr: paramiko.SFTPAttributes) -> FileInfo:
+    mode = attr.st_mode or 0
+    if stat.S_ISREG(mode):
+        kind: FileKind = "file"
+    elif stat.S_ISDIR(mode):
+        kind = "directory"
+    elif stat.S_ISLNK(mode):
+        kind = "symlink"
+    else:
+        kind = "other"
+    when = datetime.fromtimestamp(attr.st_mtime or 0, UTC)
+    bits = mode & 0o7777
+    return FileInfo(
+        name=name,
+        kind=kind,
+        size_bytes=attr.st_size or 0,
+        modified_at=when.strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+        mode=bits,
+        permissions=format(bits, "04o"),
+    )
+
+
+def _file_error(action: str, path: str, err: OSError) -> SshFileError:
+    """An ``SshError`` that names the action and the path. Only the error number and, for an
+    unknown failure, the server's own text go into it."""
+    code = getattr(err, "errno", None)
+    shown = safe_text(path)
+    error: SshFileError
+    if code == errno.ENOENT:
+        error = SshFileNotFoundError(f"Cannot {action} {shown}: no such file or directory.")
+        error.errno = errno.ENOENT
+    elif code in (errno.EACCES, errno.EPERM):
+        error = SshPermissionError(f"Cannot {action} {shown}: permission denied.")
+        error.errno = code
+    else:
+        # The server's own text is Cube-derived: it must not carry terminal escapes.
+        why = safe_text(getattr(err, "strerror", None) or str(err)).rstrip(".")
+        error = SshFileError(f"Cannot {action} {shown}: {why}.")
+        error.errno = code
+    error.filename = path
+    return error
+
+
 class CubeFiles:
-    """``shell.files``: read and write files on the Cube over SFTP.
+    """``shell.files``: read, write, list and remove files on the Cube over SFTP, and ``sync`` a
+    local folder with one.
 
     Paths are sent to the SFTP server as written: no shell, no ``~`` expansion, and relative paths
-    start in the login user's home directory.
+    start in the login user's home directory. They are not a jail: the login user's permissions
+    are the limit. A failed ``read``, ``list``, ``stat`` or ``remove`` raises an ``SshError``
+    that names the path.
     """
 
     def __init__(self, shell: CubeShell) -> None:
         self._shell = shell
+
+    def sync(
+        self,
+        local_dir: str | os.PathLike[str],
+        remote_path: str,
+        *,
+        exclude: Sequence[str] | None = None,
+        delete: bool = False,
+        pull: Sequence[str] | None = None,
+        max_delete: float = 200,
+    ) -> SyncResult:
+        """Copy a local folder to ``remote_path`` on the Cube, sending only what changed, or copy
+        result files back.
+
+        Push (the default) sends the files ``git ls-files`` lists (or a directory walk outside a
+        git repository), minus ``.git``, ``node_modules`` and ``exclude``, and only those whose
+        SHA-256 differs from the Cube's copy. ``remote_path`` is absolute or relative to the login
+        directory, and is created if missing; ``~`` is not expanded.
+
+        ``exclude`` takes glob patterns: a pattern without a slash matches a name at any depth
+        (``*.log``), one with a slash is anchored to the folder (``build/out``), a trailing slash
+        means directories only. At most 64 patterns, each at most 256 characters with at most 8
+        ``**`` parts, and 4096 characters in all.
+
+        ``delete=True`` also removes files on the Cube that are not in the local list (never under
+        ``.git`` or ``node_modules``, never excluded or git-ignored ones). It refuses ``/``, the
+        home directory and system folders as ``remote_path``, refuses when no local file would be
+        sent, and refuses to remove more than ``max_delete`` files (200 by default; ``math.inf``
+        turns the limit off), all before anything is sent. A delete cannot be undone.
+
+        ``pull=[paths]`` switches to copying those files or folders (relative to ``remote_path``)
+        from the Cube into ``local_dir``. It sends nothing, cannot be combined with ``delete``,
+        never goes into ``.git``, ``node_modules``, ``.husky``, ``.vscode`` or ``.envrc`` (or a
+        path segment with a colon, or their 8.3 short names), refuses any file the Cube lists that
+        is not under a path you asked for, and never writes through a link in ``local_dir``. Each
+        file lands through a temporary file and only replaces the local one when complete.
+
+        Returns a ``SyncResult``. Raises ``SyncError`` for a refused target or path or a command on
+        the Cube that failed.
+        """
+        from .sync import ShellSyncTransport, sync_directory
+
+        return sync_directory(
+            ShellSyncTransport(self._shell),
+            local_dir,
+            remote_path,
+            exclude=exclude,
+            delete=delete,
+            pull=pull,
+            max_delete=max_delete,
+        )
 
     def write(self, path: str, data: str | bytes) -> None:
         """Create or replace a remote file. A ``str`` is written as UTF-8."""
         payload = data.encode() if isinstance(data, str) else bytes(data)
         self._shell._sftp().putfo(io.BytesIO(payload), path)
 
-    def read(self, path: str) -> bytes:
-        """Return the contents of a remote file."""
-        buffer = io.BytesIO()
-        self._shell._sftp().getfo(path, buffer)
-        return buffer.getvalue()
+    def read(self, path: str, *, max_bytes: int | None = None) -> bytes:
+        """Return the contents of a remote file, or with ``max_bytes`` the first ``max_bytes``
+        bytes of it (fewer when the file is shorter). Use ``max_bytes`` for a file of unknown
+        size. ``max_bytes`` must be a whole number of 1 or more."""
+        _check_remote_path(path)
+        if max_bytes is not None and (
+            isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes < 1
+        ):
+            raise ValueError("max_bytes must be a positive whole number of bytes.")
+        sftp = self._shell._sftp()
+        try:
+            if max_bytes is None:
+                buffer = io.BytesIO()
+                sftp.getfo(path, buffer)
+                return buffer.getvalue()
+            with sftp.open(path, "rb") as handle:
+                return handle.read(max_bytes)
+        except OSError as err:
+            raise _file_error("read", path, err) from err
+
+    def list(self, path: str, *, max_entries: int | None = None) -> list[FileInfo]:
+        """The entries of the directory ``path``, sorted by name, without ``.`` and ``..``. A
+        symlink is reported as a symlink, not as its target.
+
+        With ``max_entries`` the directory is read a batch at a time and reading stops once that
+        many entries are in hand, so a directory of millions of files costs a bounded amount of
+        memory. The result is then the first ``max_entries`` entries the Cube returned (sorted
+        among themselves), not the first by name: ask for one more than you show to learn whether
+        there were more.
+        """
+        _check_remote_path(path)
+        if max_entries is not None and (
+            isinstance(max_entries, bool) or not isinstance(max_entries, int) or max_entries < 1
+        ):
+            raise ValueError("max_entries must be a positive whole number.")
+        sftp = self._shell._sftp()
+        try:
+            if max_entries is None:
+                entries = sftp.listdir_attr(path)
+            else:
+                entries = []
+                batches = sftp.listdir_iter(path)
+                try:
+                    for entry in batches:
+                        if entry.filename in (".", ".."):
+                            continue
+                        entries.append(entry)
+                        if len(entries) >= max_entries:
+                            break
+                finally:
+                    batches.close()
+        except OSError as err:
+            raise _file_error("list", path, err) from err
+        found = [_file_info(e.filename, e) for e in entries if e.filename not in (".", "..")]
+        return sorted(found, key=lambda info: info.name)
+
+    def stat(self, path: str) -> FileInfo:
+        """Size, kind, mode and modification time of ``path``. A symlink is followed: you get
+        its target."""
+        _check_remote_path(path)
+        try:
+            attr = self._shell._sftp().stat(path)
+        except OSError as err:
+            raise _file_error("stat", path, err) from err
+        return _file_info(posixpath.basename(path.rstrip("/")) or path, attr)
+
+    def remove(self, path: str) -> None:
+        """Delete the file or symlink at ``path`` (for a symlink, the link and not its target).
+        A directory is refused with an ``SshError`` and left alone: this never deletes a tree. To
+        remove a directory, run a command."""
+        _check_remote_path(path)
+        sftp = self._shell._sftp()
+        try:
+            # lstat, so a symlink to a directory is a symlink here and only the link is removed.
+            attr = sftp.lstat(path)
+            if stat.S_ISDIR(attr.st_mode or 0):
+                raise SshFileError(f"Cannot remove {path}: it is a directory.")
+            sftp.remove(path)
+        except SshFileError:
+            raise
+        except OSError as err:
+            raise _file_error("remove", path, err) from err
 
     def upload(self, local_path: str | os.PathLike[str], remote_path: str) -> None:
         """Copy a local file to the Cube."""
@@ -297,6 +518,7 @@ class CubeShell:
         timeout: float | None = None,
         on_stdout: Callable[[str], None] | None = None,
         on_stderr: Callable[[str], None] | None = None,
+        stdin: str | bytes | None = None,
     ) -> RunResult:
         """Run a command on the Cube and wait for it to finish.
 
@@ -305,6 +527,10 @@ class CubeShell:
         ``[A-Za-z_][A-Za-z0-9_]*``. A non-zero exit code is returned, not raised. After
         ``timeout`` seconds the command is cut off and ``RunTimeoutError`` is raised.
 
+        ``stdin`` is sent to the command's standard input (a ``str`` as UTF-8), followed by
+        end-of-file. A command that ends without reading it all is not an error. Without
+        ``stdin`` the command sees end-of-file at once.
+
         ``on_stdout`` and ``on_stderr`` are called with each piece of output as it arrives, as
         ``str``; a character that arrives split across two pieces is held back until it is whole.
         They run on a reader thread, one per stream, so keep them short and thread-safe. The full
@@ -312,13 +538,17 @@ class CubeShell:
         that exception is raised from ``run``.
         """
         remote = build_command(command, cwd=cwd, env=env)
+        if stdin is not None and not isinstance(stdin, str | bytes | bytearray):
+            raise TypeError("stdin must be a str or bytes")
+        payload = None if stdin is None else (stdin.encode() if isinstance(stdin, str) else stdin)
         deadline = None if timeout is None else time.monotonic() + timeout
         chan = self._exec(remote, timeout)
-        try:
-            # Commands that read stdin see end-of-file instead of waiting for input.
-            chan.shutdown_write()
-        except (paramiko.SSHException, OSError):
-            pass  # a fast command can finish, and close the channel, before this runs
+        if payload is None:
+            try:
+                # Commands that read stdin see end-of-file instead of waiting for input.
+                chan.shutdown_write()
+            except (paramiko.SSHException, OSError):
+                pass  # a fast command can finish, and close the channel, before this runs
 
         out: list[bytes] = []
         err: list[bytes] = []
@@ -334,6 +564,10 @@ class CubeShell:
                 target=_drain, args=(chan.recv_stderr, err, on_stderr, fail), daemon=True
             ),
         ]
+        if payload is not None:
+            # Sent from its own thread, after the readers started: a command that prints while it
+            # reads would otherwise fill the channel window and stop reading its input.
+            readers.append(threading.Thread(target=_feed, args=(chan, bytes(payload)), daemon=True))
         for reader in readers:
             reader.start()
 
@@ -415,6 +649,16 @@ class CubeShell:
         tb: TracebackType | None,
     ) -> None:
         self.close()
+
+
+def _feed(chan: paramiko.Channel, payload: bytes) -> None:
+    """Send ``payload`` to the command's stdin, then end-of-file. A command that has already
+    ended closed the channel, which is not an error here."""
+    try:
+        chan.sendall(payload)
+        chan.shutdown_write()
+    except Exception:
+        pass
 
 
 def _drain(

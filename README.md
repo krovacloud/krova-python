@@ -5,6 +5,7 @@ The Python SDK for [Krova Cloud](https://krova.cloud). Create and manage Cubes, 
 - Every public REST operation and option: Cubes, domains, TCP mappings, snapshots, backups and backup shares, webhooks, Cube imports, the catalog and your Space. A test keeps it that way.
 - Cubes: create, get, list, update, rename, resize, set idle auto-stop, delete, power off, wake, restart, restore, set the SSH port, read SSH details and wait until running.
 - Sandboxes: Cubes that delete themselves after a deadline, when stopped or when idle, with labels to find them again.
+- A sandbox from a `krova.yaml` spec: `Sandbox.create`, `sandbox_up`, `sandbox_down` and `sandbox_status` bring up a ready Cube with env vars and secrets, the same file format as the Node SDK.
 - Templates: keep a snapshot as a template and create new Cubes from it.
 - Run commands and move files over the Cube's own SSH, with host keys checked on every connection. Watch output live, and start background processes that keep running after you disconnect.
 - Tools for LangChain, CrewAI and the OpenAI Agents SDK, so an agent gets a Linux machine to work in.
@@ -13,16 +14,16 @@ Also in Node: [`@krovacloud/sdk`](https://www.npmjs.com/package/@krovacloud/sdk)
 
 ## Install
 
-Python 3.11 or newer. The current release is `v0.3.1`.
+Python 3.11 or newer. The current release is `v0.5.0`.
 
 ```bash
-pip install "krova @ git+https://github.com/krovacloud/krova-python@v0.3.1"
+pip install "krova @ git+https://github.com/krovacloud/krova-python@v0.5.0"
 ```
 
 Or install the wheel attached to the release:
 
 ```bash
-pip install "https://github.com/krovacloud/krova-python/releases/download/v0.3.1/krova-0.3.1-py3-none-any.whl"
+pip install "https://github.com/krovacloud/krova-python/releases/download/v0.5.0/krova-0.5.0-py3-none-any.whl"
 ```
 
 Every release lists the SHA256 of its wheel and sdist in `SHA256SUMS`. The agent framework extras are in [Agent framework tools](#agent-framework-tools).
@@ -149,6 +150,56 @@ The options on `create`. Each one you leave out takes the API's default.
 A Cube with `termination_protection` can't have an auto-delete: the API answers 400, and a PATCH that sets a deadline on a protected Cube fails the same way. `set_sandbox(True)` and a repeated `set_delete_after` move the deadline every time, and `set_sandbox(True)` also turns snapshots and the delete backup off again. `set_labels` replaces every label, so send the pairs you want to keep. A sandbox option on a Cube that is already being deleted raises status 409. `list(labels=...)` raises status 503 while Krova is still applying an update that adds labels; it never returns the unfiltered list, so try again in a minute.
 
 After create, `cubes.update(id, ...)` changes any of these, and `set_delete_after`, `set_sandbox` and `set_labels` are shortcuts for the common ones. For example, `krova.cubes.update(cube.id, delete_when_stopped=True, backup_on_delete=False)`.
+
+### A sandbox from a krova.yaml spec
+
+`krova.sandbox` brings up a ready sandbox Cube from a `krova.yaml` file: the image, size and deadline, environment variables, secrets, files and the commands that set it up. It is the twin of `@krovacloud/sdk/sandbox` in the Node SDK, reads the same file format (version 1, the JSON Schema in `krova/sandbox/krova-spec-v1.json`, published at `https://krova.cloud/schemas/krova-spec/v1.json`) and, like the rest of the SSH layer, works over the Cube's own SSH from your machine.
+
+```yaml
+# krova.yaml
+version: 1
+name: agent-box            # the label sandbox=agent-box finds the Cube again
+image: ubuntu-24.04
+resources: { vcpu: 2, ramGb: 4, diskGb: 20 }
+ttl: 4h                    # Krova deletes it after this; null keeps it until you delete it
+env:
+  APP_ENV: test            # literal values only, written to ~/.krova/env
+secrets:
+  - API_TOKEN              # a name only: the value is read from your environment
+setup: sudo apt-get update && sudo apt-get install -y git   # once per Cube, sees no env or secrets
+create: git clone "https://example.com/app.git" app         # once per Cube, sees env and secrets
+start: ./app/run.sh                                         # on every sandbox_up
+ready: { port: 8080 }      # sandbox_up returns when this passes
+```
+
+```python
+import os
+from krova import Krova, Sandbox
+
+krova = Krova()
+sandbox = Sandbox.create(
+    krova,
+    "krova.yaml",
+    private_key=open(os.path.expanduser("~/.ssh/id_ed25519")).read(),
+    allow_secret_env=["API_TOKEN"],  # the spec may read only the variables you list
+    on_event=print,
+)
+print(sandbox.cube_id, sandbox.result.warnings)
+print(sandbox.status().ready)
+sandbox.down()
+```
+
+`Sandbox.create` reads the spec (a path, a mapping with the file's keys or a validated `SandboxSpec`), reads its secrets from your machine, and calls `sandbox_up(client, spec, private_key=..., secret_values=...)`, which does the work. `sandbox_down(client, name, stop=False, allow_many=False, private_key=None, label_only=False)` and `sandbox_status(client, name, private_key=..., spec=..., run_ready=False)` are the other two; `Sandbox.down()` and `Sandbox.status()` call them. The `private_key` is the one whose public half goes into a new Cube (or `public_key=` says which), it is used for this call only, and a Cube made earlier needs the key it was made with.
+
+`sandbox_up` looks for a Cube labeled `sandbox=<name>` and makes one when there is none, with no `user_data`, an Idempotency-Key and your deadline, so a second call finds the same Cube and makes no second one. The key is the same text as the Node SDK's: `sandbox-` plus the first 32 hex digits of SHA-256 over the Space id, the name and the canonical JSON of the create request (without the run label below), separated by NUL, then `-` and the number of the 10-minute window (`floor(now in ms / 600000)`). So two runs started together for one sandbox send one key. Every run also puts a random value of its own into the temporary label `sandbox-run` (a UUID v4), which is not part of the key. The API keeps a key for 24 hours and answers it with the first response (header `Idempotency-Replayed: true`) even after that Cube was deleted. So `sandbox_up` reads the Cube the create answered with: when it carries this run's `sandbox-run` the Cube is this call's own (`created=True`); a Cube with another run's value is never deleted by this call, and `sandbox_up` waits for it to be bound (`ownership_wait`, 20 s) and uses it only when it carries the `sandbox-id` of this key. A replay whose Cube is gone or being deleted is asked again under `<key>-<uuid>` when the key was derived here, and refused when you gave `idempotency_key`. The Cube the create returns must carry exactly the label `sandbox=<name>` and no termination protection, or nothing is sent to it. Right after the create `sandbox_up` binds the Cube: it reads the Cube's labels again and writes them back without `sandbox-run`, plus `sandbox=<name>` and `sandbox-id=<id>` (a label another tool added in between is kept; the API has no compare-and-set, so the window is narrowed, not closed), and when that fails it deletes the Cube it made. A Cube this call made that cannot be read back is deleted too; if even that fails, the error says `sandbox_down` with the same key removes it once it is 15 minutes old. The API ties a key to the body of its first request, and every run's body holds a `sandbox-run` of its own, so a second run under the same derived key is answered 422 `idempotency_key_reused` (detected by status 422 and that code in the error or its body, or the word idempotency in its text). For a derived key `sandbox_up` then lists the live Cubes with the label: more than one is refused (`SpecError`), one is adopted only if its `sandbox-id` verifies (a Cube that has `sandbox-run` and no id is waited for, up to `ownership_wait`, then refused), and with none the create is asked once more under `<key>-<uuid>`. A key you gave is never replaced: its 422 is raised, and so is a 409 (the first request with the key is still being processed).
+
+The label `sandbox=<name>` can be set by hand by anyone who may manage Cubes, so it is not proof that a Cube is yours. `sandbox-id` is: 32 hex digits of an HMAC-SHA256, keyed with your SSH private key, over the Space, the name and the id of that Cube (a key that is PEM text is first made independent of how the file was saved: CRLF and CR become LF, white space at the end of each line and blank lines around the text are removed, and there is no final newline; anything else is used as its bytes, and the key is not decoded, so a key re-encrypted with `ssh-keygen -p` gives another id), so a copy of the label on another Cube does not match. `sandbox_up` logs in only to a Cube that carries the right `sandbox-id` (`SandboxUpError` in the `find` step otherwise, before any login or secret), and never to one with termination protection or when more than one Cube has the label (`SpecError`). A run that dies between the create and the label leaves a Cube with `sandbox-run` and no `sandbox-id`, which the next `up` waits for (`ownership_wait`) and then refuses, and the deadline or you must delete. It waits for `running`, then logs in with the host keys the API gives; host keys the API has not captured yet are waited for with a growing pause until `ssh_timeout` ends (the new Cube is not deleted before that), while a host key that does not match is never retried. Then it runs the phases: `setup` the first time only (with `setupEnv` and no env or secrets), then env and secrets are written, then `create` (files, commands, `services`) the first time only, then `start` every time, then `ready` until it passes or `timeouts.ready` ends. A command is a string (run by `/bin/sh -c`), a list (run with no shell) or a map of names (run in parallel). A failure after the Cube was made deletes it, unless `keep_on_failure=True`; Ctrl-C, SIGTERM and SIGHUP (on the main thread; the handler is in place from before the create call until the cleanup is done, and a second Ctrl-C during the delete is caught too) do the same and then raise `KeyboardInterrupt` with a message that says which step it stopped in and whether the Cube was deleted, kept, or may still exist. The error is a `SandboxUpError` with `phase`, `cube_id` and `deleted`. A required secret with no value, a secret shorter than 4 characters, a key that cannot be read, a baked file that cannot be read and the `sync` key all stop it before any API call.
+
+Strict by default: a key the schema does not list is an error that names it (use a key that starts with `x-` for your own data, which is kept and never sent or hashed), `version` above 1 says it needs a newer tool, a duration needs a unit (`30m`, not `1800`), and the keys `user`, `network`, `source`, `volumes`, `gpu` and `dockerfile` are reserved. So are the label keys `sandbox`, `sandbox-id`, `sandbox-run` and everything that starts with `krova.`, and a spec may carry 30 labels of its own (the Cube takes 32). `lenient=True` drops unknown keys with a warning instead. The YAML reader follows YAML 1.2, so `yes` and `no` are strings, and it is safe: no tag builds an object, a duplicate key, a merge key, a second document or an alias bomb is refused, and the file is at most 256 KB. A baked file (`files[].from`) must be inside the folder of the spec file that names it, links followed, absolute paths included; a spec you did not write cannot make it send `~/.ssh` or `/etc` to a Cube. The real path is what is stored, and it is checked again when the file is read, so a file swapped for a link after the load is refused, and a link that points to nothing is refused at the load. A NUL byte in a path, a YAML integer with thousands of digits and a lone surrogate in text are `SpecError`s too (a lone surrogate hashes as Node does: escaped in the canonical JSON, and sent as U+FFFD). `validate_spec(spec, default_name=...)`, `load_spec_file(path)` (which follows `extends` three levels deep) and `parse_spec_text(text)` are the same checks without a Cube. `spec_hash(spec)` is the template hash `h1-` plus 32 hex digits, the same text and the same value as the Node SDK: `tests/data/node-vectors.json`, a copy of krova-node's `packages/sdk/spec/vectors.json`, holds the shared vectors, `tests/test_spec_vectors.py` asserts every one, and `scripts/check_spec_drift.py` compares the copies with Node's files (exit 2 means it could not reach them, which is not a pass).
+
+Secrets are names in the spec. Their values are read from your machine (`from` defaults to the secret's own name, and `from: file:<path>` reads a file), only from where you allow: an environment variable has to be listed in `allow_secret_env=[...]` (`allow_env` for `resolve_secrets`), and a file has to be inside the spec's folder or inside a folder or be a file listed in `allow_secret_files=[...]` (`allow_files`), links followed. Anything else raises `SecretsError` before any API call, with the sources named (`API_TOKEN (environment variable MY_TOKEN)`, names and places, never values), and `Sandbox.create` reports the same list to `on_event` first. A value must be at least 4 characters, because the output mask cannot tell a shorter one from ordinary text. The values go over SSH on standard input into `~/.krova/secrets.env` with mode 0600, owned by the Cube's login user (by design, not root: the commands of the spec run as that user and have to read it), never in `user_data`, the create request, labels, an event, the result, an error message, a `repr` or a traceback. `Secret` is the type for a value: its `repr` and `str` are `***`, it cannot be pickled, and only `reveal()` gives the text. Output a command prints is masked (a secret value becomes `***`) as it arrives, across chunk boundaries, before an error message is cut to its tail, and also in its base64, URL-safe base64, percent-encoded (both cases) and shell-quoted spellings. Control characters and Unicode format characters (category Cf: text-direction marks, zero-width characters) in the name of a source (an escape sequence or a line break in a file path) become `?` in what a person is asked to approve. `sandbox_status` runs the spec's `ready` command or URL on the Cube only with `run_ready=True`, because it runs with the secrets loaded and a spec you did not write could make it print them; a `ready` that only checks a port runs without it. A `ready` command that fails is reported as failed and its output is not shown: status may not hold the values to mask it. It logs in only to a Cube that carries the `sandbox-id` of the key (with several Cubes under the label it checks that one; with none it logs in to nothing and says so in `notes`). It masks its notes with the values it reads from the Cube's `secrets.env`, even when you give no `secret_values`. That is best effort: it cannot see a value a command has changed in another way, such as reversed, split over lines or encrypted. Anyone with a shell on the Cube can read the file, and a snapshot or backup of a running sandbox holds it, so treat those like the secret itself. `sandbox_down` acts only on a Cube that carries exactly the label `sandbox=<name>` and never on one with termination protection, in either mode (delete or `stop`), and `stop` refuses a Cube with `delete_when_stopped` set (powering it off would delete it) while a Cube that is not running is reported as already stopped: if the API returns another Cube or a protected one, it raises `SandboxDownError` (with `reason` and `cube_ids`) before it touches anything. With `private_key=` (which `Sandbox.down` passes) it also leaves a Cube alone that lacks the `sandbox-id` of that key, except that it removes a Cube with `sandbox-run`, no `sandbox-id` and a creation time more than 15 minutes ago (what an `up` that never bound its Cube leaves); without the key it raises (`reason="no-key"`) before any call, unless you pass `label_only=True`, which acts on the label alone and is for a Cube you have looked at yourself. One sandbox is one Cube, so more than one match raises as well unless you pass `allow_many=True`, which acts on the Cubes that are not protected and not foreign and lists the others in `result.skipped`. Python has no CLI, so there is no `krova sandbox` command here.
+
+The names `Sandbox`, `sandbox_up`, `sandbox_down` and `sandbox_status` are also importable from `krova`; the rest (`validate_spec`, `load_spec_file`, `Secret`, `resolve_secrets` and the error classes `SpecError`, `SecretsError`, `SandboxError`, `SandboxUpError`, `SandboxDownError` and `RemoteCommandError`) are in `krova.sandbox`. Differences from Node: `sync` is accepted by the schema and refused by `sandbox_up` with a clear error (use `shell.files.sync`), as in Node; `sandbox_status` takes the key and spec as arguments; timeouts are seconds; the Python side checks the label rule on the name given to `sandbox_down` and `sandbox_status`; and it checks the labels of the Cubes the API returns (a Cube without the label stops `sandbox_up` and `sandbox_status` with a `SandboxError`), which the Node side does not do yet.
 
 ## Templates
 
@@ -283,6 +334,88 @@ with krova.cubes.connect(cube.id, private_key=open("id_ed25519").read()) as shel
 
 The Cube's host keys come from the API and are checked on every connection. If the server presents any other key, or the API has no keys for the Cube yet because it is still booting, `HostKeyMismatchError` is raised and nothing is sent. Pass `host_keys=[...]` to use keys you already hold.
 
+`run` also takes `stdin=` (a `str`, sent as UTF-8, or `bytes`), which goes to the command's standard input followed by end-of-file: `shell.run("wc -c", stdin=b"abc")`.
+
+### List, stat, remove and read part of a file
+
+`shell.files.list`, `stat`, `remove` and `read(..., max_bytes=)` are the SFTP calls an agent needs to look around a Cube. Paths are literal: no `~` or `$VAR` expansion, relative paths start in the login directory, and they are not a jail (the login user's permissions are the limit).
+
+```python
+for entry in shell.files.list("/srv/app"):  # sorted by name, without . and ..
+    print(entry.name, entry.kind, entry.size_bytes, entry.modified_at, entry.permissions)
+
+few = shell.files.list("/var/log", max_entries=101)  # stop reading a huge folder after 101 entries
+
+info = shell.files.stat("/srv/app/run.sh")  # follows a symlink to its target
+head = shell.files.read("/var/log/app.log", max_bytes=4096)  # the first 4 KB at most
+shell.files.remove("/srv/app/old.log")  # a file or a symlink, never a directory
+```
+
+`list` and `stat` return `FileInfo(name, kind, size_bytes, modified_at, mode, permissions)`. `kind` is `"file"`, `"directory"`, `"symlink"` or `"other"`. `modified_at` is an ISO 8601 time in UTC such as `2023-11-14T22:13:20.000Z`. `mode` is the permission bits as a number (`0o644` is 420) and `permissions` the same bits as four octal digits (`"0644"`). `list` reports a symlink as a symlink. With `max_entries` it reads the directory a batch at a time and stops once that many entries are in hand, so a folder of millions of files costs bounded memory; the result is then the first entries the Cube returned (sorted among themselves), not the first by name, so ask for one more than you show to learn whether there were more. `FileInfo.name` is exactly what the Cube sent and can hold terminal escape sequences, so print it through `krova.errors.safe_text`. `remove` on a symlink removes the link and not its target, and refuses a directory with an error that says so: it never deletes a tree.
+
+A failed `read`, `list`, `stat` or `remove` raises an `SshError` that names the path, such as `Cannot read app/x.txt: no such file or directory.`, and never contains a key or a secret. It is also an `OSError` (a `FileNotFoundError` or a `PermissionError` for those two causes), so code that caught those keeps working. An empty path or one with a NUL byte raises `ValueError` before anything is sent, and so does a `max_bytes` that is not a whole number of 1 or more.
+
+### Sync a folder
+
+`shell.files.sync` copies a local folder to a Cube and sends only what changed, or copies result files back. The rules match the Node SDK, so a project syncs the same way from either language.
+
+```python
+result = shell.files.sync("./myapp", "/srv/app", exclude=["*.log", "build/"])
+print(result.transferred, result.unchanged)  # a second call sends nothing
+
+shell.files.sync("./myapp", "/srv/app", delete=True)  # also remove files that are gone locally
+shell.files.sync("./myapp", "/srv/app", pull=["out", "coverage/lcov.info"])  # copy results back
+```
+
+- **What is sent.** The files `git ls-files --cached --others --exclude-standard` lists in the folder, or a directory walk when there is no `git` on the machine or the folder is not a git repository. Any other git failure (for example "dubious ownership") raises `SyncError` and sends nothing, because a plain walk would ignore `.gitignore` and could send a `.env`; the Node SDK still falls back to a walk there, and this one is stricter on purpose. A local file name that is not valid UTF-8 raises `SyncError` naming it. `.git` and `node_modules` are never sent, at any depth, and symlinks are skipped and listed in `result.skipped`. A file is sent when the Cube has no regular file at that path or its SHA-256 differs; size and modification time are not compared. A sent file gets the local permission bits. The remote folder is created if it is missing, and `~` is not expanded.
+- **`exclude`.** Glob patterns: one without a slash matches a name at any depth (`*.log`), one with a slash is anchored to the folder (`build/out`, `/dist`, `docs/**/*.md`), a trailing slash means directories only. `*` stops at a slash, `**` does not, `?` is one character, and `!` negation is not supported. At most 64 patterns, each at most 256 characters and with at most 8 `**` parts, and 4096 characters in all. A pattern with more than two variable-length parts, and any path longer than 512 characters, is matched in time bounded by the pattern length times the path length, not by a regular expression. A newline in a name matches like any other character. The caps (64 patterns, 256 characters, 8 `**`, 4096 in all) are the same as in the Node SDK; the matching code is this SDK's own and was not proven to agree with Node's on every pattern.
+- **`delete=True`.** Removes regular files and symlinks on the Cube that are not in the local list, except anything under `.git` or `node_modules`, anything `exclude` matches and, in a git repo, anything git ignores. Empty directories stay. It refuses `/`, the home directory in any spelling, `/home/<user>`, `/root` and the top-level system folders as the target. It also refuses, before sending anything, when no local file would be sent (a wrong folder or a pattern that excludes everything would otherwise empty the Cube) and when it would remove more than `max_delete` files (200 by default; `max_delete=math.inf` turns that limit off, and nothing turns off the empty-list refusal). A delete cannot be undone.
+- **`pull=[paths]`.** Copies those files or folders, named relative to the remote folder, into the same place under the local folder, and sends and deletes nothing. It cannot be combined with `delete`. A pull path cannot be absolute, contain `..` or a backslash, or go into `.git`, `node_modules`, `.husky`, `.vscode` or `.envrc`, and files the Cube lists inside those folders are left behind. The names are matched in any letter case, with trailing dots and spaces and zero-width marks ignored, and the 8.3 short names of the blocked folders (`GIT~1`, `GIT~2`, `NODE_M~1` and so on) count too, because a case-folding or Windows file system reaches the same folder. A path segment with a colon is refused, because on Windows `.git::$INDEX_ALLOCATION` is the `.git` folder. The list of files the Cube sends back is not trusted either: it is compared with the paths you asked for, and any entry that is not one of them or cleanly under one (a `package.json` when you asked for `out`, a `..` or absolute path) raises `SyncError` naming the entry, and nothing is copied. A pull never writes through a link: if any part of the local destination below the folder is a symlink it raises `SyncError`, and the check is done first, before anything is copied. The write itself holds directory descriptors: each folder below the one you named is opened from the one before it without following a link, and the temporary file is created (exclusively, with the default permissions of a new file, so nothing the Cube set, such as setuid, comes along) and renamed into place through the last descriptor. A folder that is swapped for a link after it was opened is no longer on the path being used, so the file still lands in the folder that was opened and never in the one the link leads to. A link that is already there is refused. The file is renamed into place only when the copy is complete, and a failure leaves what was there untouched. Where the system has no `dir_fd` support (Windows) the write falls back to path-based calls: they check for links beforehand and again just before the rename, which leaves a short window. The folder you named is the one place a link is allowed. Every entry a pull leaves behind is listed in `result.skipped`, and `result.skipped_reasons` says why for each.
+
+`sync` returns a `SyncResult(direction, transferred, unchanged, deleted, skipped, source, skipped_reasons)`. `skipped_reasons` maps each skipped path to the reason in words (a symlink, a backslash, a colon, a blocked folder, a short name). The names in `transferred`, `deleted` and `skipped` are exactly as they are, and a name that came from a Cube can hold terminal escape sequences, so print them with `krova.errors.safe_text` rather than as they are; the error messages of this SDK already pass Cube-derived text through it. A refused target or path, a missing local folder or a command that failed on the Cube raises `SyncError` (an `SshError`) with the reason, before anything is sent where it can be checked first. Paths and file names reach the Cube's shell quoted, so a name such as `$(id).txt` is only a name. A local file name with a backslash is never sent, because some systems read it as a separator; it is listed in `result.skipped` with the symlinks, so it is not dropped silently.
+
+The bytes travel over your existing SSH connection with `cat` over exec channels, so the Cube needs only a POSIX shell with `sha256sum`, `xargs` and `find` (Ubuntu and Debian include them). The Node CLI's `krova sync` uses `rsync` over the system `ssh`, which this SDK does not: the Python SDK never writes your private key to a file, and there is no CLI here. Every `git` call runs with `core.fsmonitor`, `core.hooksPath`, `core.sshCommand`, the pager, the askpass program, the editor, `diff.external`, `protocol.allow` and `gc.auto` set on the command line to harmless values, and without the environment variables that name a program (`GIT_EXTERNAL_DIFF`, `GIT_SSH`, `GIT_SSH_COMMAND`, `GIT_ASKPASS`, `SSH_ASKPASS`, `GIT_EDITOR`, `GIT_PROXY_COMMAND`, `GIT_CONFIG_PARAMETERS`). That narrows what a repository you cloned can make `git` run; it is a defense, not a guarantee that no setting can run a program, so do not sync a folder you do not trust.
+
+### Run one job on a throwaway Cube
+
+`run_job` creates a sandbox Cube, syncs a folder to it, runs one command with its output streamed, copies result files back and deletes the Cube, also when something fails or you press Ctrl-C.
+
+```python
+from krova import RunJobSpec, run_job
+
+result = run_job(
+    krova,
+    RunJobSpec(image="ubuntu-24.04", local_dir=".", vcpu=2, ram_gb=4),
+    "pytest -q --junitxml=out/junit.xml",
+    pull=["out"],
+    on_stdout=print,
+)
+print(result.exit_code)  # the command's own exit code
+```
+
+The new Cube is created with `sandbox=True` and a delete deadline of `delete_after_minutes` (120 by default), so Krova deletes it by itself even if your process dies. With no key given, a one-job Ed25519 key is made: its public half goes into the Cube and the private half stays in memory and is never stored, logged or returned. Give `private_key` (and `passphrase`) to use your own, or `cube_id` with a `private_key` to run on a Cube that exists, which is never deleted. `keep=True` leaves a Cube that `run_job` created (the deadline still applies). `env=`, `timeout=` (seconds, for the command) and `wait_timeout=` (seconds to wait for the Cube to run and take a connection, 300 by default) are optional, `on_status` receives one short line per step, and `RunJobSpec.remote_path` (default `krova-job`) is the folder on the Cube where the command runs.
+
+The result is a `RunJobResult` with `exit_code`, `stdout`, `stderr`, `sync`, `pulled`, `pull_error`, `cube_id`, `created`, `deleted`, `kept`, `delete_at` and `delete_error`. A failing command is a normal result: its exit code comes back and the Cube is still deleted. A failed pull is reported in `pull_error` and never changes `exit_code`. If deleting the Cube fails, `delete_error` says so, because the Cube then still bills until its deadline. A failure after the Cube was made raises `RunJobError` (with `cube_id`, `deleted`, `delete_error`, and the real error as `__cause__`); Ctrl-C deletes the Cube and then raises `KeyboardInterrupt`. Everything that can be checked is checked before the Cube is created, because a Cube bills.
+
+### Docker on a Cube
+
+The `-docker` images ship Docker. `docker_host` returns what your local `docker` command needs to run on a Cube instead of your machine. It writes nothing and never touches your `~/.ssh/config`.
+
+```python
+from krova import docker_host
+
+host = docker_host(cube, known_hosts_file="/home/me/.config/krova/docker/known_hosts")
+print(host.env)  # DOCKER_HOST=ssh://krova-<cube id>
+# Save host.ssh_config in a file of its own and host.known_hosts at known_hosts_file,
+# then put "Include <that file>" at the top of ~/.ssh/config.
+```
+
+Docker runs the system `ssh` and cannot add `-i`, `-F` or `-o`, so the URL names only an alias and the alias resolves through the config entry, which pins the Cube's host keys with `StrictHostKeyChecking yes` and never forwards your ssh agent (`ForwardAgent no`). `host.url` is `ssh://<alias>`, `host.alias` the `Host` name, `host.ssh_config` the entry and `host.known_hosts` the pinned key lines. Pass `identity_file=` for the private key file. A custom `alias` must be `krova-` followed by up to 57 of `a-z`, `0-9` and `-`, so it can never shadow a host you ssh to yourself. Everything that lands in the config text is checked first, so a hostile address, user, key or path from the API cannot add a line such as `ProxyCommand`. `build_docker_host(info, cube_id, ...)` is the same from a `SshInfo`, and `default_docker_alias(cube_id)` gives the default alias. Bind mounts resolve on the Cube, not on your machine: sync the folder to `/work/<repo>` and mount that path. The Node SDK's `dockerHost` is the twin of this helper.
+
+### What goes over SSH, and what does not
+
+Exec, files, sync, `run_job`, `docker_host` and the phases of `sandbox_up` (the env, secrets and commands it runs on the Cube after the REST calls that create and find it) have no REST operation (decision B1: they go over the Cube's own SSH from your machine, never through a Krova API), so `parity.json`, which is keyed by `"METHOD /path"`, cannot list them. `parity-ssh.json` lists each one with its Python symbol and keywords and the Node function it matches, and `tests/test_parity_ssh.py` fails when one is renamed or dropped or the README stops documenting it. Python has no CLI, MCP server or AI SDK of its own.
+
 ### Live output
 
 `run` takes `on_stdout` and `on_stderr`. Each gets the output as `str` pieces while the command runs, and `run` still returns everything at the end. The callbacks run on a reader thread, one per stream, so keep them short and thread-safe. A character split across two pieces is held back until it is whole. If a callback raises, the command is cut off and the exception comes out of `run`.
@@ -367,7 +500,7 @@ Give an agent three tools bound to one open `CubeShell`: `krova_run(command, cwd
 
 Each framework is an optional extra. `krova[crewai]` and `krova[openai-agents]` need different `openai` majors, so install only one of those two in an environment.
 
-LangChain (`pip install "krova[langchain] @ git+https://github.com/krovacloud/krova-python@v0.3.1"`):
+LangChain (`pip install "krova[langchain] @ git+https://github.com/krovacloud/krova-python@v0.5.0"`):
 
 ```python
 from krova.integrations.langchain import krova_tools
@@ -376,7 +509,7 @@ with krova.cubes.connect(cube.id, private_key=key) as shell:
     tools = krova_tools(shell)  # list of BaseTool, for example model.bind_tools(tools)
 ```
 
-CrewAI (`pip install "krova[crewai] @ git+https://github.com/krovacloud/krova-python@v0.3.1"`):
+CrewAI (`pip install "krova[crewai] @ git+https://github.com/krovacloud/krova-python@v0.5.0"`):
 
 ```python
 from crewai import Agent
@@ -386,7 +519,7 @@ with krova.cubes.connect(cube.id, private_key=key) as shell:
     coder = Agent(role="Engineer", goal="Fix the build", backstory="...", tools=krova_tools(shell))
 ```
 
-OpenAI Agents SDK (`pip install "krova[openai-agents] @ git+https://github.com/krovacloud/krova-python@v0.3.1"`):
+OpenAI Agents SDK (`pip install "krova[openai-agents] @ git+https://github.com/krovacloud/krova-python@v0.5.0"`):
 
 ```python
 from agents import Agent, Runner
@@ -405,7 +538,7 @@ Status 429 means you hit a limit. Each API key may make 600 requests per minute.
 
 Every 429 carries a `Retry-After` header with the seconds to wait, but `KrovaError` does not keep response headers. For a create over its limit, `message` names the plan and the allowance. On a plan that allows no new Cubes the header is left out, because waiting does not help. The SDK does not retry for you, so back off before you call again.
 
-`wait_until_running` raises `WaitTimeoutError` on timeout and `CubeFailedError` if the Cube ends up in `error`, `deleted`, `stopped` or `stopping`. Both are `KrovaError` subclasses, as are `HostKeyMismatchError`, `PrivateKeyError`, `RunTimeoutError`, `ProcessError` and `PortWaitTimeout`.
+`wait_until_running` raises `WaitTimeoutError` on timeout and `CubeFailedError` if the Cube ends up in `error`, `deleted`, `stopped` or `stopping`. Both are `KrovaError` subclasses, as are `SshError`, `RunJobError` and, through `SshError`, `HostKeyMismatchError`, `PrivateKeyError`, `RunTimeoutError`, `ProcessError`, `PortWaitTimeout`, `SyncError` and the file errors `SshFileError`, `SshFileNotFoundError` and `SshPermissionError`. Catch `SshError` for anything that went wrong over the Cube's own SSH; its messages name the path or the Cube and never hold a key or a secret. The sandbox layer adds `SpecError` (also a `ValueError`, with `issues`; `SecretsError` is one), `SandboxError`, `SandboxUpError` and `SandboxDownError`, all `KrovaError` subclasses in `krova.sandbox`, and `RemoteCommandError`, an `SshError`.
 
 ## Development
 
@@ -426,7 +559,7 @@ scripts/generate.sh
 
 CI keeps three things in step. `scripts/check_openapi_drift.py` fails when `openapi.json` no longer matches the live spec (exit 1; exit 2 means it could not reach the spec, which is a warning and never a pass). A step regenerates `krova/_generated` and fails on any diff. `tests/test_parity.py` fails when an operation or option in `openapi.json` has no Python method or keyword in `parity.json`. When the snapshot is ahead of the live API, `openapi-pending.json` lists the spec pointers allowed to differ; empty it after the API deploys.
 
-The hand-written API is `krova/client.py`, one module per resource (`cubes.py`, `domains.py`, `tcp_mappings.py`, `snapshots.py`, `templates.py`, `backups.py`, `imports.py`, `webhooks.py` and `catalog.py`), `krova/models.py`, `krova/shell.py`, `krova/processes.py` and `krova/errors.py`. The tests in `tests/test_live_exec.py` and `tests/test_processes.py` run real shell commands behind a local SSH server (`tests/exec_server.py`), and `tests/test_sshd.py` uses a real OpenSSH `sshd` when one is installed and skips otherwise; `setsid` is Linux only, so the process tests skip on macOS.
+The hand-written API is `krova/client.py`, one module per resource (`cubes.py`, `domains.py`, `tcp_mappings.py`, `snapshots.py`, `templates.py`, `backups.py`, `imports.py`, `webhooks.py` and `catalog.py`), `krova/models.py`, `krova/shell.py`, `krova/processes.py`, `krova/sync.py`, `krova/jobs.py`, `krova/docker.py`, `krova/errors.py` and the `krova/sandbox/` package (the spec reader, hash, secrets, `sandbox_up`, `sandbox_down` and `sandbox_status`, with the shipped schema `krova-spec-v1.json`). `scripts/check_spec_drift.py` compares the schema and `tests/data/node-vectors.json` with krova-node's files; CI runs it and treats exit 2 (could not reach them) as a warning, never as a pass. The tests in `tests/test_live_exec.py`, `tests/test_processes.py`, `tests/test_sync.py` and `tests/test_run_job.py` run real shell commands behind a local SSH server (`tests/exec_server.py`), `tests/test_sandbox_up.py` does the same behind a mock Krova API (`tests/sandbox_fixture.py`), and `tests/test_sshd.py`, `tests/test_files_sshd.py`, `tests/test_sync_sshd.py` and `tests/test_sandbox_sshd.py` use a real OpenSSH `sshd` when one is installed and skip otherwise; `setsid` is Linux only, so the process tests skip on macOS, and the sync tests need `sha256sum`, which macOS lacks, so run them in a Linux container there. `tests/test_parity_ssh.py` keeps `parity-ssh.json` (the features that go over SSH and have no REST operation) in step with the code and this README.
 
 ## Releasing
 
