@@ -2,9 +2,22 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import httpx
+
+_UNPRINTABLE = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+_UNPRINTABLE_KEEP_LINES = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+
+
+def safe_text(text: str, *, keep_lines: bool = False) -> str:
+    """``text`` with every control character written out as ``\\xNN``, so text that came from a
+    Cube (an error line, a file name) cannot move the cursor, clear the screen or set the title of
+    the terminal that prints it. With ``keep_lines`` a newline and a tab stay as they are. Used
+    where a message is built; the data fields of a result keep the raw text."""
+    pattern = _UNPRINTABLE_KEEP_LINES if keep_lines else _UNPRINTABLE
+    return pattern.sub(lambda match: f"\\x{ord(match.group()):02x}", text)
 
 
 class KrovaError(Exception):
