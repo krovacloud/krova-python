@@ -2,11 +2,15 @@ from __future__ import annotations
 
 import datetime
 from collections.abc import Mapping
-from typing import Any, Self, TypeVar, cast
+from typing import TYPE_CHECKING, Any, Self, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 from dateutil.parser import isoparse
+
+if TYPE_CHECKING:
+    from ..models.snapshot_labels import SnapshotLabels
+
 
 T = TypeVar("T", bound="Snapshot")
 
@@ -17,8 +21,8 @@ class Snapshot:
     Example:
         {'id': 'zq1l7vb3ndm5k0cx8ahs2ypr', 'cubeId': 'tz4a98xxat96iws9zmbrgj3a', 'sourceCubeId':
             'tz4a98xxat96iws9zmbrgj3a', 'spaceId': 'ck9w3p0n5h2rj8t4yq6dbxe7', 'name': 'nightly', 'sizeBytes': 1073741824,
-            'status': 'complete', 'kind': 'manual', 'isTemplate': False, 'completedAt': '2026-01-01T00:00:00Z', 'createdAt':
-            '2026-01-01T00:00:00Z'}
+            'status': 'complete', 'kind': 'manual', 'isTemplate': False, 'labels': {}, 'completedAt':
+            '2026-01-01T00:00:00Z', 'createdAt': '2026-01-01T00:00:00Z'}
 
     Attributes:
         id (str):
@@ -33,6 +37,10 @@ class Snapshot:
         is_template (bool): True when the snapshot is a template: a starting point for new Cubes (send its id as
             `snapshotId` on POST /spaces/{spaceId}/cubes). Retention never removes a template. Change it with PATCH
             .../snapshots/{snapshotId}.
+        labels (SnapshotLabels): Labels on the snapshot: key and value pairs you choose, `{}` when it has none. They
+            follow the same rules as Cube labels (at most 32, keys lowercase, values up to 63 characters, keys starting with
+            `krova.` reserved). Find templates by label with GET /spaces/{spaceId}/templates?label=key=value. Replace the
+            set with PATCH .../snapshots/{snapshotId}.
         completed_at (datetime.datetime | None): When the snapshot finished, or null while it is still pending.
         created_at (datetime.datetime):
     """
@@ -46,6 +54,7 @@ class Snapshot:
     status: str
     kind: str
     is_template: bool
+    labels: SnapshotLabels
     completed_at: datetime.datetime | None
     created_at: datetime.datetime
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -70,6 +79,8 @@ class Snapshot:
 
         is_template = self.is_template
 
+        labels = self.labels.to_dict()
+
         completed_at: None | str
         if isinstance(self.completed_at, datetime.datetime):
             completed_at = self.completed_at.isoformat()
@@ -91,6 +102,7 @@ class Snapshot:
                 "status": status,
                 "kind": kind,
                 "isTemplate": is_template,
+                "labels": labels,
                 "completedAt": completed_at,
                 "createdAt": created_at,
             }
@@ -100,6 +112,8 @@ class Snapshot:
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
+        from ..models.snapshot_labels import SnapshotLabels
+
         d = dict(src_dict)
         id = d.pop("id")
 
@@ -123,6 +137,8 @@ class Snapshot:
         kind = d.pop("kind")
 
         is_template = d.pop("isTemplate")
+
+        labels = SnapshotLabels.from_dict(d.pop("labels"))
 
         def _parse_completed_at(data: object) -> datetime.datetime | None:
             if data is None:
@@ -151,6 +167,7 @@ class Snapshot:
             status=status,
             kind=kind,
             is_template=is_template,
+            labels=labels,
             completed_at=completed_at,
             created_at=created_at,
         )

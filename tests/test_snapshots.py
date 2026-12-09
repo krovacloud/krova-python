@@ -22,6 +22,7 @@ def snapshot_json(snapshot_id: str = "snap_1", **overrides: object) -> dict:
         "kind": "manual",
         "createdAt": "2026-11-01T09:00:00.000Z",
         "isTemplate": False,
+        "labels": {},
         "sourceCubeId": "cub_1",
         "spaceId": "spc_1",
         "completedAt": None,

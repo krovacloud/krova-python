@@ -5,6 +5,7 @@ class CubeState(str, Enum):
     BOOTING = "booting"
     DELETED = "deleted"
     ERROR = "error"
+    PAUSED = "paused"
     PENDING = "pending"
     RESIZING = "resizing"
     RUNNING = "running"

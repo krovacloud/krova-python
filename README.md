@@ -88,7 +88,7 @@ with Krova() as krova:
 
 A `Cube` has `id`, `name`, `state`, `public_ipv4`, `ssh_user`, `idle_timeout_minutes`, `last_active_at` and the sandbox fields `sandbox`, `delete_after`, `delete_at`, `delete_when_stopped`, `idle_action`, `auto_snapshots`, `backup_on_delete` and `labels`, and the same actions as methods: `cube.refresh()`, `cube.update(...)`, `cube.rename(name)`, `cube.resize(...)`, `cube.set_idle_timeout(minutes)`, `cube.set_delete_after(minutes)`, `cube.set_sandbox(on)`, `cube.set_labels(labels)`, `cube.set_termination_protection(on)`, `cube.ssh()`, `cube.set_ssh_port(port)`, `cube.connect(...)`, `cube.power_off()`, `cube.wake()`, `cube.restart()`, `cube.restore(snapshot_id)`, `cube.delete()` and `cube.wait_until_running(timeout=300)`.
 
-The SDK covers every public operation of the [REST API](https://krova.cloud/docs/api), with every option as a keyword argument, and the SSH session into Cubes and the agent tools built on it. `tests/test_parity.py` checks `openapi.json` against `parity.json`, which maps each operation and each field to a Python method and keyword, so a new API option cannot ship without one. The one part of the API the SDK leaves out is the device login flow behind `krova login`, because you already hold an API key. The models the calls return are importable from `krova.models`.
+The SDK covers every public operation of the [REST API](https://krova.cloud/docs/api), with every option as a keyword argument, and the SSH session into Cubes and the agent tools built on it. `tests/test_parity.py` checks `openapi.json` against `parity.json`, which maps each operation and each field to a Python method and keyword, so a new API option cannot ship without one. The parts of the API the SDK leaves out are the device login flow behind `krova login`, because you already hold an API key, and the pause, resume and preview-link operations krova#930 added after v0.5.0, which `parity.json` records as skips until they are wrapped. The models the calls return are importable from `krova.models`.
 
 | Resource | Calls |
 | --- | --- |
@@ -140,7 +140,7 @@ The options on `create`. Each one you leave out takes the API's default.
 | `sandbox` | The shortcut above. Anything else you pass wins over it, but a sandbox must still delete itself: keep the 24-hour deadline, or pass `delete_when_stopped=True` or `idle_action="delete"` in its place. |
 | `delete_after` | Delete the Cube this many whole minutes from now, 5 to 43200 (30 days). The response carries the deadline as `cube.delete_at`. |
 | `delete_when_stopped` | Delete the Cube when it stops, instead of keeping it stopped. |
-| `idle_action` | `"stop"` (the default) or `"delete"` when the Cube has been idle for `idle_timeout_minutes`. `"delete"` needs `idle_timeout_minutes`. |
+| `idle_action` | `"stop"` (the default), `"pause"` or `"delete"` when the Cube has been idle for `idle_timeout_minutes`. `"pause"` and `"delete"` need `idle_timeout_minutes`. |
 | `auto_snapshots` | Automatic snapshots on your plan's schedule. Defaults to true. |
 | `backup_on_delete` | Keep a backup of the Cube when Krova deletes it for you. Defaults to true. Backups are billed by stored size. |
 | `labels` | Key/value pairs, up to 32 per Cube. Keys use lowercase letters, digits, dots, underscores and hyphens, up to 63 characters, and can't start with `krova.`. |
