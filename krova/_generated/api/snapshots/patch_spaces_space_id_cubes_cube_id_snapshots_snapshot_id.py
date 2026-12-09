@@ -86,6 +86,11 @@ def _parse_response(
 
         return response_429
 
+    if response.status_code == 503:
+        response_503 = Error.from_dict(response.json())
+
+        return response_503
+
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)
     else:
@@ -119,18 +124,22 @@ def sync_detailed(
     | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200
     | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse422
 ]:
-    r"""Mark a snapshot as a template, or clear the mark
+    r"""Mark a snapshot as a template, clear the mark, or set its labels
 
      A template is a snapshot you mark as a starting point for new Cubes (create one with `snapshotId` on
     POST /spaces/{spaceId}/cubes). It stays tied to the Cube it was taken from: deleting that Cube
     deletes its snapshots, templates included. Only a manual snapshot can be a template, so templates
     count against the plan's manual-snapshot limit, and retention (which only ever removes automatic
-    snapshots) never removes one: it is kept until you delete it or its Cube. Needs the `cube.manage`
-    permission. Only a `complete`, manual snapshot can become a template: an automatic snapshot is
-    refused with 422 and `code: \"snapshot_not_manual\"` (pin it in the dashboard first), and one that
-    is not complete is refused with 422. Sending the value the snapshot already has changes nothing and
-    returns it. Clearing the mark needs no particular status. An API key limited to one Cube cannot set
-    or clear the mark, because templates are shared across the Space: it gets 403 with the code
+    snapshots) never removes one: it is kept until you delete it or its Cube. Send `isTemplate`,
+    `labels`, or both in one call; at least one is required, and an empty body is a 400. Needs the
+    `cube.manage` permission. Only a `complete`, manual snapshot can become a template: an automatic
+    snapshot is refused with 422 and `code: \"snapshot_not_manual\"` (pin it in the dashboard first),
+    and one that is not complete is refused with 422; when the template change is refused, the `labels`
+    of the same request are not saved either. Sending the value the snapshot already has changes nothing
+    and returns it. Clearing the mark needs no particular status. `labels` replaces the snapshot's whole
+    label set (`{}` clears it) and follows the Cube label rules; find templates by label with GET
+    /spaces/{spaceId}/templates. An API key limited to one Cube cannot set or clear the mark or the
+    labels, because templates are shared across the Space: it gets 403 with the code
     `forbidden_cube_scoped_key`.
 
     Args:
@@ -174,18 +183,22 @@ def sync(
     | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse422
     | None
 ):
-    r"""Mark a snapshot as a template, or clear the mark
+    r"""Mark a snapshot as a template, clear the mark, or set its labels
 
      A template is a snapshot you mark as a starting point for new Cubes (create one with `snapshotId` on
     POST /spaces/{spaceId}/cubes). It stays tied to the Cube it was taken from: deleting that Cube
     deletes its snapshots, templates included. Only a manual snapshot can be a template, so templates
     count against the plan's manual-snapshot limit, and retention (which only ever removes automatic
-    snapshots) never removes one: it is kept until you delete it or its Cube. Needs the `cube.manage`
-    permission. Only a `complete`, manual snapshot can become a template: an automatic snapshot is
-    refused with 422 and `code: \"snapshot_not_manual\"` (pin it in the dashboard first), and one that
-    is not complete is refused with 422. Sending the value the snapshot already has changes nothing and
-    returns it. Clearing the mark needs no particular status. An API key limited to one Cube cannot set
-    or clear the mark, because templates are shared across the Space: it gets 403 with the code
+    snapshots) never removes one: it is kept until you delete it or its Cube. Send `isTemplate`,
+    `labels`, or both in one call; at least one is required, and an empty body is a 400. Needs the
+    `cube.manage` permission. Only a `complete`, manual snapshot can become a template: an automatic
+    snapshot is refused with 422 and `code: \"snapshot_not_manual\"` (pin it in the dashboard first),
+    and one that is not complete is refused with 422; when the template change is refused, the `labels`
+    of the same request are not saved either. Sending the value the snapshot already has changes nothing
+    and returns it. Clearing the mark needs no particular status. `labels` replaces the snapshot's whole
+    label set (`{}` clears it) and follows the Cube label rules; find templates by label with GET
+    /spaces/{spaceId}/templates. An API key limited to one Cube cannot set or clear the mark or the
+    labels, because templates are shared across the Space: it gets 403 with the code
     `forbidden_cube_scoped_key`.
 
     Args:
@@ -223,18 +236,22 @@ async def asyncio_detailed(
     | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse200
     | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse422
 ]:
-    r"""Mark a snapshot as a template, or clear the mark
+    r"""Mark a snapshot as a template, clear the mark, or set its labels
 
      A template is a snapshot you mark as a starting point for new Cubes (create one with `snapshotId` on
     POST /spaces/{spaceId}/cubes). It stays tied to the Cube it was taken from: deleting that Cube
     deletes its snapshots, templates included. Only a manual snapshot can be a template, so templates
     count against the plan's manual-snapshot limit, and retention (which only ever removes automatic
-    snapshots) never removes one: it is kept until you delete it or its Cube. Needs the `cube.manage`
-    permission. Only a `complete`, manual snapshot can become a template: an automatic snapshot is
-    refused with 422 and `code: \"snapshot_not_manual\"` (pin it in the dashboard first), and one that
-    is not complete is refused with 422. Sending the value the snapshot already has changes nothing and
-    returns it. Clearing the mark needs no particular status. An API key limited to one Cube cannot set
-    or clear the mark, because templates are shared across the Space: it gets 403 with the code
+    snapshots) never removes one: it is kept until you delete it or its Cube. Send `isTemplate`,
+    `labels`, or both in one call; at least one is required, and an empty body is a 400. Needs the
+    `cube.manage` permission. Only a `complete`, manual snapshot can become a template: an automatic
+    snapshot is refused with 422 and `code: \"snapshot_not_manual\"` (pin it in the dashboard first),
+    and one that is not complete is refused with 422; when the template change is refused, the `labels`
+    of the same request are not saved either. Sending the value the snapshot already has changes nothing
+    and returns it. Clearing the mark needs no particular status. `labels` replaces the snapshot's whole
+    label set (`{}` clears it) and follows the Cube label rules; find templates by label with GET
+    /spaces/{spaceId}/templates. An API key limited to one Cube cannot set or clear the mark or the
+    labels, because templates are shared across the Space: it gets 403 with the code
     `forbidden_cube_scoped_key`.
 
     Args:
@@ -276,18 +293,22 @@ async def asyncio(
     | PatchSpacesSpaceIdCubesCubeIdSnapshotsSnapshotIdResponse422
     | None
 ):
-    r"""Mark a snapshot as a template, or clear the mark
+    r"""Mark a snapshot as a template, clear the mark, or set its labels
 
      A template is a snapshot you mark as a starting point for new Cubes (create one with `snapshotId` on
     POST /spaces/{spaceId}/cubes). It stays tied to the Cube it was taken from: deleting that Cube
     deletes its snapshots, templates included. Only a manual snapshot can be a template, so templates
     count against the plan's manual-snapshot limit, and retention (which only ever removes automatic
-    snapshots) never removes one: it is kept until you delete it or its Cube. Needs the `cube.manage`
-    permission. Only a `complete`, manual snapshot can become a template: an automatic snapshot is
-    refused with 422 and `code: \"snapshot_not_manual\"` (pin it in the dashboard first), and one that
-    is not complete is refused with 422. Sending the value the snapshot already has changes nothing and
-    returns it. Clearing the mark needs no particular status. An API key limited to one Cube cannot set
-    or clear the mark, because templates are shared across the Space: it gets 403 with the code
+    snapshots) never removes one: it is kept until you delete it or its Cube. Send `isTemplate`,
+    `labels`, or both in one call; at least one is required, and an empty body is a 400. Needs the
+    `cube.manage` permission. Only a `complete`, manual snapshot can become a template: an automatic
+    snapshot is refused with 422 and `code: \"snapshot_not_manual\"` (pin it in the dashboard first),
+    and one that is not complete is refused with 422; when the template change is refused, the `labels`
+    of the same request are not saved either. Sending the value the snapshot already has changes nothing
+    and returns it. Clearing the mark needs no particular status. `labels` replaces the snapshot's whole
+    label set (`{}` clears it) and follows the Cube label rules; find templates by label with GET
+    /spaces/{spaceId}/templates. An API key limited to one Cube cannot set or clear the mark or the
+    labels, because templates are shared across the Space: it gets 403 with the code
     `forbidden_cube_scoped_key`.
 
     Args:

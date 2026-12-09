@@ -41,10 +41,11 @@ class Cube:
         operation (CubeOperationType0 | None): What the Cube is doing while it is between states, or null when it is at
             rest. "creating" is its first boot, "starting" a boot after it has run before, "stopping" a power-off,
             "resizing" a live resize with the Cube still running, "moving" a move to another server (the Cube can still read
-            running), and "deleting" a delete that is running. It is null for a Cube whose delete failed: read lastError. It
-            tells a stopping Cube that is being powered off from one that is being deleted. "stopping" is also what a
-            restart, a cold resize and a snapshot restore read while they run. Read state for the Cube's power state and
-            this field for what is happening to it.
+            running), and "deleting" a delete that is running. "pausing" is a pause that is writing the memory of the Cube
+            to disk, and "resuming" a resume that is loading it back. It is null for a Cube whose delete failed: read
+            lastError. It tells a stopping Cube that is being powered off from one that is being deleted. "stopping" is also
+            what a restart, a cold resize and a snapshot restore read while they run. Read state for the Cube's power state
+            and this field for what is happening to it.
         last_error (CubeLastErrorType0 | None): Why the Cube is in the error state, or null when it is not. code is one
             of delete_failed (a delete was asked for and Krova could not finish it), create_failed (the Cube has no recorded
             start), recovering (it ran before and Krova may start it again on its own, which is not a promise) or

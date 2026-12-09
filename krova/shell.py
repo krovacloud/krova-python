@@ -31,6 +31,7 @@ from cryptography.hazmat.primitives.asymmetric import ec, ed25519, rsa
 
 from .errors import (
     HostKeyMismatchError,
+    OutputLimitError,
     PrivateKeyError,
     RunTimeoutError,
     SshFileError,
@@ -114,6 +115,9 @@ def build_command(
     A ``str`` command is run as written. A list is joined with each argument quoted, so no
     argument can start a second command. ``cwd`` and ``env`` values are quoted here. Without
     ``cwd`` or ``env`` the command is sent as it is.
+
+    ``env`` values end up in the command line, where the Cube's process list (``ps``) shows
+    them to every user who can see your processes. Pass secrets as files or on stdin instead.
     """
     if isinstance(command, str):
         text = command
@@ -135,6 +139,13 @@ def build_command(
             raise ValueError("cwd must be a non-empty string")
         steps.append(f"cd -- {shlex.quote(cwd)}")
     if env:
+        # The values go into the command line, where the Cube's `ps` shows them. SSH exec
+        # carries one command string and nothing else: the protocol's env request (RFC 4254
+        # section 6.4) is honored only for names sshd lists in AcceptEnv, which the SDK cannot
+        # rely on, so there is no out-of-band channel to use. A sourced file over SFTP would
+        # work around it, but it writes the values to the Cube's disk, where a killed client
+        # leaves them behind. The exposure is documented instead (see the README), and
+        # secrets belong in files or on stdin, which this SDK sends over the channel.
         assignments: list[str] = []
         for name, value in env.items():
             if not isinstance(name, str) or not _ENV_NAME.fullmatch(name):
@@ -519,6 +530,7 @@ class CubeShell:
         on_stdout: Callable[[str], None] | None = None,
         on_stderr: Callable[[str], None] | None = None,
         stdin: str | bytes | None = None,
+        max_output_bytes: int | None = None,
     ) -> RunResult:
         """Run a command on the Cube and wait for it to finish.
 
@@ -536,7 +548,21 @@ class CubeShell:
         They run on a reader thread, one per stream, so keep them short and thread-safe. The full
         output is still returned in the result. If a callback raises, the command is cut off and
         that exception is raised from ``run``.
+
+        ``max_output_bytes`` caps stdout and stderr, each counted on its own: once one stream
+        has carried more than that many bytes the command is stopped and ``OutputLimitError``
+        is raised. Without it the output is kept in memory until the command ends, so a
+        command that prints without end can exhaust this process's memory.
+
+        ``env`` values travel in the remote command line, where the Cube's ``ps`` shows them:
+        do not pass secrets as environment variables. Use a file or ``stdin`` for those.
         """
+        if max_output_bytes is not None and (
+            isinstance(max_output_bytes, bool)
+            or not isinstance(max_output_bytes, int)
+            or max_output_bytes < 1
+        ):
+            raise ValueError("max_output_bytes must be a positive whole number of bytes")
         remote = build_command(command, cwd=cwd, env=env)
         if stdin is not None and not isinstance(stdin, str | bytes | bytearray):
             raise TypeError("stdin must be a str or bytes")
@@ -556,12 +582,27 @@ class CubeShell:
 
         def fail(error: BaseException) -> None:
             failures.append(error)
+            # Closing a channel the command still writes to can leave it running, so ask the
+            # server to kill it first, as the Node SDK does. Best effort: not every server
+            # honors the signal request.
+            try:
+                _send_signal(chan, "KILL")
+            except Exception:
+                pass
             chan.close()
 
         readers = [
-            threading.Thread(target=_drain, args=(chan.recv, out, on_stdout, fail), daemon=True),
             threading.Thread(
-                target=_drain, args=(chan.recv_stderr, err, on_stderr, fail), daemon=True
+                target=_drain,
+                args=(chan.recv, out, on_stdout, fail),
+                kwargs={"limit": max_output_bytes, "stream": "stdout"},
+                daemon=True,
+            ),
+            threading.Thread(
+                target=_drain,
+                args=(chan.recv_stderr, err, on_stderr, fail),
+                kwargs={"limit": max_output_bytes, "stream": "stderr"},
+                daemon=True,
             ),
         ]
         if payload is not None:
@@ -618,10 +659,11 @@ class CubeShell:
     ) -> SpawnedProcess:
         """Start a command and return at once with a handle to read its output as it arrives.
 
-        ``command``, ``cwd`` and ``env`` are quoted exactly as in ``run``. The handle has
-        ``stdout`` and ``stderr`` (iterators of ``str``), ``write(data)``, ``close_stdin()``,
-        ``kill(signal)`` and ``wait()``. Unlike ``run``, stdin stays open until you call
-        ``close_stdin()``, so a command that reads it waits for you.
+        ``command``, ``cwd`` and ``env`` are quoted exactly as in ``run``, and ``env`` values
+        are likewise visible in the Cube's ``ps``. The handle has ``stdout`` and ``stderr``
+        (iterators of ``str``), ``write(data)``, ``close_stdin()``, ``kill(signal)`` and
+        ``wait()``. Unlike ``run``, stdin stays open until you call ``close_stdin()``, so a
+        command that reads it waits for you.
 
         The process lives only as long as this SSH connection: close the connection and it is
         cut off. For something that must outlive the connection, use ``shell.processes``.
@@ -666,12 +708,18 @@ def _drain(
     sink: list[bytes],
     on_text: Callable[[str], None] | None = None,
     on_error: Callable[[BaseException], None] | None = None,
+    *,
+    limit: int | None = None,
+    stream: str = "stdout",
 ) -> None:
     """Read until end of stream into ``sink``; hand each piece to ``on_text`` as text if given.
 
-    A callback that raises stops the reading and goes to ``on_error``.
+    A callback that raises stops the reading and goes to ``on_error``. With ``limit``, reading
+    stops once ``stream`` has carried more than that many bytes: the piece that passes the
+    limit is dropped and an ``OutputLimitError`` goes to ``on_error``.
     """
     decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+    total = 0
     try:
         while True:
             try:
@@ -680,6 +728,13 @@ def _drain(
                 break
             if not data:
                 break
+            total += len(data)
+            if limit is not None and total > limit:
+                raise OutputLimitError(
+                    f"The command wrote more than {limit} bytes to {stream}; it was stopped.",
+                    limit=limit,
+                    stream=stream,
+                )
             sink.append(data)
             if on_text is not None:
                 text = decoder.decode(data)
@@ -784,6 +839,23 @@ def _capture_exit_signals(transport: paramiko.Transport) -> None:
     }
 
 
+def _send_signal(chan: paramiko.Channel, name: str) -> None:
+    """Send the SSH ``signal`` request for ``name`` to the command on ``chan``.
+
+    Best effort, as the server decides whether it supports it; nothing is sent to a channel
+    that already ended. Raises if the channel has no transport to send through.
+    """
+    if chan.closed or chan.status_event.is_set():
+        return
+    message = paramiko.Message()
+    message.add_byte(paramiko.common.cMSG_CHANNEL_REQUEST)
+    message.add_int(chan.remote_chanid)
+    message.add_string("signal")
+    message.add_boolean(False)
+    message.add_string(name)
+    chan.transport._send_user_message(message)  # type: ignore[union-attr]
+
+
 class SpawnedProcess:
     """A command started with ``shell.spawn``, still running on the Cube.
 
@@ -826,16 +898,7 @@ class SpawnedProcess:
         ``"KILL"`` or ``shell.processes`` to stop for good. Nothing happens if the process has
         already ended.
         """
-        name = normalize_signal(signal, SSH_SIGNALS)
-        if self._chan.closed or self._chan.status_event.is_set():
-            return
-        message = paramiko.Message()
-        message.add_byte(paramiko.common.cMSG_CHANNEL_REQUEST)
-        message.add_int(self._chan.remote_chanid)
-        message.add_string("signal")
-        message.add_boolean(False)
-        message.add_string(name)
-        self._chan.transport._send_user_message(message)  # type: ignore[union-attr]
+        _send_signal(self._chan, normalize_signal(signal, SSH_SIGNALS))
 
     def wait(self, timeout: float | None = None) -> ExitStatus:
         """Wait for the process to end and return its ``ExitStatus``.

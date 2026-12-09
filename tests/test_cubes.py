@@ -546,3 +546,71 @@ def test_origin_and_full_api_url_both_resolve_to_the_api_path(
     expected = "https://self.example.test/api/v1/spaces/spc_1/cubes/cub_1"
     assert from_argument == expected
     assert from_environment == expected
+
+
+@pytest.mark.parametrize(
+    "given",
+    [
+        "http://api.example.test",
+        "http://203.0.113.10:8000",
+        "ftp://api.example.test",
+        "api.example.test",
+        "https:///no-host",
+    ],
+)
+def test_a_base_url_that_is_not_https_is_refused(given: str):
+    with pytest.raises(ValueError, match="base_url must be https"):
+        Krova(
+            api_key="k",
+            space_id="spc_1",
+            base_url=given,
+            transport=httpx.MockTransport(lambda request: httpx.Response(200, json={})),
+        )
+
+
+def test_an_insecure_base_url_from_the_environment_is_refused(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("KROVA_BASE_URL", "http://api.example.test")
+
+    with pytest.raises(ValueError, match="base_url must be https"):
+        Krova(
+            api_key="k",
+            space_id="spc_1",
+            transport=httpx.MockTransport(lambda request: httpx.Response(200, json={})),
+        )
+
+
+def test_a_refused_base_url_does_not_echo_credentials():
+    with pytest.raises(ValueError) as caught:
+        Krova(
+            api_key="k",
+            space_id="spc_1",
+            base_url="http://user:sekret@api.example.test",
+            transport=httpx.MockTransport(lambda request: httpx.Response(200, json={})),
+        )
+
+    assert "sekret" not in str(caught.value)
+
+
+@pytest.mark.parametrize(
+    "given",
+    [
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+        "http://127.0.0.2",
+        "http://[::1]:8000",
+    ],
+)
+def test_http_is_allowed_for_a_loopback_base_url(given: str):
+    client, url = request_url({"base_url": given})
+
+    assert client.base_url == given
+    assert url == f"{given}/api/v1/spaces/spc_1/cubes/cub_1"
+
+
+def test_insecure_http_can_be_opted_into_for_a_test_server():
+    client, url = request_url(
+        {"base_url": "http://staging.example.test:9000", "allow_insecure_base_url": True}
+    )
+
+    assert client.base_url == "http://staging.example.test:9000"
+    assert url == "http://staging.example.test:9000/api/v1/spaces/spc_1/cubes/cub_1"

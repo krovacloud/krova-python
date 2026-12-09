@@ -65,6 +65,12 @@
     "method": "cubes.restart",
     "headers": { "Idempotency-Key": { "skip": "Not wrapped yet: the live API accepts the header here, the SDK does not send it." } }
   },
+  "POST /spaces/{spaceId}/cubes/{cubeId}/pause": {
+    "skip": "Not wrapped yet: krova#930 added pause after v0.5.0; the SDK adds it in a follow-up."
+  },
+  "POST /spaces/{spaceId}/cubes/{cubeId}/resume": {
+    "skip": "Not wrapped yet: krova#930 added resume after v0.5.0; the SDK adds it in a follow-up."
+  },
   "POST /spaces/{spaceId}/cubes/{cubeId}/resize": {
     "method": "cubes.resize",
     "headers": { "Idempotency-Key": "idempotency_key" },
@@ -75,6 +81,19 @@
     "body": { "cubePort": "cube_port" }
   },
   "GET /spaces/{spaceId}/cubes/{cubeId}/ssh": { "method": "cubes.ssh" },
+
+  "GET /spaces/{spaceId}/cubes/{cubeId}/previews": {
+    "skip": "Not wrapped yet: krova#930 added preview links after v0.5.0; the SDK adds a previews resource in a follow-up."
+  },
+  "POST /spaces/{spaceId}/cubes/{cubeId}/previews": {
+    "skip": "Not wrapped yet: krova#930 added preview links after v0.5.0; the SDK adds a previews resource in a follow-up."
+  },
+  "GET /spaces/{spaceId}/cubes/{cubeId}/previews/{previewId}": {
+    "skip": "Not wrapped yet: krova#930 added preview links after v0.5.0; the SDK adds a previews resource in a follow-up."
+  },
+  "DELETE /spaces/{spaceId}/cubes/{cubeId}/previews/{previewId}": {
+    "skip": "Not wrapped yet: krova#930 added preview links after v0.5.0; the SDK adds a previews resource in a follow-up."
+  },
 
   "GET /spaces/{spaceId}/cubes/{cubeId}/domains": { "method": "domains.list" },
   "POST /spaces/{spaceId}/cubes/{cubeId}/domains": {
@@ -143,7 +162,10 @@
   },
   "PATCH /spaces/{spaceId}/cubes/{cubeId}/snapshots/{snapshotId}": {
     "method": "snapshots.set_template",
-    "body": { "isTemplate": "is_template" }
+    "body": {
+      "isTemplate": "is_template",
+      "labels": "labels"
+    }
   },
   "DELETE /spaces/{spaceId}/cubes/{cubeId}/snapshots/{snapshotId}": { "method": "snapshots.delete" },
   "POST /spaces/{spaceId}/cubes/{cubeId}/restore": {
@@ -152,7 +174,10 @@
     "body": { "snapshotId": "snapshot_id" }
   },
 
-  "GET /spaces/{spaceId}/templates": { "method": "templates.list" },
+  "GET /spaces/{spaceId}/templates": {
+    "method": "templates.list",
+    "query": { "label": "labels" }
+  },
 
   "GET /spaces/{spaceId}/backups": { "method": "backups.list" },
   "GET /spaces/{spaceId}/backups/{backupId}": { "method": "backups.get" },

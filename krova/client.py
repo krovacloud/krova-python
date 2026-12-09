@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import ipaddress
 import os
 from types import TracebackType
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -23,11 +25,50 @@ from .webhooks import Webhooks
 DEFAULT_BASE_URL = "https://krova.cloud"
 
 
-def _resolve_base_url(base_url: str | None) -> str:
-    """The argument, then ``KROVA_BASE_URL``, then ``DEFAULT_BASE_URL``; blank counts as unset."""
+def _is_loopback(host: str | None) -> bool:
+    """True for ``localhost`` and any loopback IP address (``127.0.0.0/8``, ``::1``)."""
+    if not host:
+        return False
+    host = host.lower()
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _check_base_url(url: str, *, allow_insecure: bool) -> str:
+    """Refuse a base URL that would send the API key in cleartext.
+
+    ``https`` is always accepted, and ``http`` only to a loopback host or when
+    ``allow_insecure`` says so (a local test server). Anything else, including a URL
+    with no scheme, raises ``ValueError``. Only the scheme and host go into the message:
+    a URL may carry credentials in its user info, which must not be echoed.
+    """
+    parts = urlsplit(url)
+    if parts.hostname and (
+        parts.scheme == "https"
+        or (parts.scheme == "http" and (allow_insecure or _is_loopback(parts.hostname)))
+    ):
+        return url
+    shown = f"{parts.scheme or 'no scheme'}://{parts.hostname or 'no host'}"
+    raise ValueError(
+        f"base_url must be https, or http only for a loopback host (localhost, 127.0.0.1, "
+        f"::1): refusing {shown}. The API key travels in every request. "
+        f"allow_insecure_base_url=True permits http for a local test server."
+    )
+
+
+def _resolve_base_url(base_url: str | None, *, allow_insecure: bool = False) -> str:
+    """The argument, then ``KROVA_BASE_URL``, then ``DEFAULT_BASE_URL``; blank counts as unset.
+
+    The resolved URL must be ``https``, or ``http`` to a loopback host (or anywhere when
+    ``allow_insecure`` is set).
+    """
     for candidate in (base_url, os.environ.get("KROVA_BASE_URL")):
         if candidate and candidate.strip():
-            return candidate.strip()
+            return _check_base_url(candidate.strip(), allow_insecure=allow_insecure)
     return DEFAULT_BASE_URL
 
 
@@ -38,7 +79,10 @@ class Krova:
     environment variables, the same ones the Krova CLI reads. ``base_url`` is optional: it falls
     back to ``KROVA_BASE_URL``, then to ``https://krova.cloud``, and a blank value counts as unset.
     It may be the site origin (``/api/v1`` is added for you) or a URL that already ends in
-    ``/api/v1``. ``client.base_url`` holds the value as resolved, before ``/api/v1`` is added.
+    ``/api/v1``. It must be ``https``, or ``http`` only to a loopback host (``localhost``,
+    ``127.0.0.1``, ``::1``): the API key travels in every request, so a cleartext URL to any other
+    host is refused. ``allow_insecure_base_url=True`` lifts that for a local test server.
+    ``client.base_url`` holds the value as resolved, before ``/api/v1`` is added.
     ``transport`` replaces the HTTP transport, which is how the tests run without a network.
 
     Resources hang off the client: ``cubes``, ``domains``, ``tcp_mappings``, ``snapshots``,
@@ -69,6 +113,7 @@ class Krova:
         *,
         timeout: float = 30.0,
         transport: httpx.BaseTransport | None = None,
+        allow_insecure_base_url: bool = False,
     ) -> None:
         resolved_key = api_key or os.environ.get("KROVA_API_KEY")
         resolved_space = space_id or os.environ.get("KROVA_SPACE_ID")
@@ -77,7 +122,7 @@ class Krova:
         if not resolved_space:
             raise ValueError("No Space: pass space_id or set KROVA_SPACE_ID")
         self.space_id = resolved_space
-        self.base_url = _resolve_base_url(base_url)
+        self.base_url = _resolve_base_url(base_url, allow_insecure=allow_insecure_base_url)
         self._transport = Transport(
             api_key=resolved_key, base_url=self.base_url, timeout=timeout, transport=transport
         )

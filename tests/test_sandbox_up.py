@@ -144,6 +144,7 @@ def test_waits_for_running_then_runs_the_phases_in_order(fx):
             ready="echo ready >> $HOME/order",
         ),
         run,
+        template_cache=False,
     )
 
     assert read(fx, "order") == "setup\ncreate\nstart\nready\n"

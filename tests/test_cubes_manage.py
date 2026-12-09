@@ -296,9 +296,17 @@ def test_update_rejects_an_unknown_idle_action_before_sending():
     client, rec = make_client()
 
     with pytest.raises(ValueError):
-        client.cubes.update("cub_1", idle_action="pause")  # type: ignore[arg-type]
+        client.cubes.update("cub_1", idle_action="hibernate")  # type: ignore[arg-type]
 
     assert rec.requests == []
+
+
+def test_update_sends_the_pause_idle_action():
+    client, rec = make_client(json_response(200, {"cube": cube_json("running")}))
+
+    client.cubes.update("cub_1", idle_action="pause")
+
+    assert json.loads(rec.requests[0].content) == {"idleAction": "pause"}
 
 
 def test_cube_handle_update_updates_the_handle_in_place():

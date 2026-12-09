@@ -276,7 +276,8 @@ class Cube:
 
     @property
     def idle_action(self) -> str:
-        """What Krova does at ``idle_timeout_minutes`` of idleness: ``"stop"`` or ``"delete"``."""
+        """What Krova does at ``idle_timeout_minutes`` of idleness: ``"stop"``, ``"pause"`` or
+        ``"delete"``."""
         return self.data.idle_action.value
 
     @property
@@ -459,7 +460,7 @@ class Cubes:
         sandbox: bool | None = None,
         delete_after: int | None = None,
         delete_when_stopped: bool | None = None,
-        idle_action: Literal["stop", "delete"] | None = None,
+        idle_action: Literal["stop", "pause", "delete"] | None = None,
         auto_snapshots: bool | None = None,
         backup_on_delete: bool | None = None,
         labels: Mapping[str, str] | None = None,
@@ -490,8 +491,9 @@ class Cubes:
         - ``delete_after``: delete the Cube this many whole minutes from now, 5 to 43200
           (30 days). The response returns the deadline as ``cube.delete_at``.
         - ``delete_when_stopped``: delete the Cube when it stops, instead of keeping it stopped.
-        - ``idle_action``: ``"stop"`` (the default) or ``"delete"`` at ``idle_timeout_minutes``
-          of idleness. ``"delete"`` needs ``idle_timeout_minutes``.
+        - ``idle_action``: ``"stop"`` (the default), ``"pause"`` or ``"delete"`` at
+          ``idle_timeout_minutes`` of idleness. ``"pause"`` and ``"delete"`` need
+          ``idle_timeout_minutes``.
         - ``auto_snapshots`` and ``backup_on_delete``: both default to true. A delete backup is
           billed by stored size.
         - ``labels``: key/value pairs, up to 32 per Cube.
@@ -610,7 +612,7 @@ class Cubes:
         sandbox: bool | Unset = UNSET,
         labels: Mapping[str, str] | Unset = UNSET,
         delete_when_stopped: bool | Unset = UNSET,
-        idle_action: Literal["stop", "delete"] | Unset = UNSET,
+        idle_action: Literal["stop", "pause", "delete"] | Unset = UNSET,
         auto_snapshots: bool | Unset = UNSET,
         backup_on_delete: bool | Unset = UNSET,
     ) -> Cube:

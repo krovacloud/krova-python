@@ -97,7 +97,7 @@ def test_create_rejects_an_unknown_idle_action_before_sending():
     client, rec = make_client()
 
     with pytest.raises(ValueError):
-        client.cubes.create(**CREATE_ARGS, idle_action="pause")  # type: ignore[arg-type]
+        client.cubes.create(**CREATE_ARGS, idle_action="hibernate")  # type: ignore[arg-type]
 
     assert rec.requests == []
 

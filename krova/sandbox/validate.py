@@ -18,6 +18,7 @@ from collections.abc import Mapping
 from importlib import resources
 from typing import Any
 
+from .builder import RESERVED_BUILDER_LABELS
 from .parse import MAX_NODES
 from .types import (
     Command,
@@ -458,6 +459,14 @@ def _resolve(raw: dict[str, Any], default_name: str | None, out: list[SpecIssue]
                     f"/labels/{key}",
                     f"is reserved: Krova sets the label {key}, which marks the Cubes this tool "
                     "made",
+                )
+            )
+        elif key in RESERVED_BUILDER_LABELS:
+            out.append(
+                SpecIssue(
+                    f"/labels/{key}",
+                    f"is reserved: Krova sets the label {key}, which marks the template "
+                    "builders and templates this tool makes",
                 )
             )
         elif key.startswith("krova."):

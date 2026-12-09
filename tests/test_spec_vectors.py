@@ -2,7 +2,7 @@
 every hash and every validation verdict.
 
 ``tests/data/node-vectors.json`` is a byte-for-byte copy of krova-node's
-``packages/sdk/spec/vectors.json`` (krova-node PR 116, branch ``train/s2-sandbox-up``).
+``packages/sdk/spec/vectors.json`` at ``main``.
 ``tests/data/node-spec.pin.json`` records the git blob id of that file and of the schema
 ``krova/sandbox/krova-spec-v1.json``, and a test recomputes both, so editing either copy without
 syncing it from Node fails here. ``scripts/check_spec_drift.py`` compares them with Node's own
@@ -73,6 +73,22 @@ def test_every_owner_id_vector_gives_the_same_sandbox_id_byte_for_byte(case):
         assert got == case["id"]
 
 
+@pytest.mark.parametrize("case", VECTORS["builder"]["id"]["cases"], ids=lambda c: c["name"])
+def test_every_builder_id_vector_gives_the_same_id_byte_for_byte(case):
+    from krova.sandbox import builder_owner_id
+
+    key = case["privateKey"]
+    for as_text_or_bytes in (key, key.encode("utf-8")):
+        got = builder_owner_id(case["spaceId"], case["hash"], as_text_or_bytes, case["cubeId"])
+        assert got == case["id"]
+
+
+def test_the_default_max_template_age_matches_node():
+    from krova.sandbox import DEFAULT_MAX_TEMPLATE_AGE_DAYS
+
+    assert DEFAULT_MAX_TEMPLATE_AGE_DAYS == VECTORS["builder"]["maxTemplateAgeDays"]
+
+
 def test_the_owner_id_cases_cover_lf_crlf_padding_an_indent_and_a_key_that_is_not_pem():
     names = [c["name"] for c in VECTORS["ownerId"]["cases"]]
     assert len(names) == 5
@@ -85,6 +101,23 @@ def test_the_vectors_cover_non_ascii_quotes_newlines_and_code_point_order():
     assert '\\"q\\"' in text
     assert "\\nline" in text
     assert "😀" in text and "～" in text
+
+
+@pytest.mark.parametrize("case", VECTORS["dockerfile"]["cases"], ids=lambda c: c["name"])
+def test_every_dockerfile_vector_gives_the_same_setup_or_error(case, tmp_path):
+    from krova.sandbox import DockerfileError, dockerfile_to_setup, parse_dockerfile
+
+    for name, text in (case.get("fileContents") or {}).items():
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    if "error" in case:
+        with pytest.raises(DockerfileError) as caught:
+            dockerfile_to_setup(parse_dockerfile(case["dockerfile"]), context_dir=str(tmp_path))
+        assert case["error"] in str(caught.value)
+        return
+    out = dockerfile_to_setup(parse_dockerfile(case["dockerfile"]), context_dir=str(tmp_path))
+    assert out.image == case["image"]
+    assert out.setup == case["setup"]
+    assert [{"path": f.path, "mode": f.mode} for f in out.files] == case["files"]
 
 
 @pytest.mark.parametrize("case", VECTORS["validation"]["cases"], ids=lambda c: c["name"])

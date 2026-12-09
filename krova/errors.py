@@ -156,6 +156,21 @@ class RunTimeoutError(SshError):
         self.stderr = stderr
 
 
+class OutputLimitError(SshError):
+    """A command's output passed ``max_output_bytes``, so the command was stopped.
+
+    ``limit`` is the number of bytes allowed on one stream and ``stream`` is the stream that
+    passed it (``"stdout"`` or ``"stderr"``); each stream is counted on its own, as in the Node
+    SDK. The command's channel is closed; output before the limit is not returned, because the
+    call raises instead of returning a result.
+    """
+
+    def __init__(self, message: str, *, limit: int, stream: str) -> None:
+        super().__init__(message)
+        self.limit = limit
+        self.stream = stream
+
+
 class ProcessError(SshError):
     """A background process call on a Cube failed: there is no such process, it is still running
     and cannot be removed, or it did not start. ``process_id`` is the id the call named."""
