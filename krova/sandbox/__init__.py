@@ -21,6 +21,16 @@ Example::
     sandbox.down()
 """
 
+from .builder import (
+    BUILDER_ID_LABEL,
+    BUILDER_LABEL,
+    DEFAULT_MAX_TEMPLATE_AGE_DAYS,
+    RESERVED_BUILDER_LABELS,
+    SPEC_HASH_LABEL,
+    builder_owner_id,
+    is_owned_builder,
+    owned_builder_hash,
+)
 from .down import (
     DownAction,
     DownSkip,
@@ -67,11 +77,16 @@ from .up import SandboxUpResult, UpEvent, UpOutput, create_kwargs, public_key_of
 from .validate import SCHEMA_URL, SPEC_VERSION, spec_schema, validate_spec
 
 __all__ = [
+    "BUILDER_ID_LABEL",
+    "BUILDER_LABEL",
+    "DEFAULT_MAX_TEMPLATE_AGE_DAYS",
     "HASH_PREFIX",
+    "RESERVED_BUILDER_LABELS",
     "SANDBOX_ID_LABEL",
     "SANDBOX_RUN_LABEL",
     "SANDBOX_LABEL",
     "SCHEMA_URL",
+    "SPEC_HASH_LABEL",
     "SPEC_VERSION",
     "DownAction",
     "DownSkip",
@@ -98,12 +113,15 @@ __all__ = [
     "UpEvent",
     "UpOutput",
     "ValidatedSpec",
+    "builder_owner_id",
     "canonical_json",
     "create_kwargs",
     "find_sandbox_cubes",
     "hash_inputs",
+    "is_owned_builder",
     "load_spec_file",
     "mask_secrets",
+    "owned_builder_hash",
     "parse_spec_text",
     "public_key_of",
     "read_baked_file",
