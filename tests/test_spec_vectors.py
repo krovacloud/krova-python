@@ -103,6 +103,23 @@ def test_the_vectors_cover_non_ascii_quotes_newlines_and_code_point_order():
     assert "😀" in text and "～" in text
 
 
+@pytest.mark.parametrize("case", VECTORS["dockerfile"]["cases"], ids=lambda c: c["name"])
+def test_every_dockerfile_vector_gives_the_same_setup_or_error(case, tmp_path):
+    from krova.sandbox import DockerfileError, dockerfile_to_setup, parse_dockerfile
+
+    for name, text in (case.get("fileContents") or {}).items():
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    if "error" in case:
+        with pytest.raises(DockerfileError) as caught:
+            dockerfile_to_setup(parse_dockerfile(case["dockerfile"]), context_dir=str(tmp_path))
+        assert case["error"] in str(caught.value)
+        return
+    out = dockerfile_to_setup(parse_dockerfile(case["dockerfile"]), context_dir=str(tmp_path))
+    assert out.image == case["image"]
+    assert out.setup == case["setup"]
+    assert [{"path": f.path, "mode": f.mode} for f in out.files] == case["files"]
+
+
 @pytest.mark.parametrize("case", VECTORS["validation"]["cases"], ids=lambda c: c["name"])
 def test_every_validation_vector_gives_the_same_verdict_and_first_path(case):
     options = {"default_name": case["defaultName"]} if "defaultName" in case else {}
