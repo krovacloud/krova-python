@@ -18,6 +18,7 @@ from krova import (
     HostKeyMismatchError,
     Krova,
     KrovaError,
+    OutputLimitError,
     PrivateKeyError,
     RunTimeoutError,
 )
@@ -320,6 +321,14 @@ def test_run_timeout_raises_and_keeps_the_connection_usable(loopback):
         assert sh.run("after").exit_code == 7
 
 
+def test_run_stops_a_chatty_command_over_a_real_connection(loopback):
+    with connect(loopback, [host_key_of(loopback.host_key)]) as sh:
+        with pytest.raises(OutputLimitError):
+            sh.run("x", max_output_bytes=2)
+        # The channel was stopped, not the connection: the next command still runs.
+        assert sh.run("x", max_output_bytes=1024).exit_code == 7
+
+
 def test_a_different_host_key_is_refused(loopback):
     _, impostor = ed25519_pair()
     with pytest.raises(HostKeyMismatchError):
@@ -492,6 +501,50 @@ def test_run_on_a_closed_connection_raises():
     ssh = SimpleNamespace(get_transport=lambda: None, close=lambda: None)
     with pytest.raises(ConnectionError):
         CubeShell(ssh, host="h", port=22, user="root").run("x")  # type: ignore[arg-type]
+
+
+def test_run_stops_when_stdout_passes_max_output_bytes():
+    channel = FakeChannel(out=[b"123456", b"more", b""])
+
+    with pytest.raises(OutputLimitError) as caught:
+        fake_shell(channel).run("chatty", max_output_bytes=5)
+
+    assert caught.value.limit == 5 and caught.value.stream == "stdout"
+    assert channel.closed
+
+
+def test_run_counts_stderr_on_its_own():
+    channel = FakeChannel(out=[b"1234", b""], err=[b"123456", b""])
+
+    with pytest.raises(OutputLimitError) as caught:
+        fake_shell(channel).run("x", max_output_bytes=5)
+
+    assert caught.value.stream == "stderr"
+    assert channel.closed
+
+
+def test_run_under_max_output_bytes_returns_everything():
+    channel = FakeChannel(out=[b"12345", b""], err=[b"12345", b""])
+
+    result = fake_shell(channel).run("x", max_output_bytes=5)
+
+    assert (result.stdout, result.stderr) == ("12345", "12345")
+
+
+def test_run_callback_sees_only_output_before_the_limit():
+    seen: list[str] = []
+    channel = FakeChannel(out=[b"1234", b"5678", b""])
+
+    with pytest.raises(OutputLimitError):
+        fake_shell(channel).run("x", max_output_bytes=6, on_stdout=seen.append)
+
+    assert seen == ["1234"]
+
+
+@pytest.mark.parametrize("bad", [0, -1, True, 1.5, "10"])
+def test_run_refuses_a_bad_max_output_bytes(bad):
+    with pytest.raises(ValueError, match="max_output_bytes"):
+        fake_shell(FakeChannel()).run("x", max_output_bytes=bad)
 
 
 # ---------------------------------------------------------------- files over SFTP

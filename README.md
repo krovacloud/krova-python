@@ -57,7 +57,7 @@ with Krova() as krova:
     cube.delete()
 ```
 
-`Krova(api_key=None, space_id=None, base_url=None)` falls back to `KROVA_API_KEY` and `KROVA_SPACE_ID`. `base_url` is optional: it falls back to `KROVA_BASE_URL`, then to `https://krova.cloud`, and the resolved value is `krova.base_url`.
+`Krova(api_key=None, space_id=None, base_url=None)` falls back to `KROVA_API_KEY` and `KROVA_SPACE_ID`. `base_url` is optional: it falls back to `KROVA_BASE_URL`, then to `https://krova.cloud`, and the resolved value is `krova.base_url`. It must be `https`, or `http` only for a loopback host (`localhost`, `127.0.0.1`, `::1`), because the API key travels in every request; `allow_insecure_base_url=True` permits `http` anywhere for a local test server.
 
 `image` is an id from the images catalog (`GET /api/v1/images`), for example `ubuntu-24.04` or `ubuntu-24.04-docker`. Pass exactly one of `image` and `snapshot_id`: see [Templates](#templates). `create` also takes `region`, `user_data` (a cloud-init script), `termination_protection`, `idle_timeout_minutes`, the [sandbox options](#sandboxes) and `idempotency_key`.
 
@@ -330,7 +330,7 @@ with krova.cubes.connect(cube.id, private_key=open("id_ed25519").read()) as shel
 
 `cube.connect(...)` does the same. `private_key` is an OpenSSH or PEM string (Ed25519, ECDSA or RSA) or a `paramiko.PKey`; add `passphrase=` for an encrypted key. Your SSH agent and `~/.ssh` are not used.
 
-`run` takes a string, which the remote shell runs as written, or a list, where each item is quoted as one argument. `cwd` and `env` values are quoted for you, and env names must match `[A-Za-z_][A-Za-z0-9_]*`. A non-zero exit code comes back in `RunResult.exit_code` and does not raise; `RunTimeoutError` is raised when `timeout` runs out. File paths go to SFTP as written, with no `~` expansion.
+`run` takes a string, which the remote shell runs as written, or a list, where each item is quoted as one argument. `cwd` and `env` values are quoted for you, and env names must match `[A-Za-z_][A-Za-z0-9_]*`. `env` values go into the remote command line, where the Cube's `ps` shows them: pass secrets as files or on `stdin`, not as environment variables. A non-zero exit code comes back in `RunResult.exit_code` and does not raise; `RunTimeoutError` is raised when `timeout` runs out, and `max_output_bytes=` stops a command that prints too much (see [Live output](#live-output)). File paths go to SFTP as written, with no `~` expansion.
 
 The Cube's host keys come from the API and are checked on every connection. If the server presents any other key, or the API has no keys for the Cube yet because it is still booting, `HostKeyMismatchError` is raised and nothing is sent. Pass `host_keys=[...]` to use keys you already hold.
 
@@ -419,6 +419,8 @@ Exec, files, sync, `run_job`, `docker_host` and the phases of `sandbox_up` (the 
 ### Live output
 
 `run` takes `on_stdout` and `on_stderr`. Each gets the output as `str` pieces while the command runs, and `run` still returns everything at the end. The callbacks run on a reader thread, one per stream, so keep them short and thread-safe. A character split across two pieces is held back until it is whole. If a callback raises, the command is cut off and the exception comes out of `run`.
+
+`run` also takes `max_output_bytes=`: stdout and stderr are each counted on their own, and once one of them has carried more than that many bytes the command is stopped and `OutputLimitError` is raised, as in the Node SDK's `maxOutputBytes`. Leave it out only when you trust the command's output, because everything it prints is held in memory until it ends.
 
 ```python
 result = shell.run("make -j4", cwd="/srv/app", on_stdout=print, on_stderr=print)

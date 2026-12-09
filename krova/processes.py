@@ -707,13 +707,15 @@ class CubeProcesses:
     ) -> StartedProcess:
         """Start a command in the background and return its id and pid.
 
-        ``command``, ``cwd`` and ``env`` are quoted exactly as in ``shell.run``; ``cwd`` is
-        relative to the login directory. The command gets no stdin, and its output goes to the
-        ``out`` and ``err`` files, read with ``logs``. It runs in its own session and keeps going
-        when the SSH connection ends. ``name`` is a label for ``list`` (1 to 200 characters, no
-        control characters). The command ignores ``HUP``, ``INT`` and ``QUIT`` (it runs under
-        ``nohup`` as a background job); stop it with ``kill``. It runs under the umask the login
-        gave it. Raises ``ProcessError`` if it did not start; the process directory is removed.
+        ``command``, ``cwd`` and ``env`` are quoted exactly as in ``shell.run``, and ``env``
+        values are visible in the Cube's ``ps``; pass secrets as files, not environment
+        variables. ``cwd`` is relative to the login directory. The command gets no stdin, and
+        its output goes to the ``out`` and ``err`` files, read with ``logs``. It runs in its own
+        session and keeps going when the SSH connection ends. ``name`` is a label for ``list``
+        (1 to 200 characters, no control characters). The command ignores ``HUP``, ``INT`` and
+        ``QUIT`` (it runs under ``nohup`` as a background job); stop it with ``kill``. It runs
+        under the umask the login gave it. Raises ``ProcessError`` if it did not start; the
+        process directory is removed.
 
         ``on_exit=ExitHook(url, secret=None)`` (or a ``{"url": ..., "secret": ...}`` mapping) makes
         the Cube send one HTTPS POST to ``url`` when the process exits, with the JSON body
