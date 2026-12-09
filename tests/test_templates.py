@@ -118,6 +118,19 @@ def test_set_template_false_sends_false_rather_than_dropping_it():
     assert snapshot.is_template is False
 
 
+def test_set_template_can_replace_the_labels_in_the_same_call():
+    client, rec = make_client(
+        json_response(200, {"snapshot": snapshot_json(labels={"spec-hash": "h1-x"})})
+    )
+
+    client.snapshots.set_template("cub_1", "snap_1", True, labels={"spec-hash": "h1-x"})
+
+    assert json.loads(rec.requests[0].content) == {
+        "isTemplate": True,
+        "labels": {"spec-hash": "h1-x"},
+    }
+
+
 def test_set_template_needs_a_real_boolean():
     client, rec = make_client()
 
@@ -137,6 +150,14 @@ def test_templates_list_returns_the_spaces_templates():
         ("snap_1", True, "cub_1"),
         ("snap_2", True, "cub_2"),
     ]
+
+
+def test_templates_list_sends_labels_as_repeated_label_terms():
+    client, rec = make_client(json_response(200, {"templates": []}))
+
+    client.templates.list(labels={"spec-hash": "h1-x", "team": "ml"})
+
+    assert rec.requests[0].url.params.get_list("label") == ["spec-hash=h1-x", "team=ml"]
 
 
 def test_templates_delete_takes_the_template_and_calls_the_snapshot_delete_route():

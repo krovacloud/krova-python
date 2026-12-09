@@ -84,6 +84,8 @@ class SandboxFixture:
     # Called with the Cube dict on every GET of one Cube.
     on_get: Callable[[dict[str, Any]], None] | None = None
     _snapshots: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # Snapshots per Cube, as the snapshot routes return them.
+    snapshots_by_cube: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
     _counter: int = 0
     _polls: dict[str, int] = field(default_factory=dict)
     _lock: threading.RLock = field(default_factory=threading.RLock)
@@ -138,6 +140,27 @@ class SandboxFixture:
         }
         self.cubes[cube["id"]] = cube
         return cube
+
+    def add_snapshot(self, cube_id: str, **patch: Any) -> dict[str, Any]:
+        """A completed snapshot of ``cube_id``, as the snapshot routes return it."""
+        snapshots = self.snapshots_by_cube.setdefault(cube_id, [])
+        snap = {
+            "id": f"snap_{len(snapshots) + 1}",
+            "cubeId": cube_id,
+            "sourceCubeId": cube_id,
+            "spaceId": SPACE,
+            "name": "snap",
+            "sizeBytes": 1024,
+            "status": "complete",
+            "kind": "manual",
+            "isTemplate": False,
+            "labels": {},
+            "completedAt": "2026-12-06T00:00:00.000Z",
+            "createdAt": "2026-12-06T00:00:00.000Z",
+            **patch,
+        }
+        snapshots.append(snap)
+        return snap
 
     def method_requests(self, method: str, suffix: str = "") -> list[RecordedRequest]:
         return [
@@ -265,6 +288,34 @@ def start_sandbox_fixture(home: Path, *, real: dict[str, Any] | None = None) -> 
                     201, json={"cube": first}, headers={"Idempotency-Replayed": "true"}
                 )
             return send(201, {"cube": first})
+        if request.method == "GET" and path == f"{BASE}/templates":
+            wanted = [tuple(term.split("=", 1)) for term in parse_qs(url.query).get("label", [])]
+            found = [
+                snap
+                for group in fx.snapshots_by_cube.values()
+                for snap in group
+                if snap.get("isTemplate")
+                and all(snap.get("labels", {}).get(k) == v for k, v in wanted)
+            ]
+            return send(200, {"templates": found})
+        snap_match = re.fullmatch(rf"{re.escape(BASE)}/cubes/([^/]+)/snapshots", path)
+        if snap_match:
+            cube_id = snap_match.group(1)
+            if request.method == "POST":
+                body = json.loads(request.content or b"{}")
+                return send(201, {"snapshot": fx.add_snapshot(cube_id, name=body.get("name", ""))})
+            if request.method == "GET":
+                return send(200, {"snapshots": fx.snapshots_by_cube.get(cube_id, [])})
+        snap_match = re.fullmatch(rf"{re.escape(BASE)}/cubes/([^/]+)/snapshots/([^/]+)", path)
+        if snap_match and request.method == "PATCH":
+            cube_id, snap_id = snap_match.groups()
+            body = json.loads(request.content)
+            snap = next(s for s in fx.snapshots_by_cube[cube_id] if s["id"] == snap_id)
+            if "isTemplate" in body:
+                snap["isTemplate"] = body["isTemplate"]
+            if "labels" in body:
+                snap["labels"] = body["labels"]
+            return send(200, {"snapshot": snap})
         match = re.fullmatch(rf"{re.escape(BASE)}/cubes/([^/]+)(/[a-z-]+)?", path)
         cube = fx.cubes.get(match.group(1)) if match else None
         if match is None or cube is None:
@@ -277,6 +328,9 @@ def start_sandbox_fixture(home: Path, *, real: dict[str, Any] | None = None) -> 
             patch = json.loads(request.content)
             if "labels" in patch:
                 cube["labels"] = dict(patch["labels"])  # labels are replaced, not merged
+            if "deleteAfter" in patch:
+                minutes = patch["deleteAfter"]
+                cube["deleteAt"] = None if minutes is None else "2026-12-07T00:00:00.000Z"
             return send(200, {"cube": _wire(cube)})
         if request.method == "GET" and sub is None:
             if fx.fail_get_with is not None:

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 from ._generated.api.snapshots import (
     delete_spaces_space_id_cubes_cube_id_snapshots_snapshot_id as _delete_snapshot,
 )
@@ -12,6 +14,7 @@ from ._generated.models.get_spaces_space_id_templates_response_200 import (
     GetSpacesSpaceIdTemplatesResponse200,
 )
 from ._generated.models.snapshot import Snapshot
+from ._generated.types import UNSET
 from ._http import Transport
 
 
@@ -27,9 +30,16 @@ class Templates:
         self._transport = transport
         self._space_id = space_id
 
-    def list(self) -> list[Snapshot]:
-        """List the Space's templates, newest first. The API does not page this list."""
-        response = self._transport.call(_list_templates, self._space_id)
+    def list(self, *, labels: Mapping[str, str] | None = None) -> list[Snapshot]:
+        """List the Space's templates, newest first. The API does not page this list.
+
+        ``labels`` keeps only the templates that carry every pair, matched exactly, for example
+        ``labels={"spec-hash": "h1-..."}`` to find the template built for one setup. The API
+        answers 503 while it is still applying an update that adds snapshot labels; it never
+        returns the unfiltered list, so try again.
+        """
+        terms = UNSET if not labels else [f"{key}={value}" for key, value in labels.items()]
+        response = self._transport.call(_list_templates, self._space_id, label=terms)
         return GetSpacesSpaceIdTemplatesResponse200.from_dict(response.json()).templates
 
     def delete(self, template: Snapshot | str, *, source_cube_id: str | None = None) -> None:

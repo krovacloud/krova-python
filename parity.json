@@ -164,7 +164,7 @@
     "method": "snapshots.set_template",
     "body": {
       "isTemplate": "is_template",
-      "labels": { "skip": "Not wrapped yet: the API can relabel a snapshot here, the SDK does not send it." }
+      "labels": "labels"
     }
   },
   "DELETE /spaces/{spaceId}/cubes/{cubeId}/snapshots/{snapshotId}": { "method": "snapshots.delete" },
@@ -176,7 +176,7 @@
 
   "GET /spaces/{spaceId}/templates": {
     "method": "templates.list",
-    "query": { "label": { "skip": "Not wrapped yet: the API filters templates by label, the SDK does not offer it." } }
+    "query": { "label": "labels" }
   },
 
   "GET /spaces/{spaceId}/backups": { "method": "backups.list" },

@@ -9,13 +9,14 @@ read (mode 0600). They never go in ``userData``, the create request, labels, log
 from __future__ import annotations
 
 import hashlib
+import os
 import signal
 import threading
 import time
 import uuid
 from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from types import FrameType
 from typing import Any
 
@@ -26,6 +27,7 @@ from ..errors import (
     PrivateKeyError,
 )
 from ..shell import CubeShell, load_private_key, open_shell
+from .dockerfile import apply_dockerfile
 from .errors import SandboxError, SandboxUpError, cube_tail
 from .find import (
     SANDBOX_ID_LABEL,
@@ -59,6 +61,12 @@ from .secret import (
     mask_secrets,
     render_env_file,
     shell_quote,
+)
+from .template import (
+    BuildFatal,
+    TemplateOutcome,
+    assert_no_secrets_in_setup,
+    prepare_template,
 )
 from .types import Command, ReadyCheck, SandboxSpec, SpecError, SpecFile, SpecIssue
 
@@ -98,6 +106,7 @@ class SandboxUpResult:
     user: str
     image: str
     spec_hash: str | None = None
+    template: TemplateOutcome | None = None
     secrets: list[str] = field(default_factory=list)
     skipped_secrets: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
@@ -664,6 +673,13 @@ def sandbox_up(
     ssh_retry: float = 2.0,
     idempotency_key: str | None = None,
     ownership_wait: float = 20.0,
+    template_cache: bool = True,
+    fresh: bool = False,
+    max_template_age: float | None = None,
+    build_timeout: float | None = None,
+    delete_retry: float = 5.0,
+    delete_timeout: float = 600.0,
+    dockerfile: str | os.PathLike[str] | None = None,
 ) -> SandboxUpResult:
     """Bring a sandbox up from a spec, or find it again.
 
@@ -686,6 +702,15 @@ def sandbox_up(
     4. ``start``, every time.
     5. ``ready``, retried until it passes or ``timeouts.ready`` ends.
 
+    A spec with an image and a setup (a ``setup`` command or a baked setup file) is built once
+    on a builder Cube whose disk is kept as a template, and the next run with the same setup
+    forks it instead of running setup again. ``template_cache=False`` turns that off,
+    ``fresh=True`` builds a new template even when one exists, and ``max_template_age``
+    (seconds, default 14 days) is how old a template may be. A cache that cannot be used never
+    stops ``up``: setup runs on the sandbox Cube and a warning says why. ``dockerfile`` is a
+    path to a Dockerfile of the supported subset; its image, baked files and setup replace the
+    spec's (see ``apply_dockerfile``).
+
     A second call finds the same Cube and makes no new one. A failure after this call made the Cube
     deletes it, unless ``keep_on_failure``; Ctrl-C and SIGTERM do the same and then raise
     ``KeyboardInterrupt`` saying what became of the Cube. A required secret with no value,
@@ -701,6 +726,17 @@ def sandbox_up(
     """
     emit = on_event or (lambda event: None)
     values = dict(secret_values or {})
+
+    if dockerfile is not None:
+        path = os.fspath(dockerfile)
+        try:
+            with open(path, encoding="utf-8") as handle:
+                text = handle.read()
+        except OSError as error:
+            raise SpecError(
+                [SpecIssue("/dockerfile", f"cannot read {path}: {error.strerror or error}")]
+            ) from None
+        spec = apply_dockerfile(spec, text, context_dir=os.path.dirname(os.path.abspath(path)))
 
     # ---- Before any API call ----
     emit(UpEvent("validate", "start"))
@@ -730,6 +766,17 @@ def sandbox_up(
     for secret_name, secret_value in secret_map.items():
         check_secret_length(secret_name, secret_value.reveal())
     mask = mask_secrets(list(secret_map.values()))
+    # A spec with an image and a setup gets a template. Its setup is baked into a disk that
+    # anyone who can fork it can read, so a secret may not be part of it.
+    cache_applies = (
+        template_cache
+        and template_hash is not None
+        and (spec.setup is not None or any(f.phase == "setup" for f in spec.files))
+    )
+    if cache_applies:
+        assert_no_secrets_in_setup(
+            spec, {name: secret.reveal() for name, secret in secret_map.items()}, reader
+        )
     emit(UpEvent("validate", "done"))
 
     # ---- Find or create ----
@@ -753,6 +800,7 @@ def sandbox_up(
     warnings: list[str] = []
     created = False
     cube: Any = None
+    template: TemplateOutcome | None = None
     wait_poll = min(poll_interval, 1.0)
 
     def adopt(candidate: Any) -> Any:
@@ -788,18 +836,81 @@ def sandbox_up(
     restore_signals = _signals_as_interrupt() if existing is None else _noop
     try:
         if existing is None:
+            if cache_applies and template_hash is not None:
+                # Find a template for this setup, or build one. It never makes the sandbox Cube:
+                # it only says what to make it from.
+                phase = "template"
+                try:
+                    template = prepare_template(
+                        client,
+                        spec,
+                        template_hash,
+                        ssh_public_key=ssh_public_key,
+                        private_key=private_key,
+                        passphrase=passphrase,
+                        read_file=reader,
+                        mask=mask,
+                        warnings=warnings,
+                        fresh=fresh,
+                        max_template_age=max_template_age,
+                        build_timeout=build_timeout,
+                        delete_retry=delete_retry,
+                        delete_timeout=delete_timeout,
+                        poll_interval=poll_interval,
+                        boot_timeout=boot_timeout,
+                        ssh_timeout=ssh_timeout,
+                        ssh_retry=ssh_retry,
+                        on_event=lambda phase, status, detail: emit(
+                            UpEvent(phase, status, detail)
+                        ),
+                        on_output=(
+                            lambda text, stream: on_output(UpOutput("setup", stream, text))
+                        )
+                        if on_output is not None
+                        else None,
+                    )
+                except BuildFatal as error:
+                    raise SandboxUpError(
+                        phase="template", message=mask(str(error)), deleted=False
+                    ) from None
+            phase = "create-cube"
             emit(UpEvent("create-cube", "start"))
-            # A value of this run only. The Cube that comes back is this call's own exactly when
-            # it carries it.
-            run_id = str(uuid.uuid4())
-            cube, mine = _create_cube(
-                client,
-                create_kwargs(spec, ssh_public_key, run_id),
-                run_id,
-                idempotency_key or idempotency_key_for(client.space_id, spec, ssh_public_key),
-                idempotency_key is not None,
-                spec.name,
-            )
+
+            def make(for_spec: SandboxSpec, tail: str) -> tuple[Any, bool]:
+                # A value of this run only. The Cube that comes back is this call's own exactly
+                # when it carries it.
+                run_id = str(uuid.uuid4())
+                key = (
+                    f"{idempotency_key}{tail}"
+                    if idempotency_key is not None
+                    else idempotency_key_for(client.space_id, for_spec, ssh_public_key)
+                )
+                return _create_cube(
+                    client,
+                    create_kwargs(for_spec, ssh_public_key, run_id),
+                    run_id,
+                    key,
+                    idempotency_key is not None,
+                    spec.name,
+                )
+
+            if template is not None and template.outcome != "uncached":
+                try:
+                    cube, mine = make(replace(spec, template=template.snapshot_id), "")
+                except KrovaError as error:
+                    # The template could not be used (deleted since the lookup, a plan or
+                    # permission refusal). Nothing was made, so make the Cube from the image.
+                    warnings.append(
+                        f"The template {template.snapshot_id} could not be used "
+                        f"({_describe(error)}). The Cube was made from the image and setup "
+                        "runs on it."
+                    )
+                    template = TemplateOutcome(
+                        hash=template.hash, outcome="uncached", reason=_describe(error)
+                    )
+                    cube, mine = make(spec, "-uncached")
+            else:
+                cube, mine = make(spec, "")
             if mine:
                 created = True
                 _check_made(cube, spec.name)
@@ -918,7 +1029,16 @@ def sandbox_up(
                             "The setup in the spec has changed since this Cube was set up. It was "
                             "not run again; run sandbox_down and up to rebuild."
                         )
-                    emit(UpEvent("setup", "skipped", "already done on this Cube"))
+                    forked = template is not None and template.outcome != "uncached"
+                    emit(
+                        UpEvent(
+                            "setup",
+                            "skipped",
+                            "the Cube was forked from the template cache, which has the setup"
+                            if forked
+                            else "already done on this Cube",
+                        )
+                    )
                 else:
                     emit(
                         UpEvent("setup", "start", "no template cache yet: setup runs on this Cube")
@@ -1006,6 +1126,7 @@ def sandbox_up(
                 user=shell.user,
                 image=cube.data.image,
                 spec_hash=template_hash,
+                template=template,
                 secrets=list(secret_map),
                 skipped_secrets=[s.name for s in spec.secrets if s.name not in secret_map],
                 warnings=warnings,

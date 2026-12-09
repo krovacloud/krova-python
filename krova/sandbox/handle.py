@@ -55,6 +55,11 @@ class Sandbox:
         ssh_retry: float = 2.0,
         idempotency_key: str | None = None,
         ownership_wait: float = 20.0,
+        template_cache: bool = True,
+        fresh: bool = False,
+        max_template_age: float | None = None,
+        build_timeout: float | None = None,
+        dockerfile: str | os.PathLike[str] | None = None,
     ) -> Sandbox:
         """Read the spec, read its secrets from this machine, and run ``sandbox_up``: find the
         Cube by its label ``sandbox=<name>`` or create it, write env and secrets over SSH, and run
@@ -110,6 +115,11 @@ class Sandbox:
             ssh_retry=ssh_retry,
             idempotency_key=idempotency_key,
             ownership_wait=ownership_wait,
+            template_cache=template_cache,
+            fresh=fresh,
+            max_template_age=max_template_age,
+            build_timeout=build_timeout,
+            dockerfile=dockerfile,
         )
         return cls(client, result, private_key)
 
