@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import ipaddress
 import os
+from collections.abc import Mapping
 from types import TracebackType
+from typing import Any, Literal
 from urllib.parse import urlsplit
 
 import httpx
@@ -87,7 +89,9 @@ class Krova:
     ``transport`` replaces the HTTP transport, which is how the tests run without a network.
     ``max_retries`` (default 2) is how many times a call is sent again after a 429 or 503, waiting
     the ``Retry-After`` the API sends or else 0.5 s, 1 s, 2 s and so on, never more than 10 s;
-    ``0`` turns retries off. Other statuses and network errors are not retried.
+    ``0`` turns retries off. Other statuses and network errors are not retried. ``auth_scheme``
+    is how the key is presented: ``"x-api-key"`` (the default) sends ``X-API-KEY: <key>`` and
+    ``"bearer"`` sends ``Authorization: Bearer <key>``, for a gateway that expects it.
 
     Resources hang off the client: ``cubes``, ``domains``, ``previews``, ``tcp_mappings``,
     ``snapshots``, ``templates``, ``backups``, ``backup_shares``, ``imports``, ``webhooks`` and
@@ -120,6 +124,7 @@ class Krova:
         transport: httpx.BaseTransport | None = None,
         allow_insecure_base_url: bool = False,
         max_retries: int = DEFAULT_MAX_RETRIES,
+        auth_scheme: Literal["x-api-key", "bearer"] = "x-api-key",
     ) -> None:
         resolved_key = api_key or os.environ.get("KROVA_API_KEY")
         resolved_space = space_id or os.environ.get("KROVA_SPACE_ID")
@@ -135,6 +140,7 @@ class Krova:
             timeout=timeout,
             transport=transport,
             max_retries=max_retries,
+            auth_scheme=auth_scheme,
         )
         self.cubes = Cubes(self._transport, resolved_space)
         self.domains = Domains(self._transport, resolved_space)
@@ -153,6 +159,33 @@ class Krova:
         name and expiry. The API resolves it from the key alone, so it needs no ``space_id``."""
         response = self._transport.call(_get_space)
         return Space.from_dict(response.json())
+
+    def request(
+        self,
+        method: str,
+        path: str,
+        *,
+        params: Mapping[str, Any] | None = None,
+        json: Any = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> httpx.Response:
+        """Call any API route by hand and return the ``httpx.Response``, whatever its status.
+
+        The escape hatch for a route the typed methods do not cover yet. ``path`` is relative to
+        ``/api/v1`` and starts with ``/``, for example ``"/spaces/spc_1/cubes"`` (a full URL is
+        refused, so the key cannot go to another host). The key, the base URL and the retries on
+        429 and 503 apply as for every other call. Unlike them it never raises on an error
+        status: check ``response.is_success``, or turn the response into the SDK's error with
+        ``krova.errors.error_from_response(response)``.
+        """
+        extra: dict[str, Any] = {}
+        if params is not None:
+            extra["params"] = params
+        if json is not None:
+            extra["json"] = json
+        if headers is not None:
+            extra["headers"] = headers
+        return self._transport.request(method, path, **extra)
 
     def close(self) -> None:
         self._transport.close()

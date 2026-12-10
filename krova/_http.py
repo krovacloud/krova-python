@@ -6,7 +6,8 @@ import datetime
 import email.utils
 import math
 import time
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -106,7 +107,10 @@ class Transport:
         timeout: float,
         transport: httpx.BaseTransport | None = None,
         max_retries: int = DEFAULT_MAX_RETRIES,
+        auth_scheme: Literal["x-api-key", "bearer"] = "x-api-key",
     ) -> None:
+        if auth_scheme not in ("x-api-key", "bearer"):
+            raise ValueError('auth_scheme must be "x-api-key" or "bearer"')
         self._max_retries = max(0, max_retries)
         httpx_args: dict[str, Any] = {}
         if transport is not None:
@@ -114,8 +118,8 @@ class Transport:
         self._client = AuthenticatedClient(
             base_url=api_url(base_url),
             token=api_key,
-            prefix="",
-            auth_header_name="X-API-KEY",
+            prefix="Bearer" if auth_scheme == "bearer" else "",
+            auth_header_name="Authorization" if auth_scheme == "bearer" else "X-API-KEY",
             timeout=httpx.Timeout(timeout),
             httpx_args=httpx_args,
         )
@@ -126,6 +130,27 @@ class Transport:
         if not response.is_success:
             raise error_from_response(response)
         return response
+
+    def request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
+        """Send any request to the API with the key, the base URL and the retries, and return the
+        response whatever its status. ``path`` is relative to ``/api/v1`` and starts with ``/``:
+        an absolute URL or one that starts with ``//`` is refused, so the key cannot be sent to
+        another host."""
+        if not method.strip():
+            raise ValueError("method must not be empty")
+        parts = urlsplit(path)
+        if (
+            not path.startswith("/")
+            or path.startswith("//")
+            or parts.scheme
+            or parts.netloc
+            or any(ord(char) < 32 or ord(char) == 127 for char in path)
+        ):
+            raise ValueError(
+                "path must be relative to the API and start with a single /, "
+                f"like /spaces/<id>/cubes; got {path[:60]!r}"
+            )
+        return self._send({"method": method.upper(), "url": path, **kwargs})
 
     def _send(self, request: dict[str, Any]) -> httpx.Response:
         """Send the request, and send it again after a 429 or 503, as the Node SDK does.

@@ -113,7 +113,13 @@ from ._generated.models.put_spaces_space_id_cubes_cube_id_ssh_port_body import (
 )
 from ._generated.types import UNSET, Unset
 from ._http import Transport
-from .errors import CubeFailedError, KrovaError, WaitTimeoutError
+from .errors import (
+    CubeFailedError,
+    ExtendRefusedError,
+    KrovaError,
+    WaitTimeoutError,
+    termination_protected_from,
+)
 from .shell import DEFAULT_KEEPALIVE_INTERVAL, CubeShell, open_shell
 
 # States a Cube cannot leave without you doing something, so waiting for "running" is pointless.
@@ -128,6 +134,10 @@ _DEAD_STATES = frozenset(
         CubeState.PAUSED,
     }
 )
+
+
+def _now() -> datetime.datetime:
+    return datetime.datetime.now(datetime.UTC)
 
 
 def _create_labels(labels: Mapping[str, str]) -> PostSpacesSpaceIdCubesBodyLabels:
@@ -213,6 +223,30 @@ class CubePage:
     limit: int
     total: int
     total_pages: int
+
+
+def _check_extend(
+    delete_at: datetime.datetime | None, minutes: int, now: datetime.datetime
+) -> tuple[Literal["no-deadline", "earlier"], str] | None:
+    """Why a deadline may not be extended to ``minutes`` from ``now``, or ``None`` when it may.
+    Only a later (or the same) deadline passes."""
+    if delete_at is None:
+        return (
+            "no-deadline",
+            "This Cube has no delete deadline, so there is nothing to extend, and extending would "
+            "create one. To set a deadline, create the Cube with delete_after or use "
+            "cubes.set_delete_after.",
+        )
+    if delete_at.tzinfo is None:
+        delete_at = delete_at.replace(tzinfo=datetime.UTC)
+    if now + datetime.timedelta(minutes=minutes) < delete_at:
+        return (
+            "earlier",
+            f"That would move the deadline earlier: the Cube is deleted at "
+            f"{delete_at.isoformat()}. Extend only makes a deadline later. To shorten it on "
+            "purpose, use cubes.set_delete_after.",
+        )
+    return None
 
 
 # The most Cubes the API returns per page.
@@ -373,6 +407,12 @@ class Cube:
         Calling it again with a new value is the keep-alive. See ``Cubes.set_delete_after``.
         """
         self.data = self._cubes.set_delete_after(self.id, minutes).data
+        return self
+
+    def extend_delete_after(self, minutes: int) -> Cube:
+        """Move the deletion deadline later and return this Cube, updated.
+        See ``Cubes.extend_delete_after``."""
+        self.data = self._cubes.extend_delete_after(self.id, minutes).data
         return self
 
     def set_sandbox(self, on: bool) -> Cube:
@@ -709,6 +749,26 @@ class Cubes:
         """
         return self.update(cube_id, delete_after=minutes)
 
+    def extend_delete_after(self, cube_id: str, minutes: int) -> Cube:
+        """Move the deletion deadline LATER, to ``minutes`` from now, and return the Cube,
+        updated.
+
+        It reads the Cube first and raises ``ExtendRefusedError``, with nothing changed, when the
+        Cube has no deadline (this would create one: ``reason="no-deadline"``) or when ``minutes``
+        from now is earlier than the current deadline (this would shorten it:
+        ``reason="earlier"``). Use ``set_delete_after`` for those. The read and the change are two
+        requests, so a deadline someone else moved in between is not seen. ``minutes`` must be a
+        whole number (a ``TypeError`` before any request otherwise), 5 to 43200 as for
+        ``set_delete_after``. Needs the ``cube.manage`` permission and ``cube.view``.
+        """
+        if isinstance(minutes, bool) or not isinstance(minutes, int):
+            raise TypeError(f"delete_after must be a whole number of minutes; got {minutes!r}.")
+        current = self.get(cube_id)
+        refusal = _check_extend(current.delete_at, minutes, _now())
+        if refusal is not None:
+            raise ExtendRefusedError(refusal[0], refusal[1], delete_at=current.delete_at)
+        return self.update(cube_id, delete_after=minutes)
+
     def set_sandbox(self, cube_id: str, on: bool) -> Cube:
         """Turn the sandbox shortcut on or off and return the Cube, updated.
 
@@ -771,18 +831,25 @@ class Cubes:
 
     def delete(self, cube_id: str, *, idempotency_key: str | None = None) -> None:
         """Queue the Cube for deletion. A Cube with termination protection raises
-        ``KrovaError`` with status 409 and code ``termination_protected``.
+        ``TerminationProtectedError`` (a ``KrovaError`` with status 409 and code
+        ``termination_protected``) with the Cube id and when and by whom the flag was last changed.
 
         With an ``idempotency_key`` a retry returns the first answer. The API looks the Cube up
         before the key, so a retry sent after the deletion has finished is a 404 and not a replay:
         treat that 404 as the delete having completed.
         """
-        self._transport.call(
-            _delete_cube,
-            self._space_id,
-            cube_id,
-            idempotency_key=UNSET if idempotency_key is None else idempotency_key,
-        )
+        try:
+            self._transport.call(
+                _delete_cube,
+                self._space_id,
+                cube_id,
+                idempotency_key=UNSET if idempotency_key is None else idempotency_key,
+            )
+        except KrovaError as error:
+            protected = termination_protected_from(error, cube_id)
+            if protected is None:
+                raise
+            raise protected from None
 
     def power_off(
         self, cube_id: str, *, force: bool = False, idempotency_key: str | None = None

@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import datetime
 import re
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 
@@ -68,6 +69,84 @@ class CubeFailedError(KrovaError):
         super().__init__(message)
         self.cube_id = cube_id
         self.state = state
+
+
+class TerminationProtectedError(KrovaError):
+    """``cubes.delete`` was refused: the Cube has termination protection on (status 409, code
+    ``termination_protected``). Turn it off with ``cubes.set_termination_protection(id, False)``
+    first.
+
+    ``cube_id`` is the Cube the delete named. ``changed_at`` and ``changed_by`` say when and by
+    whom the flag was last changed (as the API sent them: an ISO timestamp and ``"user:<id>"``);
+    both are ``None`` when the API left them out.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        cube_id: str,
+        changed_at: str | None = None,
+        changed_by: str | None = None,
+        status: int | None = 409,
+        code: str | None = "termination_protected",
+        request_id: str | None = None,
+        body: Any = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> None:
+        super().__init__(
+            message, status=status, code=code, request_id=request_id, body=body, headers=headers
+        )
+        self.cube_id = cube_id
+        self.changed_at = changed_at
+        self.changed_by = changed_by
+
+
+def termination_protected_from(error: KrovaError, cube_id: str) -> TerminationProtectedError | None:
+    """The typed error for a delete the API refused because of termination protection, or
+    ``None`` for any other failure (which the caller raises as it is)."""
+    if error.status != 409 or error.code != "termination_protected":
+        return None
+    block = error.body.get("error") if isinstance(error.body, dict) else None
+    cube = block.get("cube") if isinstance(block, dict) else None
+    cube = cube if isinstance(cube, dict) else {}
+
+    def text(key: str) -> str | None:
+        value = cube.get(key)
+        return value if isinstance(value, str) else None
+
+    return TerminationProtectedError(
+        error.message,
+        cube_id=text("id") or cube_id,
+        changed_at=text("terminationProtectionChangedAt"),
+        changed_by=text("terminationProtectionChangedBy"),
+        status=error.status,
+        code=error.code,
+        request_id=error.request_id,
+        body=error.body,
+        headers=error.headers,
+    )
+
+
+class ExtendRefusedError(KrovaError):
+    """``cubes.extend_delete_after`` refused and sent no change.
+
+    ``reason`` is ``"no-deadline"`` (the Cube has none, so extending would create one) or
+    ``"earlier"`` (the new deadline would be sooner than the current one, so extending would
+    shorten it). ``delete_at`` is the deadline the Cube had, if any. Use ``set_delete_after`` to
+    set or shorten a deadline on purpose.
+    """
+
+    def __init__(
+        self,
+        reason: Literal["no-deadline", "earlier"],
+        message: str,
+        *,
+        delete_at: datetime.datetime | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.reason = reason
+        self.delete_at = delete_at
 
 
 class WaitTimeoutError(KrovaError):

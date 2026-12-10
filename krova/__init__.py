@@ -6,6 +6,7 @@ from .docker import DockerHost, build_docker_host, default_docker_alias, docker_
 from .domains import DomainCreated
 from .errors import (
     CubeFailedError,
+    ExtendRefusedError,
     HostKeyMismatchError,
     KrovaError,
     OutputLimitError,
@@ -19,6 +20,7 @@ from .errors import (
     SshFileNotFoundError,
     SshPermissionError,
     SyncError,
+    TerminationProtectedError,
     WaitTimeoutError,
 )
 from .imports import ImportPart
@@ -74,6 +76,7 @@ __all__ = [
     "DockerHost",
     "DomainCreated",
     "ExitHook",
+    "ExtendRefusedError",
     "ExitStatus",
     "FileInfo",
     "HookState",
@@ -108,6 +111,7 @@ __all__ = [
     "StartedProcess",
     "SyncError",
     "SyncResult",
+    "TerminationProtectedError",
     "VerifyResult",
     "WaitTimeoutError",
     "WebhookCreated",
