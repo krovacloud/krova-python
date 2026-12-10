@@ -7,7 +7,7 @@ import email.utils
 import math
 import time
 from typing import Any, Literal, Protocol
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 import httpx
 
@@ -135,7 +135,8 @@ class Transport:
         """Send any request to the API with the key, the base URL and the retries, and return the
         response whatever its status. ``path`` is relative to ``/api/v1`` and starts with ``/``:
         an absolute URL or one that starts with ``//`` is refused, so the key cannot be sent to
-        another host."""
+        another host, and so is a path with a ``.`` or ``..`` segment (also written ``%2e``),
+        which would leave ``/api/v1``."""
         if not method.strip():
             raise ValueError("method must not be empty")
         parts = urlsplit(path)
@@ -145,10 +146,11 @@ class Transport:
             or parts.scheme
             or parts.netloc
             or any(ord(char) < 32 or ord(char) == 127 for char in path)
+            or any(unquote(segment) in (".", "..") for segment in parts.path.split("/"))
         ):
             raise ValueError(
-                "path must be relative to the API and start with a single /, "
-                f"like /spaces/<id>/cubes; got {path[:60]!r}"
+                "path must be relative to the API, start with a single / and have no . or .. "
+                f"segment, like /spaces/<id>/cubes; got {path[:60]!r}"
             )
         return self._send({"method": method.upper(), "url": path, **kwargs})
 

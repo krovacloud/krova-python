@@ -30,6 +30,7 @@ WebhookErrorReason = Literal["malformed_header", "timestamp_out_of_tolerance", "
 
 # JavaScript's Number.MAX_SAFE_INTEGER, the bound the Node verifier puts on the timestamp.
 _MAX_SAFE_INTEGER = 2**53 - 1
+_MAX_TIMESTAMP_DIGITS = len(str(_MAX_SAFE_INTEGER))
 # A canonical UNIX-seconds timestamp: ASCII digits, no sign, no leading zero, no exponent.
 _TIMESTAMP = re.compile(r"[1-9][0-9]*")
 _HEX = re.compile(r"[0-9a-fA-F]+")
@@ -90,7 +91,13 @@ def parse_webhook_signature(header: str) -> ParsedSignature:
             continue
         key, value = key.strip(), value.strip()
         if key == "t":
-            if _TIMESTAMP.fullmatch(value) and int(value) <= _MAX_SAFE_INTEGER:
+            # The length check comes first: int() raises ValueError on a run of more than 4300
+            # digits, and 2**53 - 1 has 16.
+            if (
+                len(value) <= _MAX_TIMESTAMP_DIGITS
+                and _TIMESTAMP.fullmatch(value)
+                and int(value) <= _MAX_SAFE_INTEGER
+            ):
                 timestamp = int(value)
         elif key == "v1" and value:
             signature = value

@@ -173,8 +173,9 @@ class Krova:
 
         The escape hatch for a route the typed methods do not cover yet. ``path`` is relative to
         ``/api/v1`` and starts with ``/``, for example ``"/spaces/spc_1/cubes"`` (a full URL is
-        refused, so the key cannot go to another host). The key, the base URL and the retries on
-        429 and 503 apply as for every other call. Unlike them it never raises on an error
+        refused, so the key cannot go to another host, and so is a ``.`` or ``..`` segment). The
+        key, the base URL and the retries on 429 and 503 apply as for every other call. Unlike
+        them it never raises on an error
         status: check ``response.is_success``, or turn the response into the SDK's error with
         ``krova.errors.error_from_response(response)``.
         """

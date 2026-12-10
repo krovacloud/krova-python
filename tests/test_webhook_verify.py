@@ -265,3 +265,18 @@ def test_verify_request_does_not_return_event_and_delivery_for_a_failed_check():
     result = verify_webhook_request(payload="tampered", headers=headers, secret=SECRET, now=NOW)
 
     assert (result.valid, result.event) == (False, None)
+
+
+def test_a_huge_timestamp_is_malformed_and_never_raises():
+    """int() refuses a run of more than 4300 digits, which must not escape as a ValueError."""
+    header = f"t={'9' * 5000},v1={'0' * 64}"
+
+    result = verify_webhook(payload=BODY, signature=header, secret=SECRET, now=NOW)
+    request = verify_webhook_request(
+        payload=BODY, headers={"X-Krova-Signature": header}, secret=SECRET, now=NOW
+    )
+
+    assert (result.valid, result.reason) == (False, "malformed_header")
+    assert (request.valid, request.reason) == (False, "malformed_header")
+    with pytest.raises(KrovaWebhookError):
+        parse_webhook_signature(header)

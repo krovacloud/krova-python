@@ -263,6 +263,38 @@ def test_request_refuses_a_path_that_could_send_the_key_somewhere_else(path):
     assert rec.requests == []
 
 
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/../../evil",
+        "/spaces/../../admin",
+        "/spaces/spc_1/..",
+        "/./spaces",
+        "/spaces/./spc_1",
+        "/spaces/spc_1/.",
+        "/..",
+        "/spaces/%2e%2e/admin",
+        "/%2E%2E/%2e/x",
+        "/../x?a=1",
+    ],
+)
+def test_request_refuses_a_path_with_dot_segments(path):
+    client, rec = make_client()
+
+    with pytest.raises(ValueError, match="path"):
+        client.request("GET", path)
+
+    assert rec.requests == []
+
+
+def test_request_keeps_a_dot_inside_a_name():
+    client, rec = make_client(json_response(200, {}))
+
+    client.request("GET", "/spaces/spc.1/cubes/a..b/.hidden")
+
+    assert rec.requests[0].url.path == "/api/v1/spaces/spc.1/cubes/a..b/.hidden"
+
+
 def test_request_refuses_an_empty_method():
     client, _ = make_client()
 
