@@ -50,20 +50,20 @@
   },
   "DELETE /spaces/{spaceId}/cubes/{cubeId}": {
     "method": "cubes.delete",
-    "headers": { "Idempotency-Key": { "skip": "Not wrapped yet: the live API accepts the header here, the SDK does not send it." } }
+    "headers": { "Idempotency-Key": "idempotency_key" }
   },
   "POST /spaces/{spaceId}/cubes/{cubeId}/power-off": {
     "method": "cubes.power_off",
-    "headers": { "Idempotency-Key": { "skip": "Not wrapped yet: the live API accepts the header here, the SDK does not send it." } },
-    "body": { "force": { "skip": "Not wrapped yet: the live API accepts force here, the SDK does not send it." } }
+    "headers": { "Idempotency-Key": "idempotency_key" },
+    "body": { "force": "force" }
   },
   "POST /spaces/{spaceId}/cubes/{cubeId}/wake": {
     "method": "cubes.wake",
-    "headers": { "Idempotency-Key": { "skip": "Not wrapped yet: the live API accepts the header here, the SDK does not send it." } }
+    "headers": { "Idempotency-Key": "idempotency_key" }
   },
   "POST /spaces/{spaceId}/cubes/{cubeId}/restart": {
     "method": "cubes.restart",
-    "headers": { "Idempotency-Key": { "skip": "Not wrapped yet: the live API accepts the header here, the SDK does not send it." } }
+    "headers": { "Idempotency-Key": "idempotency_key" }
   },
   "POST /spaces/{spaceId}/cubes/{cubeId}/pause": {
     "method": "cubes.pause",
@@ -168,7 +168,7 @@
   "DELETE /spaces/{spaceId}/cubes/{cubeId}/snapshots/{snapshotId}": { "method": "snapshots.delete" },
   "POST /spaces/{spaceId}/cubes/{cubeId}/restore": {
     "method": "snapshots.restore",
-    "headers": { "Idempotency-Key": { "skip": "Not wrapped yet: the live API accepts the header here, the SDK does not send it." } },
+    "headers": { "Idempotency-Key": "idempotency_key" },
     "body": { "snapshotId": "snapshot_id" }
   },
 

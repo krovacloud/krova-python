@@ -116,7 +116,15 @@ class Snapshots:
         """Delete a snapshot."""
         self._transport.call(_delete_snapshot, self._space_id, cube_id, snapshot_id)
 
-    def restore(self, cube_id: str, snapshot_id: str) -> None:
+    def restore(
+        self, cube_id: str, snapshot_id: str, *, idempotency_key: str | None = None
+    ) -> None:
         """Queue a restore of the Cube from a snapshot. Same call as ``cubes.restore``."""
         body = PostSpacesSpaceIdCubesCubeIdRestoreBody(snapshot_id=snapshot_id)
-        self._transport.call(_restore, self._space_id, cube_id, body=body)
+        self._transport.call(
+            _restore,
+            self._space_id,
+            cube_id,
+            body=body,
+            idempotency_key=UNSET if idempotency_key is None else idempotency_key,
+        )

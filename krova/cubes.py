@@ -87,6 +87,9 @@ from ._generated.models.post_spaces_space_id_cubes_body_labels import (
 from ._generated.models.post_spaces_space_id_cubes_body_resources import (
     PostSpacesSpaceIdCubesBodyResources,
 )
+from ._generated.models.post_spaces_space_id_cubes_cube_id_power_off_body import (
+    PostSpacesSpaceIdCubesCubeIdPowerOffBody,
+)
 from ._generated.models.post_spaces_space_id_cubes_cube_id_resize_body import (
     PostSpacesSpaceIdCubesCubeIdResizeBody,
 )
@@ -392,12 +395,13 @@ class Cube:
         self.data = self._cubes.update(self.id, **fields).data
         return self
 
-    def power_off(self) -> None:
-        self._cubes.power_off(self.id)
+    def power_off(self, *, force: bool = False, idempotency_key: str | None = None) -> None:
+        """Power this Cube off. See ``Cubes.power_off``."""
+        self._cubes.power_off(self.id, force=force, idempotency_key=idempotency_key)
 
-    def wake(self) -> None:
+    def wake(self, *, idempotency_key: str | None = None) -> None:
         """Start this Cube if it is stopped. See ``Cubes.wake``."""
-        self._cubes.wake(self.id)
+        self._cubes.wake(self.id, idempotency_key=idempotency_key)
 
     def pause(self, *, idempotency_key: str | None = None) -> None:
         """Pause this Cube with its memory. See ``Cubes.pause``."""
@@ -407,20 +411,21 @@ class Cube:
         """Resume this paused Cube. See ``Cubes.resume``."""
         self._cubes.resume(self.id, idempotency_key=idempotency_key)
 
-    def restart(self) -> str:
+    def restart(self, *, idempotency_key: str | None = None) -> str:
         """Cold-restart this Cube and return the job id. See ``Cubes.restart``."""
-        return self._cubes.restart(self.id)
+        return self._cubes.restart(self.id, idempotency_key=idempotency_key)
 
-    def restore(self, snapshot_id: str) -> None:
+    def restore(self, snapshot_id: str, *, idempotency_key: str | None = None) -> None:
         """Restore this Cube from a snapshot. See ``Cubes.restore``."""
-        self._cubes.restore(self.id, snapshot_id)
+        self._cubes.restore(self.id, snapshot_id, idempotency_key=idempotency_key)
 
     def set_ssh_port(self, cube_port: int) -> None:
         """Change the port inside this Cube that SSH forwards to. See ``Cubes.set_ssh_port``."""
         self._cubes.set_ssh_port(self.id, cube_port)
 
-    def delete(self) -> None:
-        self._cubes.delete(self.id)
+    def delete(self, *, idempotency_key: str | None = None) -> None:
+        """Queue this Cube for deletion. See ``Cubes.delete``."""
+        self._cubes.delete(self.id, idempotency_key=idempotency_key)
 
     def wait_until_running(
         self,
@@ -762,18 +767,50 @@ class Cubes:
             PostSpacesSpaceIdCubesCubeIdResizeResponse200.from_dict(response.json())
         )
 
-    def delete(self, cube_id: str) -> None:
+    def delete(self, cube_id: str, *, idempotency_key: str | None = None) -> None:
         """Queue the Cube for deletion. A Cube with termination protection raises
-        ``KrovaError`` with status 409 and code ``termination_protected``."""
-        self._transport.call(_delete_cube, self._space_id, cube_id)
+        ``KrovaError`` with status 409 and code ``termination_protected``.
 
-    def power_off(self, cube_id: str) -> None:
-        """Queue a power off of a running Cube. The disk is kept."""
-        self._transport.call(_power_off, self._space_id, cube_id)
+        With an ``idempotency_key`` a retry returns the first answer. The API looks the Cube up
+        before the key, so a retry sent after the deletion has finished is a 404 and not a replay:
+        treat that 404 as the delete having completed.
+        """
+        self._transport.call(
+            _delete_cube,
+            self._space_id,
+            cube_id,
+            idempotency_key=UNSET if idempotency_key is None else idempotency_key,
+        )
 
-    def wake(self, cube_id: str) -> None:
+    def power_off(
+        self, cube_id: str, *, force: bool = False, idempotency_key: str | None = None
+    ) -> None:
+        """Queue a power off of a running Cube. The disk is kept.
+
+        By default the guest is asked to shut down and has about 30 seconds to unmount its disk
+        before the process is killed. ``force=True`` kills the process at once: the guest gets no
+        chance to unmount, so the next start may run a filesystem check. A forced power off while
+        another power off is queued or running for the Cube is refused with 409 and code
+        ``power_off_in_progress``; a graceful one in that case is accepted and covered by the
+        queued one.
+        """
+        body = PostSpacesSpaceIdCubesCubeIdPowerOffBody(force=True) if force else UNSET
+        self._transport.call(
+            _power_off,
+            self._space_id,
+            cube_id,
+            body=body,
+            idempotency_key=UNSET if idempotency_key is None else idempotency_key,
+        )
+
+    def wake(self, cube_id: str, *, idempotency_key: str | None = None) -> None:
         """Queue the start of a stopped Cube. Use ``cube.wait_until_running()`` to wait for it."""
-        self._transport.call(_wake, self._space_id, cube_id)
+        self._transport.call(
+            _wake,
+            self._space_id,
+            cube_id,
+            idempotency_key=UNSET if idempotency_key is None else idempotency_key,
+        )
 
     def pause(self, cube_id: str, *, idempotency_key: str | None = None) -> None:
         """Queue a pause of a running Cube with its memory, and return at once.
@@ -820,20 +857,38 @@ class Cubes:
             idempotency_key=UNSET if idempotency_key is None else idempotency_key,
         )
 
-    def restart(self, cube_id: str) -> str:
+    def restart(self, cube_id: str, *, idempotency_key: str | None = None) -> str:
         """Queue a cold restart of a running Cube and return the id of the background job.
 
         The hypervisor process is stopped and relaunched, so the Cube boots against the host's
         current kernel; disk state is kept. A Cube that is not running, or one already restarting,
         raises ``KrovaError`` with status 409.
         """
-        response = self._transport.call(_restart, self._space_id, cube_id)
+        response = self._transport.call(
+            _restart,
+            self._space_id,
+            cube_id,
+            idempotency_key=UNSET if idempotency_key is None else idempotency_key,
+        )
         return PostSpacesSpaceIdCubesCubeIdRestartResponse200.from_dict(response.json()).job_id
 
-    def restore(self, cube_id: str, snapshot_id: str) -> None:
-        """Queue a restore of the Cube from one of its snapshots (see ``client.snapshots``)."""
+    def restore(
+        self, cube_id: str, snapshot_id: str, *, idempotency_key: str | None = None
+    ) -> None:
+        """Queue a restore of the Cube from one of its snapshots (see ``client.snapshots``).
+
+        A restore moves the Cube to ``stopping`` at once, so a retry without an
+        ``idempotency_key`` is refused with 422 once the first request was accepted. Send a key
+        to make a retry safe.
+        """
         body = PostSpacesSpaceIdCubesCubeIdRestoreBody(snapshot_id=snapshot_id)
-        self._transport.call(_restore, self._space_id, cube_id, body=body)
+        self._transport.call(
+            _restore,
+            self._space_id,
+            cube_id,
+            body=body,
+            idempotency_key=UNSET if idempotency_key is None else idempotency_key,
+        )
 
     def set_ssh_port(self, cube_id: str, cube_port: int) -> None:
         """Set the port INSIDE the Cube that SSH is forwarded to (1 to 65535, default 22).

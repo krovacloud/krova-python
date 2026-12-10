@@ -80,7 +80,7 @@ with Krova() as krova:
 | `krova.cubes.ssh(id)` | Read the Cube's SSH host, port, user and host keys. |
 | `krova.cubes.set_ssh_port(id, cube_port)` | Set the port inside the Cube that SSH forwards to (default 22). This is not the host port you connect to. |
 | `krova.cubes.connect(id, private_key=...)` | Open an SSH connection to run commands and move files. |
-| `krova.cubes.power_off(id)` | Power the Cube off. |
+| `krova.cubes.power_off(id, force=False)` | Power the Cube off; `force=True` kills the process without waiting for a graceful shutdown. |
 | `krova.cubes.wake(id)` | Start a stopped Cube. |
 | `krova.cubes.pause(id)` | Pause a running Cube with its memory: it frees its CPU and RAM and bills storage only. Returns at once; the Cube reads `stopping` and then `paused`. |
 | `krova.cubes.resume(id)` | Resume a paused Cube where it left off. Returns at once; the Cube reads `booting` and then `running`, so follow it with `cube.wait_until_running()`. |
@@ -106,7 +106,7 @@ The SDK covers every public operation of the [REST API](https://krova.cloud/docs
 | `krova.catalog` | `regions`, `images`, `pricing` |
 | `krova.get_space()` | The Space your API key belongs to |
 
-Every call that creates something takes an `idempotency_key` where the API supports one (Cubes, resizes, domains, TCP mappings, snapshots and backup shares), so a retry returns the original instead of making a second one.
+Every call that creates or changes something takes an `idempotency_key` where the API supports one (create, resize, delete, power off, wake, pause, resume, restart and restore of a Cube, preview links, domains, TCP mappings, snapshots and backup shares), so a retry returns the original instead of doing it a second time. `krova.cubes.power_off(id, force=True)` skips the graceful shutdown and kills the Cube's process at once, so the next start may run a filesystem check; it is refused with status 409 and code `power_off_in_progress` while another power off is queued or running. A `delete` retried after the deletion finished answers 404 and not a replay: treat it as done.
 
 Idle auto-stop powers a Cube off after the number of idle minutes you set, and keeps its disk. Set it when you create the Cube (`idle_timeout_minutes=30`) or any time after with `set_idle_timeout`. A resize only changes the sizes you pass; the Cube keeps its current size until the queued job finishes, and disk can only grow.
 
