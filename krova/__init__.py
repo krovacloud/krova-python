@@ -44,6 +44,15 @@ from .shell import (
     SpawnedProcess,
 )
 from .sync import SyncResult
+from .webhook_verify import (
+    KrovaWebhookError,
+    VerifyResult,
+    compute_webhook_signature,
+    parse_webhook_signature,
+    verify_webhook,
+    verify_webhook_or_raise,
+    verify_webhook_request,
+)
 from .webhooks import WebhookCreated
 
 __all__ = [
@@ -73,6 +82,7 @@ __all__ = [
     "ImportPart",
     "Krova",
     "KrovaError",
+    "KrovaWebhookError",
     "LogChunk",
     "OutputStream",
     "OutputLimitError",
@@ -98,6 +108,12 @@ __all__ = [
     "StartedProcess",
     "SyncError",
     "SyncResult",
+    "VerifyResult",
     "WaitTimeoutError",
     "WebhookCreated",
+    "compute_webhook_signature",
+    "parse_webhook_signature",
+    "verify_webhook",
+    "verify_webhook_or_raise",
+    "verify_webhook_request",
 ]
