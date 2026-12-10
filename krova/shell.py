@@ -11,6 +11,7 @@ import base64
 import codecs
 import errno
 import io
+import math
 import os
 import posixpath
 import queue
@@ -65,11 +66,18 @@ class RunResult:
 
     ``exit_code`` is -1 when the server reported no exit status, for example when the command was
     killed by a signal.
+
+    ``connection_lost`` is true when the command's channel closed with neither an exit status
+    nor a signal: the connection dropped (the Cube froze, the network went away or its SSH server
+    died) while the command ran. Then ``exit_code`` is -1, the output is only what arrived before
+    the drop, and the command may still be running on the Cube. A connection that stops answering
+    is noticed by the keepalive (``keepalive_interval`` on ``connect``).
     """
 
     stdout: str
     stderr: str
     exit_code: int
+    connection_lost: bool = False
 
 
 @dataclass(frozen=True)
@@ -499,8 +507,17 @@ class CubeShell:
     manager, or call ``close()``. It never stores your private key on disk or logs it.
     """
 
-    def __init__(self, ssh: paramiko.SSHClient, *, host: str, port: int, user: str) -> None:
+    def __init__(
+        self,
+        ssh: paramiko.SSHClient,
+        *,
+        host: str,
+        port: int,
+        user: str,
+        keepalive: threading.Event | None = None,
+    ) -> None:
         self._ssh = ssh
+        self._keepalive_stop = keepalive
         self.host = host
         self.port = port
         self.user = user
@@ -635,8 +652,13 @@ class CubeShell:
                 stderr=_decode(err),
             )
         exit_code = chan.recv_exit_status()
+        # An exit status is never negative, so -1 with no exit-signal is a channel that was closed
+        # under the command.
+        lost = exit_code == -1 and getattr(chan, "krova_exit_signal", None) is None
         chan.close()
-        return RunResult(stdout=_decode(out), stderr=_decode(err), exit_code=exit_code)
+        return RunResult(
+            stdout=_decode(out), stderr=_decode(err), exit_code=exit_code, connection_lost=lost
+        )
 
     def _exec(self, remote: str, timeout: float | None = None) -> paramiko.Channel:
         """Open a session channel and start ``remote`` on it. Raises if the connection is closed."""
@@ -673,6 +695,8 @@ class CubeShell:
 
     def close(self) -> None:
         """Close the SFTP session and the SSH connection. Safe to call twice."""
+        if self._keepalive_stop is not None:
+            self._keepalive_stop.set()
         with self._sftp_lock:
             if self._sftp_client is not None:
                 try:
@@ -940,6 +964,62 @@ def _decode(chunks: list[bytes]) -> str:
     return b"".join(chunks).decode("utf-8", errors="replace")
 
 
+# As in the Node SDK (keepaliveIntervalMs): a keepalive every 10 seconds, and the connection is
+# dropped after 3 in a row that got no answer.
+DEFAULT_KEEPALIVE_INTERVAL = 10.0
+_KEEPALIVE_MAX_MISSES = 3
+
+
+def _keepalive_loop(
+    transport: paramiko.Transport, interval: float, stop: threading.Event, max_misses: int
+) -> None:
+    """Ask the server every ``interval`` seconds whether it is still there, and close the
+    transport after ``max_misses`` asks in a row went unanswered.
+
+    Paramiko's own ``set_keepalive`` only sends and never listens, so a Cube that froze or a
+    network that went away is not noticed until TCP gives up, which takes many minutes. Closing
+    the transport ends every channel on it, which ends a ``run`` that has no timeout.
+    """
+    pending: threading.Thread | None = None
+    misses = 0
+    while not stop.wait(interval):
+        if not transport.is_active():
+            return
+        if pending is not None and pending.is_alive():
+            # The last ask has no answer yet: that is one more miss, and nothing new is sent, so
+            # the one reply slot paramiko has per transport is never shared.
+            misses += 1
+            if misses >= max_misses:
+                transport.close()
+                return
+            continue
+        misses = 0
+        pending = threading.Thread(
+            target=_ask_server, args=(transport,), name="krova-ssh-keepalive-ask", daemon=True
+        )
+        pending.start()
+
+
+def _ask_server(transport: paramiko.Transport) -> None:
+    """Send a global request that wants a reply. Any reply, even a refusal, proves the server is
+    there; paramiko returns when one comes or the transport closes."""
+    try:
+        transport.global_request("keepalive@openssh.com", wait=True)
+    except Exception:
+        pass
+
+
+def _start_keepalive(transport: paramiko.Transport, interval: float) -> threading.Event:
+    stop = threading.Event()
+    threading.Thread(
+        target=_keepalive_loop,
+        args=(transport, interval, stop, _KEEPALIVE_MAX_MISSES),
+        name="krova-ssh-keepalive",
+        daemon=True,
+    ).start()
+    return stop
+
+
 def open_shell(
     *,
     host: str,
@@ -949,12 +1029,25 @@ def open_shell(
     private_key: str | bytes | paramiko.PKey,
     passphrase: str | None = None,
     timeout: float = 30.0,
+    keepalive_interval: float = DEFAULT_KEEPALIVE_INTERVAL,
 ) -> CubeShell:
     """Connect to ``host:port`` as ``user``, checking the server against ``host_keys``.
 
     Order matters: the keys are loaded and the private key is read before any socket opens, so
     a bad key or an empty host key list fails without touching the network.
+
+    ``keepalive_interval`` is how often, in seconds, the connection asks the server whether it is
+    still there (default 10; ``0`` turns it off). After 3 asks in a row with no answer the
+    connection is dropped, so a Cube that froze or a network that went away ends a running
+    command (``RunResult.connection_lost``) instead of hanging it.
     """
+    if (
+        isinstance(keepalive_interval, bool)
+        or not isinstance(keepalive_interval, int | float)
+        or not math.isfinite(keepalive_interval)
+        or keepalive_interval < 0
+    ):
+        raise ValueError("keepalive_interval must be 0 or a positive number of seconds")
     client = paramiko.SSHClient()
     try:
         load_host_keys(client, host, port, host_keys)
@@ -978,9 +1071,12 @@ def open_shell(
                 "host keys. Refusing to connect"
             ) from None
         transport = client.get_transport()
+        keepalive = None
         if transport is not None:
             _capture_exit_signals(transport)
+            if keepalive_interval > 0:
+                keepalive = _start_keepalive(transport, float(keepalive_interval))
     except BaseException:
         client.close()
         raise
-    return CubeShell(client, host=host, port=port, user=user)
+    return CubeShell(client, host=host, port=port, user=user, keepalive=keepalive)

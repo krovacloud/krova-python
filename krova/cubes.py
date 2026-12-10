@@ -114,7 +114,7 @@ from ._generated.models.put_spaces_space_id_cubes_cube_id_ssh_port_body import (
 from ._generated.types import UNSET, Unset
 from ._http import Transport
 from .errors import CubeFailedError, KrovaError, WaitTimeoutError
-from .shell import CubeShell, open_shell
+from .shell import DEFAULT_KEEPALIVE_INTERVAL, CubeShell, open_shell
 
 # States a Cube cannot leave without you doing something, so waiting for "running" is pointless.
 # A resume moves a paused Cube to booting at once, so a Cube still paused is one nobody resumed (or
@@ -328,6 +328,7 @@ class Cube:
         passphrase: str | None = None,
         timeout: float = 30.0,
         host_keys: Sequence[HostKey | str] | None = None,
+        keepalive_interval: float = DEFAULT_KEEPALIVE_INTERVAL,
     ) -> CubeShell:
         """Open an SSH connection to this Cube. See ``Cubes.connect``."""
         return self._cubes.connect(
@@ -336,6 +337,7 @@ class Cube:
             passphrase=passphrase,
             timeout=timeout,
             host_keys=host_keys,
+            keepalive_interval=keepalive_interval,
         )
 
     def rename(self, name: str) -> Cube:
@@ -911,6 +913,7 @@ class Cubes:
         passphrase: str | None = None,
         timeout: float = 30.0,
         host_keys: Sequence[HostKey | str] | None = None,
+        keepalive_interval: float = DEFAULT_KEEPALIVE_INTERVAL,
     ) -> CubeShell:
         """Open an SSH connection to a running Cube and return a ``CubeShell``.
 
@@ -923,6 +926,12 @@ class Cubes:
         ``HostKeyMismatchError`` is raised; so it is when the API has no keys for the Cube yet.
         ``host_keys`` replaces the keys from the API with ones you hold, as ``HostKey`` objects or
         ``"ssh-ed25519 AAAA..."`` lines. There is no way to turn the check off.
+
+        ``keepalive_interval`` is how often, in seconds, the connection asks the Cube whether it is
+        still there (default 10; ``0`` turns it off). After 3 asks in a row with no answer the
+        connection is dropped, so a Cube that froze or a network that went away ends a running
+        command with ``RunResult.connection_lost`` instead of hanging a ``run`` that has no
+        timeout.
         """
         info = self.ssh(cube_id)
         if not info.host:
@@ -935,4 +944,5 @@ class Cubes:
             private_key=private_key,
             passphrase=passphrase,
             timeout=timeout,
+            keepalive_interval=keepalive_interval,
         )
