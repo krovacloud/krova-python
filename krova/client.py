@@ -17,6 +17,7 @@ from .catalog import Catalog
 from .cubes import Cubes
 from .domains import Domains
 from .imports import Imports
+from .previews import Previews
 from .snapshots import Snapshots
 from .tcp_mappings import TcpMappings
 from .templates import Templates
@@ -85,15 +86,16 @@ class Krova:
     ``client.base_url`` holds the value as resolved, before ``/api/v1`` is added.
     ``transport`` replaces the HTTP transport, which is how the tests run without a network.
 
-    Resources hang off the client: ``cubes``, ``domains``, ``tcp_mappings``, ``snapshots``,
-    ``templates``, ``backups``, ``backup_shares``, ``imports``, ``webhooks`` and ``catalog``, plus
-    ``get_space()``. The Cube-level ones take the Cube's id. Commands and files run through a
-    Cube's SSH connection: ``client.cubes.connect(...)`` returns a ``CubeShell`` with ``run`` and
-    ``files``.
+    Resources hang off the client: ``cubes``, ``domains``, ``previews``, ``tcp_mappings``,
+    ``snapshots``, ``templates``, ``backups``, ``backup_shares``, ``imports``, ``webhooks`` and
+    ``catalog``, plus ``get_space()``. The Cube-level ones take the Cube's id. Commands and
+    files run through a Cube's SSH connection: ``client.cubes.connect(...)`` returns a
+    ``CubeShell`` with ``run`` and ``files``.
     """
 
     cubes: Cubes
     domains: Domains
+    previews: Previews
     tcp_mappings: TcpMappings
     snapshots: Snapshots
     templates: Templates
@@ -128,6 +130,7 @@ class Krova:
         )
         self.cubes = Cubes(self._transport, resolved_space)
         self.domains = Domains(self._transport, resolved_space)
+        self.previews = Previews(self._transport, resolved_space)
         self.tcp_mappings = TcpMappings(self._transport, resolved_space)
         self.snapshots = Snapshots(self._transport, resolved_space)
         self.templates = Templates(self._transport, resolved_space)

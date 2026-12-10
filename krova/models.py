@@ -40,6 +40,9 @@ from ._generated.models.post_spaces_space_id_cubes_imports_import_id_complete_re
 from ._generated.models.post_spaces_space_id_cubes_imports_response_201 import (
     PostSpacesSpaceIdCubesImportsResponse201 as InitiatedImport,
 )
+from ._generated.models.preview import Preview
+from ._generated.models.preview_mode import PreviewMode
+from ._generated.models.preview_status import PreviewStatus
 from ._generated.models.region import Region
 from ._generated.models.snapshot import Snapshot
 from ._generated.models.space import Space
@@ -67,6 +70,9 @@ __all__ = [
     "InitiatedImport",
     "Pagination",
     "Pricing",
+    "Preview",
+    "PreviewMode",
+    "PreviewStatus",
     "Region",
     "Snapshot",
     "Space",

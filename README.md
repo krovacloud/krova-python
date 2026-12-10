@@ -2,8 +2,8 @@
 
 The Python SDK for [Krova Cloud](https://krova.cloud). Create and manage Cubes, run commands in them and move files, from your own code or from an AI agent.
 
-- Every public REST operation and option: Cubes, domains, TCP mappings, snapshots, backups and backup shares, webhooks, Cube imports, the catalog and your Space. A test keeps it that way.
-- Cubes: create, get, list, update, rename, resize, set idle auto-stop, delete, power off, wake, restart, restore, set the SSH port, read SSH details and wait until running.
+- Every public REST operation and option except the CLI device login: Cubes, domains, preview links, TCP mappings, snapshots, backups and backup shares, webhooks, Cube imports, the catalog and your Space. A test keeps it that way.
+- Cubes: create, get, list, update, rename, resize, set idle auto-stop, delete, power off, wake, pause, resume, restart, restore, set the SSH port, read SSH details and wait until running.
 - Sandboxes: Cubes that delete themselves after a deadline, when stopped or when idle, with labels to find them again.
 - A sandbox from a `krova.yaml` spec: `Sandbox.create`, `sandbox_up`, `sandbox_down` and `sandbox_status` bring up a ready Cube with env vars and secrets, the same file format as the Node SDK.
 - Templates: keep a snapshot as a template and create new Cubes from it.
@@ -90,11 +90,12 @@ with Krova() as krova:
 
 A `Cube` has `id`, `name`, `state`, `public_ipv4`, `ssh_user`, `idle_timeout_minutes`, `last_active_at` and the sandbox fields `sandbox`, `delete_after`, `delete_at`, `delete_when_stopped`, `idle_action`, `auto_snapshots`, `backup_on_delete` and `labels`, and the same actions as methods: `cube.refresh()`, `cube.update(...)`, `cube.rename(name)`, `cube.resize(...)`, `cube.set_idle_timeout(minutes)`, `cube.set_delete_after(minutes)`, `cube.set_sandbox(on)`, `cube.set_labels(labels)`, `cube.set_termination_protection(on)`, `cube.ssh()`, `cube.set_ssh_port(port)`, `cube.connect(...)`, `cube.power_off()`, `cube.wake()`, `cube.pause()`, `cube.resume()`, `cube.restart()`, `cube.restore(snapshot_id)`, `cube.delete()` and `cube.wait_until_running(timeout=300)`.
 
-The SDK covers every public operation of the [REST API](https://krova.cloud/docs/api), with every option as a keyword argument, and the SSH session into Cubes and the agent tools built on it. `tests/test_parity.py` checks `openapi.json` against `parity.json`, which maps each operation and each field to a Python method and keyword, so a new API option cannot ship without one. The parts of the API the SDK leaves out are the device login flow behind `krova login`, because you already hold an API key, and the pause, resume and preview-link operations krova#930 added after v0.5.0, which `parity.json` records as skips until they are wrapped. The models the calls return are importable from `krova.models`.
+The SDK covers every public operation of the [REST API](https://krova.cloud/docs/api), with every option as a keyword argument, and the SSH session into Cubes and the agent tools built on it. `tests/test_parity.py` checks `openapi.json` against `parity.json`, which maps each operation and each field to a Python method and keyword, so a new API option cannot ship without one. The one part of the API the SDK leaves out is the device login flow behind `krova login`, because you already hold an API key; `parity.json` records it as a skip with that reason. The models the calls return are importable from `krova.models`.
 
 | Resource | Calls |
 | --- | --- |
 | `krova.domains` | `list`, `create`, `update`, `records`, `delete` |
+| `krova.previews` | `list`, `create`, `get`, `delete` |
 | `krova.tcp_mappings` | `list`, `create`, `delete` |
 | `krova.snapshots` | `list`, `create`, `set_template`, `delete`, `restore` |
 | `krova.templates` | `list`, `delete` |
@@ -251,6 +252,17 @@ krova.domains.update(
 )
 print(krova.domains.records(cube.id, created.domain.id).summary.complete)  # is the DNS published?
 krova.domains.delete(cube.id, created.domain.id)
+```
+
+Preview links. A preview is a private link to one port of a Cube, for sharing a dev server. The link comes back once, on `create`: Krova stores only a hash of its token, so a read (`list`, `get`) never shows it, and a retry of the create with the same `idempotency_key` returns the preview with `link=None` and `link_shown_once=True`. Revoke the preview and create another if you lost it. The link is a bearer token, so it is left out of `repr` and you should share it as you would a password. A preview starts `creating` and the link works once `status` is `ready` (the `cube.preview.created` webhook, or poll `get`); `cube.preview.expired` and `cube.preview.revoked` are the other events. `mode` (`"view"` or `"control"`) is metadata and restricts nothing, and `ttl_seconds` (60 to 604800, default 3600) is how long the link lasts. A Cube holds at most 25 previews and a Space 100, and a Space can create 30 an hour. A create can be refused with status 403 and code `abuse_notice`, 409 with `disabled` (previews are off) or `cube_pending_deletion`, or 503 with `unavailable` (retry later). `delete` revokes and returns the preview, which can read `revoking` until the host confirms.
+
+```python
+created = krova.previews.create(cube.id, port=3000, ttl_seconds=7200)
+print(created.link)  # shown once: open it in a browser, not in curl or a script
+print(krova.previews.get(cube.id, created.preview.id).status.value)  # "creating", then "ready"
+for preview in krova.previews.list(cube.id):
+    print(preview.hostname, preview.expires_at)
+krova.previews.delete(cube.id, created.preview.id)
 ```
 
 TCP mappings and snapshots:
@@ -567,7 +579,7 @@ scripts/generate.sh
 
 CI keeps three things in step. `scripts/check_openapi_drift.py` fails when `openapi.json` no longer matches the live spec (exit 1; exit 2 means it could not reach the spec, which is a warning and never a pass). A step regenerates `krova/_generated` and fails on any diff. `tests/test_parity.py` fails when an operation or option in `openapi.json` has no Python method or keyword in `parity.json`. When the snapshot is ahead of the live API, `openapi-pending.json` lists the spec pointers allowed to differ; empty it after the API deploys.
 
-The hand-written API is `krova/client.py`, one module per resource (`cubes.py`, `domains.py`, `tcp_mappings.py`, `snapshots.py`, `templates.py`, `backups.py`, `imports.py`, `webhooks.py` and `catalog.py`), `krova/models.py`, `krova/shell.py`, `krova/processes.py`, `krova/sync.py`, `krova/jobs.py`, `krova/docker.py`, `krova/errors.py` and the `krova/sandbox/` package (the spec reader, hash, secrets, `sandbox_up`, `sandbox_down` and `sandbox_status`, with the shipped schema `krova-spec-v1.json`). `scripts/check_spec_drift.py` compares the schema and `tests/data/node-vectors.json` with krova-node's files; CI runs it and treats exit 2 (could not reach them) as a warning, never as a pass. The tests in `tests/test_live_exec.py`, `tests/test_processes.py`, `tests/test_sync.py` and `tests/test_run_job.py` run real shell commands behind a local SSH server (`tests/exec_server.py`), `tests/test_sandbox_up.py` does the same behind a mock Krova API (`tests/sandbox_fixture.py`), and `tests/test_sshd.py`, `tests/test_files_sshd.py`, `tests/test_sync_sshd.py` and `tests/test_sandbox_sshd.py` use a real OpenSSH `sshd` when one is installed and skip otherwise; `setsid` is Linux only, so the process tests skip on macOS, and the sync tests need `sha256sum`, which macOS lacks, so run them in a Linux container there. `tests/test_parity_ssh.py` keeps `parity-ssh.json` (the features that go over SSH and have no REST operation) in step with the code and this README.
+The hand-written API is `krova/client.py`, one module per resource (`cubes.py`, `domains.py`, `previews.py`, `tcp_mappings.py`, `snapshots.py`, `templates.py`, `backups.py`, `imports.py`, `webhooks.py` and `catalog.py`), `krova/models.py`, `krova/shell.py`, `krova/processes.py`, `krova/sync.py`, `krova/jobs.py`, `krova/docker.py`, `krova/errors.py` and the `krova/sandbox/` package (the spec reader, hash, secrets, `sandbox_up`, `sandbox_down` and `sandbox_status`, with the shipped schema `krova-spec-v1.json`). `scripts/check_spec_drift.py` compares the schema and `tests/data/node-vectors.json` with krova-node's files; CI runs it and treats exit 2 (could not reach them) as a warning, never as a pass. The tests in `tests/test_live_exec.py`, `tests/test_processes.py`, `tests/test_sync.py` and `tests/test_run_job.py` run real shell commands behind a local SSH server (`tests/exec_server.py`), `tests/test_sandbox_up.py` does the same behind a mock Krova API (`tests/sandbox_fixture.py`), and `tests/test_sshd.py`, `tests/test_files_sshd.py`, `tests/test_sync_sshd.py` and `tests/test_sandbox_sshd.py` use a real OpenSSH `sshd` when one is installed and skip otherwise; `setsid` is Linux only, so the process tests skip on macOS, and the sync tests need `sha256sum`, which macOS lacks, so run them in a Linux container there. `tests/test_parity_ssh.py` keeps `parity-ssh.json` (the features that go over SSH and have no REST operation) in step with the code and this README.
 
 ## Releasing
 
