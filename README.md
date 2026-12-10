@@ -9,21 +9,22 @@ The Python SDK for [Krova Cloud](https://krova.cloud). Create and manage Cubes, 
 - Templates: keep a snapshot as a template and create new Cubes from it.
 - Run commands and move files over the Cube's own SSH, with host keys checked on every connection. Watch output live, and start background processes that keep running after you disconnect.
 - Tools for LangChain, CrewAI and the OpenAI Agents SDK, so an agent gets a Linux machine to work in.
+- Retries on 429 and 503, an SSH keepalive, and a verifier for the `X-Krova-Signature` header of your webhooks.
 
 Also in Node: [`@krovacloud/sdk`](https://www.npmjs.com/package/@krovacloud/sdk), [`@krovacloud/cli`](https://www.npmjs.com/package/@krovacloud/cli) and [`@krovacloud/mcp`](https://www.npmjs.com/package/@krovacloud/mcp). The REST API is documented at [krova.cloud/docs/api](https://krova.cloud/docs/api).
 
 ## Install
 
-Python 3.11 or newer. The current release is `v0.5.0`.
+Python 3.11 or newer. The current release is `v0.6.0`. This README describes `main`: pause and resume, preview links, retries, the webhook verifier, the SSH keepalive, `idempotency_key` on delete, power off, wake, restart and restore, `power_off(force=True)`, `extend_delete_after`, `TerminationProtectedError`, `request` and `auth_scheme` are not in `v0.6.0` and arrive with the next release. To use them now, install from `main`.
 
 ```bash
-pip install "krova @ git+https://github.com/krovacloud/krova-python@v0.5.0"
+pip install "krova @ git+https://github.com/krovacloud/krova-python@v0.6.0"
 ```
 
 Or install the wheel attached to the release:
 
 ```bash
-pip install "https://github.com/krovacloud/krova-python/releases/download/v0.5.0/krova-0.5.0-py3-none-any.whl"
+pip install "https://github.com/krovacloud/krova-python/releases/download/v0.6.0/krova-0.6.0-py3-none-any.whl"
 ```
 
 Every release lists the SHA256 of its wheel and sdist in `SHA256SUMS`. The agent framework extras are in [Agent framework tools](#agent-framework-tools).
@@ -544,7 +545,7 @@ Give an agent three tools bound to one open `CubeShell`: `krova_run(command, cwd
 
 Each framework is an optional extra. `krova[crewai]` and `krova[openai-agents]` need different `openai` majors, so install only one of those two in an environment.
 
-LangChain (`pip install "krova[langchain] @ git+https://github.com/krovacloud/krova-python@v0.5.0"`):
+LangChain (`pip install "krova[langchain] @ git+https://github.com/krovacloud/krova-python@v0.6.0"`):
 
 ```python
 from krova.integrations.langchain import krova_tools
@@ -553,7 +554,7 @@ with krova.cubes.connect(cube.id, private_key=key) as shell:
     tools = krova_tools(shell)  # list of BaseTool, for example model.bind_tools(tools)
 ```
 
-CrewAI (`pip install "krova[crewai] @ git+https://github.com/krovacloud/krova-python@v0.5.0"`):
+CrewAI (`pip install "krova[crewai] @ git+https://github.com/krovacloud/krova-python@v0.6.0"`):
 
 ```python
 from crewai import Agent
@@ -563,7 +564,7 @@ with krova.cubes.connect(cube.id, private_key=key) as shell:
     coder = Agent(role="Engineer", goal="Fix the build", backstory="...", tools=krova_tools(shell))
 ```
 
-OpenAI Agents SDK (`pip install "krova[openai-agents] @ git+https://github.com/krovacloud/krova-python@v0.5.0"`):
+OpenAI Agents SDK (`pip install "krova[openai-agents] @ git+https://github.com/krovacloud/krova-python@v0.6.0"`):
 
 ```python
 from agents import Agent, Runner
@@ -584,7 +585,7 @@ Every 429 carries a `Retry-After` header with the seconds to wait, and `KrovaErr
 
 The SDK retries a call that got a 429 or a 503, as the Node SDK does: `Krova(max_retries=2)` is the default, and `0` turns it off. Each retry waits for the `Retry-After` the API sent (seconds or an HTTP date), or else 0.5 s, then 1 s, then 2 s and so on, and never more than 10 s, even when the server asks for longer. A retry sends the same request with the same body and `Idempotency-Key`. When the retries run out, the last answer is raised as the `KrovaError`. Every method is retried, not only the ones with an `idempotency_key`, because the API documents its 429 and 503 as "try again later" refusals (a create over a limit, a pause on a full server) and answers them instead of doing the work. A 503 sent by something in front of the API is not under that promise, so send an `idempotency_key` on a call you cannot afford to run twice. Other statuses and network errors (a refused connection, a timeout) are not retried, so a request that may have reached the API is not sent twice.
 
-`wait_until_running` raises `WaitTimeoutError` on timeout and `CubeFailedError` if the Cube ends up in `error`, `deleted`, `stopped` or `stopping`. Both are `KrovaError` subclasses, as are `SshError`, `RunJobError` and, through `SshError`, `HostKeyMismatchError`, `PrivateKeyError`, `RunTimeoutError`, `ProcessError`, `PortWaitTimeout`, `SyncError` and the file errors `SshFileError`, `SshFileNotFoundError` and `SshPermissionError`. Catch `SshError` for anything that went wrong over the Cube's own SSH; its messages name the path or the Cube and never hold a key or a secret. The sandbox layer adds `SpecError` (also a `ValueError`, with `issues`; `SecretsError` is one), `SandboxError`, `SandboxUpError` and `SandboxDownError`, all `KrovaError` subclasses in `krova.sandbox`, and `RemoteCommandError`, an `SshError`.
+`wait_until_running` raises `WaitTimeoutError` on timeout and `CubeFailedError` if the Cube ends up in `error`, `deleted`, `stopped`, `stopping` or `paused`. Both are `KrovaError` subclasses, as are `TerminationProtectedError`, `ExtendRefusedError` (`reason` is `"no-deadline"` or `"earlier"`; nothing was sent), `SshError`, `RunJobError` and, through `SshError`, `HostKeyMismatchError`, `PrivateKeyError`, `RunTimeoutError`, `ProcessError`, `PortWaitTimeout`, `SyncError` and the file errors `SshFileError`, `SshFileNotFoundError` and `SshPermissionError`. Catch `SshError` for anything that went wrong over the Cube's own SSH; its messages name the path or the Cube and never hold a key or a secret. The sandbox layer adds `SpecError` (also a `ValueError`, with `issues`; `SecretsError` is one), `SandboxError`, `SandboxUpError` and `SandboxDownError`, all `KrovaError` subclasses in `krova.sandbox`, and `RemoteCommandError`, an `SshError`. `KrovaWebhookError`, raised by `verify_webhook_or_raise`, is a plain `Exception` and not a `KrovaError`, because no API call failed.
 
 ## Development
 
