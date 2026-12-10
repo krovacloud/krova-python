@@ -1,5 +1,5 @@
 """Cubes: create, read, list, update, resize, idle auto-stop, sandbox options, delete, power off,
-wake, restart, restore, SSH port and info, connect.
+wake, pause, resume, restart, restore, SSH port and info, connect.
 
 Running commands and moving files live in ``shell.py``; ``connect`` here opens that connection.
 """
