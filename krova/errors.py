@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import datetime
 import re
-from typing import Any
+from collections.abc import Mapping
+from typing import Any, Literal
 
 import httpx
 
@@ -26,7 +28,9 @@ class KrovaError(Exception):
     ``status`` is the HTTP status code, or ``None`` for errors raised by the SDK itself
     (a wait that timed out). ``code`` is a machine-readable error code when the API sends one,
     for example ``termination_protected``. ``request_id`` is the ``X-Request-Id`` response
-    header; quote it when you contact support.
+    header; quote it when you contact support. ``headers`` holds the response headers (names are
+    case-insensitive; empty for an error the SDK raised itself), so ``Retry-After`` and
+    ``Idempotency-Replayed`` can be read: ``error.headers.get("retry-after")``.
     """
 
     def __init__(
@@ -37,6 +41,7 @@ class KrovaError(Exception):
         code: str | None = None,
         request_id: str | None = None,
         body: Any = None,
+        headers: Mapping[str, str] | None = None,
     ) -> None:
         super().__init__(message)
         self.message = message
@@ -44,6 +49,7 @@ class KrovaError(Exception):
         self.code = code
         self.request_id = request_id
         self.body = body
+        self.headers = httpx.Headers(headers)
 
     def __str__(self) -> str:
         parts = [self.message]
@@ -63,6 +69,84 @@ class CubeFailedError(KrovaError):
         super().__init__(message)
         self.cube_id = cube_id
         self.state = state
+
+
+class TerminationProtectedError(KrovaError):
+    """``cubes.delete`` was refused: the Cube has termination protection on (status 409, code
+    ``termination_protected``). Turn it off with ``cubes.set_termination_protection(id, False)``
+    first.
+
+    ``cube_id`` is the Cube the delete named. ``changed_at`` and ``changed_by`` say when and by
+    whom the flag was last changed (as the API sent them: an ISO timestamp and ``"user:<id>"``);
+    both are ``None`` when the API left them out.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        cube_id: str,
+        changed_at: str | None = None,
+        changed_by: str | None = None,
+        status: int | None = 409,
+        code: str | None = "termination_protected",
+        request_id: str | None = None,
+        body: Any = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> None:
+        super().__init__(
+            message, status=status, code=code, request_id=request_id, body=body, headers=headers
+        )
+        self.cube_id = cube_id
+        self.changed_at = changed_at
+        self.changed_by = changed_by
+
+
+def termination_protected_from(error: KrovaError, cube_id: str) -> TerminationProtectedError | None:
+    """The typed error for a delete the API refused because of termination protection, or
+    ``None`` for any other failure (which the caller raises as it is)."""
+    if error.status != 409 or error.code != "termination_protected":
+        return None
+    block = error.body.get("error") if isinstance(error.body, dict) else None
+    cube = block.get("cube") if isinstance(block, dict) else None
+    cube = cube if isinstance(cube, dict) else {}
+
+    def text(key: str) -> str | None:
+        value = cube.get(key)
+        return value if isinstance(value, str) else None
+
+    return TerminationProtectedError(
+        error.message,
+        cube_id=text("id") or cube_id,
+        changed_at=text("terminationProtectionChangedAt"),
+        changed_by=text("terminationProtectionChangedBy"),
+        status=error.status,
+        code=error.code,
+        request_id=error.request_id,
+        body=error.body,
+        headers=error.headers,
+    )
+
+
+class ExtendRefusedError(KrovaError):
+    """``cubes.extend_delete_after`` refused and sent no change.
+
+    ``reason`` is ``"no-deadline"`` (the Cube has none, so extending would create one) or
+    ``"earlier"`` (the new deadline would be sooner than the current one, so extending would
+    shorten it). ``delete_at`` is the deadline the Cube had, if any. Use ``set_delete_after`` to
+    set or shorten a deadline on purpose.
+    """
+
+    def __init__(
+        self,
+        reason: Literal["no-deadline", "earlier"],
+        message: str,
+        *,
+        delete_at: datetime.datetime | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.reason = reason
+        self.delete_at = delete_at
 
 
 class WaitTimeoutError(KrovaError):
@@ -212,8 +296,10 @@ class PortWaitTimeout(SshError):
 def error_from_response(response: httpx.Response) -> KrovaError:
     """Build a ``KrovaError`` from a non-2xx response.
 
-    The API sends ``{"error": "text"}``; a few endpoints send ``{"error": {"code", "message"}}``.
-    Anything else (an empty or non-JSON body) falls back to the HTTP reason phrase.
+    The API sends ``{"error": "text"}``, often with a machine-readable ``"code"`` beside it (for
+    example ``{"error": "Cube is paused.", "code": "cube_paused"}``); a few endpoints send
+    ``{"error": {"code", "message"}}``. Anything else (an empty or non-JSON body) falls back to the
+    HTTP reason phrase. ``X-Error-Code`` wins over a code in the body.
     """
     body: Any
     try:
@@ -227,6 +313,8 @@ def error_from_response(response: httpx.Response) -> KrovaError:
         error = body.get("error")
         if isinstance(error, str):
             message = error
+            top_code = body.get("code")
+            code = top_code if isinstance(top_code, str) else None
         elif isinstance(error, dict):
             raw_message = error.get("message")
             raw_code = error.get("code")
@@ -240,4 +328,5 @@ def error_from_response(response: httpx.Response) -> KrovaError:
         code=code,
         request_id=response.headers.get("x-request-id"),
         body=body,
+        headers=response.headers,
     )

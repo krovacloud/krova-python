@@ -50,26 +50,28 @@
   },
   "DELETE /spaces/{spaceId}/cubes/{cubeId}": {
     "method": "cubes.delete",
-    "headers": { "Idempotency-Key": { "skip": "Not wrapped yet: the live API accepts the header here, the SDK does not send it." } }
+    "headers": { "Idempotency-Key": "idempotency_key" }
   },
   "POST /spaces/{spaceId}/cubes/{cubeId}/power-off": {
     "method": "cubes.power_off",
-    "headers": { "Idempotency-Key": { "skip": "Not wrapped yet: the live API accepts the header here, the SDK does not send it." } },
-    "body": { "force": { "skip": "Not wrapped yet: the live API accepts force here, the SDK does not send it." } }
+    "headers": { "Idempotency-Key": "idempotency_key" },
+    "body": { "force": "force" }
   },
   "POST /spaces/{spaceId}/cubes/{cubeId}/wake": {
     "method": "cubes.wake",
-    "headers": { "Idempotency-Key": { "skip": "Not wrapped yet: the live API accepts the header here, the SDK does not send it." } }
+    "headers": { "Idempotency-Key": "idempotency_key" }
   },
   "POST /spaces/{spaceId}/cubes/{cubeId}/restart": {
     "method": "cubes.restart",
-    "headers": { "Idempotency-Key": { "skip": "Not wrapped yet: the live API accepts the header here, the SDK does not send it." } }
+    "headers": { "Idempotency-Key": "idempotency_key" }
   },
   "POST /spaces/{spaceId}/cubes/{cubeId}/pause": {
-    "skip": "Not wrapped yet: krova#930 added pause after v0.5.0; the SDK adds it in a follow-up."
+    "method": "cubes.pause",
+    "headers": { "Idempotency-Key": "idempotency_key" }
   },
   "POST /spaces/{spaceId}/cubes/{cubeId}/resume": {
-    "skip": "Not wrapped yet: krova#930 added resume after v0.5.0; the SDK adds it in a follow-up."
+    "method": "cubes.resume",
+    "headers": { "Idempotency-Key": "idempotency_key" }
   },
   "POST /spaces/{spaceId}/cubes/{cubeId}/resize": {
     "method": "cubes.resize",
@@ -82,18 +84,14 @@
   },
   "GET /spaces/{spaceId}/cubes/{cubeId}/ssh": { "method": "cubes.ssh" },
 
-  "GET /spaces/{spaceId}/cubes/{cubeId}/previews": {
-    "skip": "Not wrapped yet: krova#930 added preview links after v0.5.0; the SDK adds a previews resource in a follow-up."
-  },
+  "GET /spaces/{spaceId}/cubes/{cubeId}/previews": { "method": "previews.list" },
   "POST /spaces/{spaceId}/cubes/{cubeId}/previews": {
-    "skip": "Not wrapped yet: krova#930 added preview links after v0.5.0; the SDK adds a previews resource in a follow-up."
+    "method": "previews.create",
+    "headers": { "Idempotency-Key": "idempotency_key" },
+    "body": { "port": "port", "mode": "mode", "ttlSeconds": "ttl_seconds" }
   },
-  "GET /spaces/{spaceId}/cubes/{cubeId}/previews/{previewId}": {
-    "skip": "Not wrapped yet: krova#930 added preview links after v0.5.0; the SDK adds a previews resource in a follow-up."
-  },
-  "DELETE /spaces/{spaceId}/cubes/{cubeId}/previews/{previewId}": {
-    "skip": "Not wrapped yet: krova#930 added preview links after v0.5.0; the SDK adds a previews resource in a follow-up."
-  },
+  "GET /spaces/{spaceId}/cubes/{cubeId}/previews/{previewId}": { "method": "previews.get" },
+  "DELETE /spaces/{spaceId}/cubes/{cubeId}/previews/{previewId}": { "method": "previews.delete" },
 
   "GET /spaces/{spaceId}/cubes/{cubeId}/domains": { "method": "domains.list" },
   "POST /spaces/{spaceId}/cubes/{cubeId}/domains": {
@@ -170,7 +168,7 @@
   "DELETE /spaces/{spaceId}/cubes/{cubeId}/snapshots/{snapshotId}": { "method": "snapshots.delete" },
   "POST /spaces/{spaceId}/cubes/{cubeId}/restore": {
     "method": "snapshots.restore",
-    "headers": { "Idempotency-Key": { "skip": "Not wrapped yet: the live API accepts the header here, the SDK does not send it." } },
+    "headers": { "Idempotency-Key": "idempotency_key" },
     "body": { "snapshotId": "snapshot_id" }
   },
 

@@ -4,19 +4,22 @@ from __future__ import annotations
 
 import ipaddress
 import os
+from collections.abc import Mapping
 from types import TracebackType
+from typing import Any, Literal
 from urllib.parse import urlsplit
 
 import httpx
 
 from ._generated.api.spaces import get_space as _get_space
 from ._generated.models.space import Space
-from ._http import Transport
+from ._http import DEFAULT_MAX_RETRIES, Transport
 from .backups import Backups, BackupShares
 from .catalog import Catalog
 from .cubes import Cubes
 from .domains import Domains
 from .imports import Imports
+from .previews import Previews
 from .snapshots import Snapshots
 from .tcp_mappings import TcpMappings
 from .templates import Templates
@@ -84,16 +87,22 @@ class Krova:
     host is refused. ``allow_insecure_base_url=True`` lifts that for a local test server.
     ``client.base_url`` holds the value as resolved, before ``/api/v1`` is added.
     ``transport`` replaces the HTTP transport, which is how the tests run without a network.
+    ``max_retries`` (default 2) is how many times a call is sent again after a 429 or 503, waiting
+    the ``Retry-After`` the API sends or else 0.5 s, 1 s, 2 s and so on, never more than 10 s;
+    ``0`` turns retries off. Other statuses and network errors are not retried. ``auth_scheme``
+    is how the key is presented: ``"x-api-key"`` (the default) sends ``X-API-KEY: <key>`` and
+    ``"bearer"`` sends ``Authorization: Bearer <key>``, for a gateway that expects it.
 
-    Resources hang off the client: ``cubes``, ``domains``, ``tcp_mappings``, ``snapshots``,
-    ``templates``, ``backups``, ``backup_shares``, ``imports``, ``webhooks`` and ``catalog``, plus
-    ``get_space()``. The Cube-level ones take the Cube's id. Commands and files run through a
-    Cube's SSH connection: ``client.cubes.connect(...)`` returns a ``CubeShell`` with ``run`` and
-    ``files``.
+    Resources hang off the client: ``cubes``, ``domains``, ``previews``, ``tcp_mappings``,
+    ``snapshots``, ``templates``, ``backups``, ``backup_shares``, ``imports``, ``webhooks`` and
+    ``catalog``, plus ``get_space()``. The Cube-level ones take the Cube's id. Commands and
+    files run through a Cube's SSH connection: ``client.cubes.connect(...)`` returns a
+    ``CubeShell`` with ``run`` and ``files``.
     """
 
     cubes: Cubes
     domains: Domains
+    previews: Previews
     tcp_mappings: TcpMappings
     snapshots: Snapshots
     templates: Templates
@@ -114,6 +123,8 @@ class Krova:
         timeout: float = 30.0,
         transport: httpx.BaseTransport | None = None,
         allow_insecure_base_url: bool = False,
+        max_retries: int = DEFAULT_MAX_RETRIES,
+        auth_scheme: Literal["x-api-key", "bearer"] = "x-api-key",
     ) -> None:
         resolved_key = api_key or os.environ.get("KROVA_API_KEY")
         resolved_space = space_id or os.environ.get("KROVA_SPACE_ID")
@@ -124,10 +135,16 @@ class Krova:
         self.space_id = resolved_space
         self.base_url = _resolve_base_url(base_url, allow_insecure=allow_insecure_base_url)
         self._transport = Transport(
-            api_key=resolved_key, base_url=self.base_url, timeout=timeout, transport=transport
+            api_key=resolved_key,
+            base_url=self.base_url,
+            timeout=timeout,
+            transport=transport,
+            max_retries=max_retries,
+            auth_scheme=auth_scheme,
         )
         self.cubes = Cubes(self._transport, resolved_space)
         self.domains = Domains(self._transport, resolved_space)
+        self.previews = Previews(self._transport, resolved_space)
         self.tcp_mappings = TcpMappings(self._transport, resolved_space)
         self.snapshots = Snapshots(self._transport, resolved_space)
         self.templates = Templates(self._transport, resolved_space)
@@ -142,6 +159,34 @@ class Krova:
         name and expiry. The API resolves it from the key alone, so it needs no ``space_id``."""
         response = self._transport.call(_get_space)
         return Space.from_dict(response.json())
+
+    def request(
+        self,
+        method: str,
+        path: str,
+        *,
+        params: Mapping[str, Any] | None = None,
+        json: Any = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> httpx.Response:
+        """Call any API route by hand and return the ``httpx.Response``, whatever its status.
+
+        The escape hatch for a route the typed methods do not cover yet. ``path`` is relative to
+        ``/api/v1`` and starts with ``/``, for example ``"/spaces/spc_1/cubes"`` (a full URL is
+        refused, so the key cannot go to another host, and so is a ``.`` or ``..`` segment). The
+        key, the base URL and the retries on 429 and 503 apply as for every other call. Unlike
+        them it never raises on an error
+        status: check ``response.is_success``, or turn the response into the SDK's error with
+        ``krova.errors.error_from_response(response)``.
+        """
+        extra: dict[str, Any] = {}
+        if params is not None:
+            extra["params"] = params
+        if json is not None:
+            extra["json"] = json
+        if headers is not None:
+            extra["headers"] = headers
+        return self._transport.request(method, path, **extra)
 
     def close(self) -> None:
         self._transport.close()

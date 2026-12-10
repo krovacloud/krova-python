@@ -1,5 +1,5 @@
 """Cubes: create, read, list, update, resize, idle auto-stop, sandbox options, delete, power off,
-wake, restart, restore, SSH port and info, connect.
+wake, pause, resume, restart, restore, SSH port and info, connect.
 
 Running commands and moving files live in ``shell.py``; ``connect`` here opens that connection.
 """
@@ -33,6 +33,9 @@ from ._generated.api.cubes import (
     post_spaces_space_id_cubes as _create_cube,
 )
 from ._generated.api.cubes import (
+    post_spaces_space_id_cubes_cube_id_pause as _pause,
+)
+from ._generated.api.cubes import (
     post_spaces_space_id_cubes_cube_id_power_off as _power_off,
 )
 from ._generated.api.cubes import (
@@ -40,6 +43,9 @@ from ._generated.api.cubes import (
 )
 from ._generated.api.cubes import (
     post_spaces_space_id_cubes_cube_id_restart as _restart,
+)
+from ._generated.api.cubes import (
+    post_spaces_space_id_cubes_cube_id_resume as _resume,
 )
 from ._generated.api.cubes import (
     post_spaces_space_id_cubes_cube_id_wake as _wake,
@@ -81,6 +87,9 @@ from ._generated.models.post_spaces_space_id_cubes_body_labels import (
 from ._generated.models.post_spaces_space_id_cubes_body_resources import (
     PostSpacesSpaceIdCubesBodyResources,
 )
+from ._generated.models.post_spaces_space_id_cubes_cube_id_power_off_body import (
+    PostSpacesSpaceIdCubesCubeIdPowerOffBody,
+)
 from ._generated.models.post_spaces_space_id_cubes_cube_id_resize_body import (
     PostSpacesSpaceIdCubesCubeIdResizeBody,
 )
@@ -104,13 +113,31 @@ from ._generated.models.put_spaces_space_id_cubes_cube_id_ssh_port_body import (
 )
 from ._generated.types import UNSET, Unset
 from ._http import Transport
-from .errors import CubeFailedError, KrovaError, WaitTimeoutError
-from .shell import CubeShell, open_shell
+from .errors import (
+    CubeFailedError,
+    ExtendRefusedError,
+    KrovaError,
+    WaitTimeoutError,
+    termination_protected_from,
+)
+from .shell import DEFAULT_KEEPALIVE_INTERVAL, CubeShell, open_shell
 
 # States a Cube cannot leave without you doing something, so waiting for "running" is pointless.
+# A resume moves a paused Cube to booting at once, so a Cube still paused is one nobody resumed (or
+# one whose resume the host refused).
 _DEAD_STATES = frozenset(
-    {CubeState.ERROR, CubeState.DELETED, CubeState.STOPPED, CubeState.STOPPING}
+    {
+        CubeState.ERROR,
+        CubeState.DELETED,
+        CubeState.STOPPED,
+        CubeState.STOPPING,
+        CubeState.PAUSED,
+    }
 )
+
+
+def _now() -> datetime.datetime:
+    return datetime.datetime.now(datetime.UTC)
 
 
 def _create_labels(labels: Mapping[str, str]) -> PostSpacesSpaceIdCubesBodyLabels:
@@ -198,6 +225,30 @@ class CubePage:
     total_pages: int
 
 
+def _check_extend(
+    delete_at: datetime.datetime | None, minutes: int, now: datetime.datetime
+) -> tuple[Literal["no-deadline", "earlier"], str] | None:
+    """Why a deadline may not be extended to ``minutes`` from ``now``, or ``None`` when it may.
+    Only a later (or the same) deadline passes."""
+    if delete_at is None:
+        return (
+            "no-deadline",
+            "This Cube has no delete deadline, so there is nothing to extend, and extending would "
+            "create one. To set a deadline, create the Cube with delete_after or use "
+            "cubes.set_delete_after.",
+        )
+    if delete_at.tzinfo is None:
+        delete_at = delete_at.replace(tzinfo=datetime.UTC)
+    if now + datetime.timedelta(minutes=minutes) < delete_at:
+        return (
+            "earlier",
+            f"That would move the deadline earlier: the Cube is deleted at "
+            f"{delete_at.isoformat()}. Extend only makes a deadline later. To shorten it on "
+            "purpose, use cubes.set_delete_after.",
+        )
+    return None
+
+
 # The most Cubes the API returns per page.
 _MAX_PAGE_SIZE = 100
 
@@ -226,7 +277,8 @@ class Cube:
 
     @property
     def state(self) -> str:
-        """One of pending, booting, running, stopped, stopping, resizing, error, deleted."""
+        """One of pending, booting, running, paused, stopped, stopping, resizing, error,
+        deleted."""
         return self.data.state.value
 
     @property
@@ -310,6 +362,7 @@ class Cube:
         passphrase: str | None = None,
         timeout: float = 30.0,
         host_keys: Sequence[HostKey | str] | None = None,
+        keepalive_interval: float = DEFAULT_KEEPALIVE_INTERVAL,
     ) -> CubeShell:
         """Open an SSH connection to this Cube. See ``Cubes.connect``."""
         return self._cubes.connect(
@@ -318,6 +371,7 @@ class Cube:
             passphrase=passphrase,
             timeout=timeout,
             host_keys=host_keys,
+            keepalive_interval=keepalive_interval,
         )
 
     def rename(self, name: str) -> Cube:
@@ -355,6 +409,12 @@ class Cube:
         self.data = self._cubes.set_delete_after(self.id, minutes).data
         return self
 
+    def extend_delete_after(self, minutes: int) -> Cube:
+        """Move the deletion deadline later and return this Cube, updated.
+        See ``Cubes.extend_delete_after``."""
+        self.data = self._cubes.extend_delete_after(self.id, minutes).data
+        return self
+
     def set_sandbox(self, on: bool) -> Cube:
         """Turn the sandbox shortcut on or off and return this Cube, updated.
         See ``Cubes.set_sandbox``."""
@@ -377,27 +437,37 @@ class Cube:
         self.data = self._cubes.update(self.id, **fields).data
         return self
 
-    def power_off(self) -> None:
-        self._cubes.power_off(self.id)
+    def power_off(self, *, force: bool = False, idempotency_key: str | None = None) -> None:
+        """Power this Cube off. See ``Cubes.power_off``."""
+        self._cubes.power_off(self.id, force=force, idempotency_key=idempotency_key)
 
-    def wake(self) -> None:
+    def wake(self, *, idempotency_key: str | None = None) -> None:
         """Start this Cube if it is stopped. See ``Cubes.wake``."""
-        self._cubes.wake(self.id)
+        self._cubes.wake(self.id, idempotency_key=idempotency_key)
 
-    def restart(self) -> str:
+    def pause(self, *, idempotency_key: str | None = None) -> None:
+        """Pause this Cube with its memory. See ``Cubes.pause``."""
+        self._cubes.pause(self.id, idempotency_key=idempotency_key)
+
+    def resume(self, *, idempotency_key: str | None = None) -> None:
+        """Resume this paused Cube. See ``Cubes.resume``."""
+        self._cubes.resume(self.id, idempotency_key=idempotency_key)
+
+    def restart(self, *, idempotency_key: str | None = None) -> str:
         """Cold-restart this Cube and return the job id. See ``Cubes.restart``."""
-        return self._cubes.restart(self.id)
+        return self._cubes.restart(self.id, idempotency_key=idempotency_key)
 
-    def restore(self, snapshot_id: str) -> None:
+    def restore(self, snapshot_id: str, *, idempotency_key: str | None = None) -> None:
         """Restore this Cube from a snapshot. See ``Cubes.restore``."""
-        self._cubes.restore(self.id, snapshot_id)
+        self._cubes.restore(self.id, snapshot_id, idempotency_key=idempotency_key)
 
     def set_ssh_port(self, cube_port: int) -> None:
         """Change the port inside this Cube that SSH forwards to. See ``Cubes.set_ssh_port``."""
         self._cubes.set_ssh_port(self.id, cube_port)
 
-    def delete(self) -> None:
-        self._cubes.delete(self.id)
+    def delete(self, *, idempotency_key: str | None = None) -> None:
+        """Queue this Cube for deletion. See ``Cubes.delete``."""
+        self._cubes.delete(self.id, idempotency_key=idempotency_key)
 
     def wait_until_running(
         self,
@@ -410,8 +480,10 @@ class Cube:
 
         The wait between polls starts at ``poll_interval`` seconds and grows by half each time,
         up to ``max_interval``. Raises ``WaitTimeoutError`` after ``timeout`` seconds, and
-        ``CubeFailedError`` if the Cube lands in ``error``, ``deleted``, ``stopped`` or
-        ``stopping``, since it will not start running by itself from there.
+        ``CubeFailedError`` if the Cube lands in ``error``, ``deleted``, ``stopped``, ``stopping``
+        or ``paused``, since it will not start running by itself from there. After ``resume()``
+        this is the call to wait with: a resume moves the Cube to ``booting`` and it ends
+        ``running``, or back at ``paused`` (or ``stopped``) if the memory could not be loaded.
         """
         deadline = time.monotonic() + timeout
         interval = poll_interval
@@ -420,8 +492,9 @@ class Cube:
             if self.data.state is CubeState.RUNNING:
                 return self
             if self.data.state in _DEAD_STATES:
+                hint = "; call resume() first" if self.data.state is CubeState.PAUSED else ""
                 raise CubeFailedError(
-                    f"Cube {self.id} is {self.state}, so it will not reach running",
+                    f"Cube {self.id} is {self.state}, so it will not reach running{hint}",
                     cube_id=self.id,
                     state=self.state,
                 )
@@ -676,6 +749,26 @@ class Cubes:
         """
         return self.update(cube_id, delete_after=minutes)
 
+    def extend_delete_after(self, cube_id: str, minutes: int) -> Cube:
+        """Move the deletion deadline LATER, to ``minutes`` from now, and return the Cube,
+        updated.
+
+        It reads the Cube first and raises ``ExtendRefusedError``, with nothing changed, when the
+        Cube has no deadline (this would create one: ``reason="no-deadline"``) or when ``minutes``
+        from now is earlier than the current deadline (this would shorten it:
+        ``reason="earlier"``). Use ``set_delete_after`` for those. The read and the change are two
+        requests, so a deadline someone else moved in between is not seen. ``minutes`` must be a
+        whole number (a ``TypeError`` before any request otherwise), 5 to 43200 as for
+        ``set_delete_after``. Needs the ``cube.manage`` permission and ``cube.view``.
+        """
+        if isinstance(minutes, bool) or not isinstance(minutes, int):
+            raise TypeError(f"delete_after must be a whole number of minutes; got {minutes!r}.")
+        current = self.get(cube_id)
+        refusal = _check_extend(current.delete_at, minutes, _now())
+        if refusal is not None:
+            raise ExtendRefusedError(refusal[0], refusal[1], delete_at=current.delete_at)
+        return self.update(cube_id, delete_after=minutes)
+
     def set_sandbox(self, cube_id: str, on: bool) -> Cube:
         """Turn the sandbox shortcut on or off and return the Cube, updated.
 
@@ -736,33 +829,135 @@ class Cubes:
             PostSpacesSpaceIdCubesCubeIdResizeResponse200.from_dict(response.json())
         )
 
-    def delete(self, cube_id: str) -> None:
+    def delete(self, cube_id: str, *, idempotency_key: str | None = None) -> None:
         """Queue the Cube for deletion. A Cube with termination protection raises
-        ``KrovaError`` with status 409 and code ``termination_protected``."""
-        self._transport.call(_delete_cube, self._space_id, cube_id)
+        ``TerminationProtectedError`` (a ``KrovaError`` with status 409 and code
+        ``termination_protected``) with the Cube id and when and by whom the flag was last changed.
 
-    def power_off(self, cube_id: str) -> None:
-        """Queue a power off of a running Cube. The disk is kept."""
-        self._transport.call(_power_off, self._space_id, cube_id)
+        With an ``idempotency_key`` a retry returns the first answer. The API looks the Cube up
+        before the key, so a retry sent after the deletion has finished is a 404 and not a replay:
+        treat that 404 as the delete having completed.
+        """
+        try:
+            self._transport.call(
+                _delete_cube,
+                self._space_id,
+                cube_id,
+                idempotency_key=UNSET if idempotency_key is None else idempotency_key,
+            )
+        except KrovaError as error:
+            protected = termination_protected_from(error, cube_id)
+            if protected is None:
+                raise
+            raise protected from None
 
-    def wake(self, cube_id: str) -> None:
+    def power_off(
+        self, cube_id: str, *, force: bool = False, idempotency_key: str | None = None
+    ) -> None:
+        """Queue a power off of a running Cube. The disk is kept.
+
+        By default the guest is asked to shut down and has about 30 seconds to unmount its disk
+        before the process is killed. ``force=True`` kills the process at once: the guest gets no
+        chance to unmount, so the next start may run a filesystem check. A forced power off while
+        another power off is queued or running for the Cube is refused with 409 and code
+        ``power_off_in_progress``; a graceful one in that case is accepted and covered by the
+        queued one.
+        """
+        body = PostSpacesSpaceIdCubesCubeIdPowerOffBody(force=True) if force else UNSET
+        self._transport.call(
+            _power_off,
+            self._space_id,
+            cube_id,
+            body=body,
+            idempotency_key=UNSET if idempotency_key is None else idempotency_key,
+        )
+
+    def wake(self, cube_id: str, *, idempotency_key: str | None = None) -> None:
         """Queue the start of a stopped Cube. Use ``cube.wait_until_running()`` to wait for it."""
-        self._transport.call(_wake, self._space_id, cube_id)
+        self._transport.call(
+            _wake,
+            self._space_id,
+            cube_id,
+            idempotency_key=UNSET if idempotency_key is None else idempotency_key,
+        )
 
-    def restart(self, cube_id: str) -> str:
+    def pause(self, cube_id: str, *, idempotency_key: str | None = None) -> None:
+        """Queue a pause of a running Cube with its memory, and return at once.
+
+        The memory and device state go to the server's disk and the process ends, so the Cube
+        frees its CPU and RAM and is billed for storage only (its disk, plus the memory file at
+        the same per-GB rate). ``resume`` loads the memory again and the Cube carries on where it
+        left off; open network connections do not survive. A background job does the work: the
+        Cube reads ``stopping`` while it runs and ``paused`` once it is done, and the
+        ``cube.paused`` webhook follows. While it is ``paused`` you can still power it off, delete
+        it, snapshot it, rename it and change its labels; wake, restart, resize, restore, move and
+        ``set_ssh_port`` are refused with 409 and code ``cube_paused``.
+
+        Limits: a Cube with more than 32 GB of RAM cannot be paused (422 ``pause_ram_too_large``),
+        the Free plan cannot pause (403 ``pause_free_plan``), a pause lasts at most 7 days (the
+        Cube is powered off then, with a ``cube.pause_expiring`` webhook about 24 hours before),
+        and a Cube that is not running or already paused answers 409. A server holding as much
+        paused memory as it can, or with no disk room for the file, answers 503 (codes
+        ``pause_host_full`` and ``pause_disk_full``) with ``Retry-After``. 404 with code
+        ``pause_not_available`` means pausing is not turned on for the platform yet.
+        """
+        self._transport.call(
+            _pause,
+            self._space_id,
+            cube_id,
+            idempotency_key=UNSET if idempotency_key is None else idempotency_key,
+        )
+
+    def resume(self, cube_id: str, *, idempotency_key: str | None = None) -> None:
+        """Queue the resume of a paused Cube, and return at once.
+
+        The Cube moves to ``booting`` and ends ``running``, so wait for it with
+        ``cube.wait_until_running()``; the ``cube.resumed`` and ``cube.running`` webhooks follow.
+        It is billed like a start (60-second minimum) and checks your Running Cubes limit and
+        credit balance. A Cube that is not paused answers 409 (code ``not_paused``). A server
+        with no CPU and RAM room answers 503 with code ``host_full`` and ``Retry-After``: the Cube
+        stays paused with its memory kept, so try again. If the memory cannot be loaded, the Cube
+        ends ``stopped`` with its disk intact: wake it to boot it fresh.
+        """
+        self._transport.call(
+            _resume,
+            self._space_id,
+            cube_id,
+            idempotency_key=UNSET if idempotency_key is None else idempotency_key,
+        )
+
+    def restart(self, cube_id: str, *, idempotency_key: str | None = None) -> str:
         """Queue a cold restart of a running Cube and return the id of the background job.
 
         The hypervisor process is stopped and relaunched, so the Cube boots against the host's
         current kernel; disk state is kept. A Cube that is not running, or one already restarting,
         raises ``KrovaError`` with status 409.
         """
-        response = self._transport.call(_restart, self._space_id, cube_id)
+        response = self._transport.call(
+            _restart,
+            self._space_id,
+            cube_id,
+            idempotency_key=UNSET if idempotency_key is None else idempotency_key,
+        )
         return PostSpacesSpaceIdCubesCubeIdRestartResponse200.from_dict(response.json()).job_id
 
-    def restore(self, cube_id: str, snapshot_id: str) -> None:
-        """Queue a restore of the Cube from one of its snapshots (see ``client.snapshots``)."""
+    def restore(
+        self, cube_id: str, snapshot_id: str, *, idempotency_key: str | None = None
+    ) -> None:
+        """Queue a restore of the Cube from one of its snapshots (see ``client.snapshots``).
+
+        A restore moves the Cube to ``stopping`` at once, so a retry without an
+        ``idempotency_key`` is refused with 422 once the first request was accepted. Send a key
+        to make a retry safe.
+        """
         body = PostSpacesSpaceIdCubesCubeIdRestoreBody(snapshot_id=snapshot_id)
-        self._transport.call(_restore, self._space_id, cube_id, body=body)
+        self._transport.call(
+            _restore,
+            self._space_id,
+            cube_id,
+            body=body,
+            idempotency_key=UNSET if idempotency_key is None else idempotency_key,
+        )
 
     def set_ssh_port(self, cube_id: str, cube_port: int) -> None:
         """Set the port INSIDE the Cube that SSH is forwarded to (1 to 65535, default 22).
@@ -785,6 +980,7 @@ class Cubes:
         passphrase: str | None = None,
         timeout: float = 30.0,
         host_keys: Sequence[HostKey | str] | None = None,
+        keepalive_interval: float = DEFAULT_KEEPALIVE_INTERVAL,
     ) -> CubeShell:
         """Open an SSH connection to a running Cube and return a ``CubeShell``.
 
@@ -797,6 +993,12 @@ class Cubes:
         ``HostKeyMismatchError`` is raised; so it is when the API has no keys for the Cube yet.
         ``host_keys`` replaces the keys from the API with ones you hold, as ``HostKey`` objects or
         ``"ssh-ed25519 AAAA..."`` lines. There is no way to turn the check off.
+
+        ``keepalive_interval`` is how often, in seconds, the connection asks the Cube whether it is
+        still there (default 10; ``0`` turns it off). After 3 asks in a row with no answer the
+        connection is dropped, so a Cube that froze or a network that went away ends a running
+        command with ``RunResult.connection_lost`` instead of hanging a ``run`` that has no
+        timeout.
         """
         info = self.ssh(cube_id)
         if not info.host:
@@ -809,4 +1011,5 @@ class Cubes:
             private_key=private_key,
             passphrase=passphrase,
             timeout=timeout,
+            keepalive_interval=keepalive_interval,
         )

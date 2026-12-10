@@ -6,6 +6,7 @@ from .docker import DockerHost, build_docker_host, default_docker_alias, docker_
 from .domains import DomainCreated
 from .errors import (
     CubeFailedError,
+    ExtendRefusedError,
     HostKeyMismatchError,
     KrovaError,
     OutputLimitError,
@@ -19,10 +20,12 @@ from .errors import (
     SshFileNotFoundError,
     SshPermissionError,
     SyncError,
+    TerminationProtectedError,
     WaitTimeoutError,
 )
 from .imports import ImportPart
 from .jobs import RunJobResult, RunJobSpec, run_job
+from .previews import PreviewCreated
 from .processes import (
     CubeProcesses,
     ExitHook,
@@ -43,6 +46,15 @@ from .shell import (
     SpawnedProcess,
 )
 from .sync import SyncResult
+from .webhook_verify import (
+    KrovaWebhookError,
+    VerifyResult,
+    compute_webhook_signature,
+    parse_webhook_signature,
+    verify_webhook,
+    verify_webhook_or_raise,
+    verify_webhook_request,
+)
 from .webhooks import WebhookCreated
 
 __all__ = [
@@ -64,6 +76,7 @@ __all__ = [
     "DockerHost",
     "DomainCreated",
     "ExitHook",
+    "ExtendRefusedError",
     "ExitStatus",
     "FileInfo",
     "HookState",
@@ -72,11 +85,13 @@ __all__ = [
     "ImportPart",
     "Krova",
     "KrovaError",
+    "KrovaWebhookError",
     "LogChunk",
     "OutputStream",
     "OutputLimitError",
     "PortWait",
     "PortWaitTimeout",
+    "PreviewCreated",
     "PrivateKeyError",
     "ProcessError",
     "ProcessInfo",
@@ -96,6 +111,13 @@ __all__ = [
     "StartedProcess",
     "SyncError",
     "SyncResult",
+    "TerminationProtectedError",
+    "VerifyResult",
     "WaitTimeoutError",
     "WebhookCreated",
+    "compute_webhook_signature",
+    "parse_webhook_signature",
+    "verify_webhook",
+    "verify_webhook_or_raise",
+    "verify_webhook_request",
 ]

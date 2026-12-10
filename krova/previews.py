@@ -1,0 +1,135 @@
+"""Private preview links to a port of a Cube: list, create, get and revoke."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Literal
+
+from ._generated.api.previews import (
+    delete_spaces_space_id_cubes_cube_id_previews_preview_id as _revoke_preview,
+)
+from ._generated.api.previews import (
+    get_spaces_space_id_cubes_cube_id_previews as _list_previews,
+)
+from ._generated.api.previews import (
+    get_spaces_space_id_cubes_cube_id_previews_preview_id as _get_preview,
+)
+from ._generated.api.previews import (
+    post_spaces_space_id_cubes_cube_id_previews as _create_preview,
+)
+from ._generated.models.delete_spaces_space_id_cubes_cube_id_previews_preview_id_response_202 import (  # noqa: E501
+    DeleteSpacesSpaceIdCubesCubeIdPreviewsPreviewIdResponse202,
+)
+from ._generated.models.get_spaces_space_id_cubes_cube_id_previews_preview_id_response_200 import (  # noqa: E501
+    GetSpacesSpaceIdCubesCubeIdPreviewsPreviewIdResponse200,
+)
+from ._generated.models.get_spaces_space_id_cubes_cube_id_previews_response_200 import (
+    GetSpacesSpaceIdCubesCubeIdPreviewsResponse200,
+)
+from ._generated.models.post_spaces_space_id_cubes_cube_id_previews_body import (
+    PostSpacesSpaceIdCubesCubeIdPreviewsBody,
+)
+from ._generated.models.post_spaces_space_id_cubes_cube_id_previews_body_mode import (
+    PostSpacesSpaceIdCubesCubeIdPreviewsBodyMode,
+)
+from ._generated.models.post_spaces_space_id_cubes_cube_id_previews_response_202 import (
+    PostSpacesSpaceIdCubesCubeIdPreviewsResponse202,
+)
+from ._generated.models.preview import Preview
+from ._generated.types import UNSET, Unset
+from ._http import Transport
+
+
+@dataclass(frozen=True)
+class PreviewCreated:
+    """A new preview and its private link.
+
+    The link is shown once, in the create response: Krova stores only a hash of its token, so a
+    read never shows it. A retry of the create with the same ``idempotency_key`` returns the
+    preview with ``link`` set to ``None`` and ``link_shown_once`` true; revoke the preview and
+    create another if the link was lost. Anyone who holds the link can open the port until the
+    preview expires or is revoked, so treat it as a password. It is left out of ``repr``, so
+    printing or logging this object does not leak it.
+    """
+
+    preview: Preview
+    link: str | None = field(repr=False)
+    link_shown_once: bool = False
+
+
+class Previews:
+    """``client.previews``: private links to a Cube's ports, for sharing a dev server."""
+
+    def __init__(self, transport: Transport, space_id: str) -> None:
+        self._transport = transport
+        self._space_id = space_id
+
+    def list(self, cube_id: str) -> list[Preview]:
+        """The Cube's previews, newest first, at most 200. A read shows each preview's hostname
+        and state and never its link."""
+        response = self._transport.call(_list_previews, self._space_id, cube_id)
+        return GetSpacesSpaceIdCubesCubeIdPreviewsResponse200.from_dict(response.json()).previews
+
+    def create(
+        self,
+        cube_id: str,
+        *,
+        port: int,
+        mode: Literal["view", "control"] | None = None,
+        ttl_seconds: int | None = None,
+        idempotency_key: str | None = None,
+    ) -> PreviewCreated:
+        """Make a private link to one port of the Cube and return it with the preview.
+
+        The preview starts ``creating``; the link works once ``preview.status`` is ``ready``
+        (the ``cube.preview.created`` webhook, or poll ``get``). Opening it earlier can cache a
+        failed lookup for up to 15 minutes. Open the link in a browser: the first visit trades
+        the token for a cookie. Do not paste it into a command-line tool or script, where it
+        lands in shell history and logs.
+
+        ``port`` is 1 to 65535; ports 22, 2019, 2822, 2823 and 2824 are refused, and so is a Cube
+        whose SSH port was changed. ``mode`` is ``"view"`` (the default) or ``"control"``: it is
+        metadata shown with the preview and restricts nothing. ``ttl_seconds`` is 60 to 604800
+        and defaults to 3600; the link stops working then. A Cube holds at most 25 previews, a
+        Space 100, and a Space can create 30 an hour.
+
+        Errors are ``KrovaError``: 403 with code ``abuse_notice`` (an abuse notice on the Space
+        owner blocks new links), 409 with code ``disabled`` (previews are off), 409 with
+        ``cube_pending_deletion`` or for a suspended Cube, a Cube with no address yet or a cap
+        reached, and 503 with code ``unavailable`` (the preview service is down: retry later).
+        """
+        body = PostSpacesSpaceIdCubesCubeIdPreviewsBody(
+            port=port,
+            mode=UNSET if mode is None else PostSpacesSpaceIdCubesCubeIdPreviewsBodyMode(mode),
+            ttl_seconds=UNSET if ttl_seconds is None else ttl_seconds,
+        )
+        response = self._transport.call(
+            _create_preview,
+            self._space_id,
+            cube_id,
+            body=body,
+            idempotency_key=UNSET if idempotency_key is None else idempotency_key,
+        )
+        parsed = PostSpacesSpaceIdCubesCubeIdPreviewsResponse202.from_dict(response.json())
+        shown_once = parsed.link_shown_once
+        return PreviewCreated(
+            preview=parsed.preview,
+            link=parsed.link,
+            link_shown_once=False if isinstance(shown_once, Unset) else shown_once,
+        )
+
+    def get(self, cube_id: str, preview_id: str) -> Preview:
+        """Read one preview: its status, hostname and expiry. It never carries the link."""
+        response = self._transport.call(_get_preview, self._space_id, cube_id, preview_id)
+        return GetSpacesSpaceIdCubesCubeIdPreviewsPreviewIdResponse200.from_dict(
+            response.json()
+        ).preview
+
+    def delete(self, cube_id: str, preview_id: str) -> Preview:
+        """Revoke a preview and return it. The host is told first and the call repeats until the
+        host confirms, so the preview can read ``revoking`` for a short while. Repeating the call
+        answers the same."""
+        response = self._transport.call(_revoke_preview, self._space_id, cube_id, preview_id)
+        return DeleteSpacesSpaceIdCubesCubeIdPreviewsPreviewIdResponse202.from_dict(
+            response.json()
+        ).preview

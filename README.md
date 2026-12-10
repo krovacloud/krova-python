@@ -2,28 +2,29 @@
 
 The Python SDK for [Krova Cloud](https://krova.cloud). Create and manage Cubes, run commands in them and move files, from your own code or from an AI agent.
 
-- Every public REST operation and option: Cubes, domains, TCP mappings, snapshots, backups and backup shares, webhooks, Cube imports, the catalog and your Space. A test keeps it that way.
-- Cubes: create, get, list, update, rename, resize, set idle auto-stop, delete, power off, wake, restart, restore, set the SSH port, read SSH details and wait until running.
+- Every public REST operation and option except the CLI device login and one deprecated alias: Cubes, domains, preview links, TCP mappings, snapshots, backups and backup shares, webhooks, Cube imports, the catalog and your Space. A test keeps it that way.
+- Cubes: create, get, list, update, rename, resize, set idle auto-stop, delete, power off, wake, pause, resume, restart, restore, set the SSH port, read SSH details and wait until running.
 - Sandboxes: Cubes that delete themselves after a deadline, when stopped or when idle, with labels to find them again.
 - A sandbox from a `krova.yaml` spec: `Sandbox.create`, `sandbox_up`, `sandbox_down` and `sandbox_status` bring up a ready Cube with env vars and secrets, the same file format as the Node SDK.
 - Templates: keep a snapshot as a template and create new Cubes from it.
 - Run commands and move files over the Cube's own SSH, with host keys checked on every connection. Watch output live, and start background processes that keep running after you disconnect.
 - Tools for LangChain, CrewAI and the OpenAI Agents SDK, so an agent gets a Linux machine to work in.
+- Retries on 429 and 503, an SSH keepalive, and a verifier for the `X-Krova-Signature` header of your webhooks.
 
 Also in Node: [`@krovacloud/sdk`](https://www.npmjs.com/package/@krovacloud/sdk), [`@krovacloud/cli`](https://www.npmjs.com/package/@krovacloud/cli) and [`@krovacloud/mcp`](https://www.npmjs.com/package/@krovacloud/mcp). The REST API is documented at [krova.cloud/docs/api](https://krova.cloud/docs/api).
 
 ## Install
 
-Python 3.11 or newer. The current release is `v0.5.0`.
+Python 3.11 or newer. The current release is `v0.6.0`. This README describes `main`: pause and resume, preview links, retries, the webhook verifier, the SSH keepalive, `idempotency_key` on delete, power off, wake, restart and restore, `power_off(force=True)`, `extend_delete_after`, `TerminationProtectedError`, `request` and `auth_scheme` are not in `v0.6.0` and arrive with the next release. To use them now, install from `main`.
 
 ```bash
-pip install "krova @ git+https://github.com/krovacloud/krova-python@v0.5.0"
+pip install "krova @ git+https://github.com/krovacloud/krova-python@v0.6.0"
 ```
 
 Or install the wheel attached to the release:
 
 ```bash
-pip install "https://github.com/krovacloud/krova-python/releases/download/v0.5.0/krova-0.5.0-py3-none-any.whl"
+pip install "https://github.com/krovacloud/krova-python/releases/download/v0.6.0/krova-0.6.0-py3-none-any.whl"
 ```
 
 Every release lists the SHA256 of its wheel and sdist in `SHA256SUMS`. The agent framework extras are in [Agent framework tools](#agent-framework-tools).
@@ -57,7 +58,7 @@ with Krova() as krova:
     cube.delete()
 ```
 
-`Krova(api_key=None, space_id=None, base_url=None)` falls back to `KROVA_API_KEY` and `KROVA_SPACE_ID`. `base_url` is optional: it falls back to `KROVA_BASE_URL`, then to `https://krova.cloud`, and the resolved value is `krova.base_url`. It must be `https`, or `http` only for a loopback host (`localhost`, `127.0.0.1`, `::1`), because the API key travels in every request; `allow_insecure_base_url=True` permits `http` anywhere for a local test server.
+`Krova(api_key=None, space_id=None, base_url=None)` falls back to `KROVA_API_KEY` and `KROVA_SPACE_ID`. `base_url` is optional: it falls back to `KROVA_BASE_URL`, then to `https://krova.cloud`, and the resolved value is `krova.base_url`. It must be `https`, or `http` only for a loopback host (`localhost`, `127.0.0.1`, `::1`), because the API key travels in every request; `allow_insecure_base_url=True` permits `http` anywhere for a local test server. `auth_scheme="bearer"` sends the key as `Authorization: Bearer <key>` instead of the default `X-API-KEY` header, for a gateway that expects it.
 
 `image` is an id from the images catalog (`GET /api/v1/images`), for example `ubuntu-24.04` or `ubuntu-24.04-docker`. Pass exactly one of `image` and `snapshot_id`: see [Templates](#templates). `create` also takes `region`, `user_data` (a cloud-init script), `termination_protection`, `idle_timeout_minutes`, the [sandbox options](#sandboxes) and `idempotency_key`.
 
@@ -74,25 +75,29 @@ with Krova() as krova:
 | `krova.cubes.resize(id, vcpu=..., ram_gb=..., disk_gb=...)` | Queue a resize of the sizes you pass. Returns the queued job: `job_id`, `is_live`, `requires_restart`, `previous` and `requested`. |
 | `krova.cubes.set_idle_timeout(id, minutes)` | Set the idle auto-stop timeout (10 to 10080 minutes), or pass `None` to turn it off. |
 | `krova.cubes.set_delete_after(id, minutes)` | Set the deletion deadline (5 to 43200 minutes from now), or pass `None` to remove it. Calling it again is the keep-alive. |
+| `krova.cubes.extend_delete_after(id, minutes)` | Move the deletion deadline later, to `minutes` from now. Raises `ExtendRefusedError`, and changes nothing, when the Cube has no deadline or the new one would be sooner than the current one; use `set_delete_after` for those. |
 | `krova.cubes.set_sandbox(id, on)` | Turn the sandbox shortcut on or off. |
 | `krova.cubes.set_labels(id, labels)` | Replace the Cube's labels; `{}` clears them. |
 | `krova.cubes.set_termination_protection(id, on)` | Turn termination protection on or off. While it is on, deleting the Cube raises status 409. |
 | `krova.cubes.ssh(id)` | Read the Cube's SSH host, port, user and host keys. |
 | `krova.cubes.set_ssh_port(id, cube_port)` | Set the port inside the Cube that SSH forwards to (default 22). This is not the host port you connect to. |
 | `krova.cubes.connect(id, private_key=...)` | Open an SSH connection to run commands and move files. |
-| `krova.cubes.power_off(id)` | Power the Cube off. |
+| `krova.cubes.power_off(id, force=False)` | Power the Cube off; `force=True` kills the process without waiting for a graceful shutdown. |
 | `krova.cubes.wake(id)` | Start a stopped Cube. |
+| `krova.cubes.pause(id)` | Pause a running Cube with its memory: it frees its CPU and RAM and bills storage only. Returns at once; the Cube reads `stopping` and then `paused`. Answers 404 `pause_not_available` when pausing is switched off. |
+| `krova.cubes.resume(id)` | Resume a paused Cube where it left off. Returns at once; the Cube reads `booting` and then `running`, so follow it with `cube.wait_until_running()`. |
 | `krova.cubes.restart(id)` | Cold-restart a running Cube, which also picks up the host's current kernel. Returns the job id. |
 | `krova.cubes.restore(id, snapshot_id)` | Restore the Cube from one of its snapshots. |
 | `krova.cubes.delete(id)` | Delete the Cube. |
 
-A `Cube` has `id`, `name`, `state`, `public_ipv4`, `ssh_user`, `idle_timeout_minutes`, `last_active_at` and the sandbox fields `sandbox`, `delete_after`, `delete_at`, `delete_when_stopped`, `idle_action`, `auto_snapshots`, `backup_on_delete` and `labels`, and the same actions as methods: `cube.refresh()`, `cube.update(...)`, `cube.rename(name)`, `cube.resize(...)`, `cube.set_idle_timeout(minutes)`, `cube.set_delete_after(minutes)`, `cube.set_sandbox(on)`, `cube.set_labels(labels)`, `cube.set_termination_protection(on)`, `cube.ssh()`, `cube.set_ssh_port(port)`, `cube.connect(...)`, `cube.power_off()`, `cube.wake()`, `cube.restart()`, `cube.restore(snapshot_id)`, `cube.delete()` and `cube.wait_until_running(timeout=300)`.
+A `Cube` has `id`, `name`, `state`, `public_ipv4`, `ssh_user`, `idle_timeout_minutes`, `last_active_at` and the sandbox fields `sandbox`, `delete_after`, `delete_at`, `delete_when_stopped`, `idle_action`, `auto_snapshots`, `backup_on_delete` and `labels`, and the same actions as methods: `cube.refresh()`, `cube.update(...)`, `cube.rename(name)`, `cube.resize(...)`, `cube.set_idle_timeout(minutes)`, `cube.set_delete_after(minutes)`, `cube.extend_delete_after(minutes)`, `cube.set_sandbox(on)`, `cube.set_labels(labels)`, `cube.set_termination_protection(on)`, `cube.ssh()`, `cube.set_ssh_port(port)`, `cube.connect(...)`, `cube.power_off()`, `cube.wake()`, `cube.pause()`, `cube.resume()`, `cube.restart()`, `cube.restore(snapshot_id)`, `cube.delete()` and `cube.wait_until_running(timeout=300)`.
 
-The SDK covers every public operation of the [REST API](https://krova.cloud/docs/api), with every option as a keyword argument, and the SSH session into Cubes and the agent tools built on it. `tests/test_parity.py` checks `openapi.json` against `parity.json`, which maps each operation and each field to a Python method and keyword, so a new API option cannot ship without one. The parts of the API the SDK leaves out are the device login flow behind `krova login`, because you already hold an API key, and the pause, resume and preview-link operations krova#930 added after v0.5.0, which `parity.json` records as skips until they are wrapped. The models the calls return are importable from `krova.models`.
+The SDK covers every public operation of the [REST API](https://krova.cloud/docs/api), with every option as a keyword argument, and the SSH session into Cubes and the agent tools built on it. `tests/test_parity.py` checks `openapi.json` against `parity.json`, which maps each operation and each field to a Python method and keyword, so a new API option cannot ship without one. The SDK leaves out two things: the device login flow behind `krova login`, because you already hold an API key, and `whitelistIps`, a deprecated alias of `whitelisted_ips` that the API keeps for old clients. `parity.json` records both as skips with their reasons. The models the calls return are importable from `krova.models`.
 
 | Resource | Calls |
 | --- | --- |
 | `krova.domains` | `list`, `create`, `update`, `records`, `delete` |
+| `krova.previews` | `list`, `create`, `get`, `delete` |
 | `krova.tcp_mappings` | `list`, `create`, `delete` |
 | `krova.snapshots` | `list`, `create`, `set_template`, `delete`, `restore` |
 | `krova.templates` | `list`, `delete` |
@@ -102,10 +107,15 @@ The SDK covers every public operation of the [REST API](https://krova.cloud/docs
 | `krova.webhooks` | `list`, `get`, `create`, `delete`, `deliveries` |
 | `krova.catalog` | `regions`, `images`, `pricing` |
 | `krova.get_space()` | The Space your API key belongs to |
+| `krova.request(method, path, params=, json=, headers=)` | Any route by hand, for one the typed methods do not cover yet: returns the `httpx.Response` whatever its status |
 
-Every call that creates something takes an `idempotency_key` where the API supports one (Cubes, resizes, domains, TCP mappings, snapshots and backup shares), so a retry returns the original instead of making a second one.
+`krova.request` is the escape hatch, like `raw` in the Node SDK. `path` is relative to `/api/v1` and starts with `/` (`krova.request("GET", "/spaces/spc_1/cubes", params={"limit": 5})`); a full URL or a path with a `.` or `..` segment raises `ValueError`, so the key cannot be sent to another host or outside `/api/v1`. It adds the key, the base URL and the retries on 429 and 503, and it never raises on an error status: check `response.is_success`, or build the SDK's error with `krova.errors.error_from_response(response)`.
 
-Idle auto-stop powers a Cube off after the number of idle minutes you set, and keeps its disk. Set it when you create the Cube (`idle_timeout_minutes=30`) or any time after with `set_idle_timeout`. A resize only changes the sizes you pass; the Cube keeps its current size until the queued job finishes, and disk can only grow.
+Every call that creates or changes something takes an `idempotency_key` where the API supports one (create, resize, delete, power off, wake, pause, resume, restart and restore of a Cube, preview links, domains, TCP mappings, snapshots and backup shares), so a retry returns the original instead of doing it a second time. `krova.cubes.power_off(id, force=True)` skips the graceful shutdown and kills the Cube's process at once, so the next start may run a filesystem check; it is refused with status 409 and code `power_off_in_progress` while another power off is queued or running. A `delete` retried after the deletion finished answers 404 and not a replay: treat it as done.
+
+Idle auto-stop acts after the number of idle minutes you set: it powers the Cube off and keeps its disk, or pauses it with `idle_action="pause"`, or deletes it with `idle_action="delete"`. Set it when you create the Cube (`idle_timeout_minutes=30`) or any time after with `set_idle_timeout`. A resize only changes the sizes you pass; the Cube keeps its current size until the queued job finishes, and disk can only grow.
+
+A paused Cube keeps its memory on its server's disk, so its processes and in-memory state are intact after `resume`; open network connections are reset. A Cube with more than 32 GB of RAM cannot be paused, the Free plan cannot pause, and a pause lasts at most 7 days (the Cube is then powered off, with a `cube.pause_expiring` webhook about 24 hours before). While a Cube is `paused` you can still power it off, delete it, snapshot it, rename it and change its labels; `wake`, `restart`, `resize`, `restore` and `set_ssh_port` raise `KrovaError` with status 409 and code `cube_paused`. A resume that finds no room on the Cube's server raises status 503 with code `host_full` and leaves the Cube paused: try again. `idle_action="pause"` (with `idle_timeout_minutes`) makes idle auto-stop pause the Cube instead of powering it off. Pausing can be switched off for the platform: then `pause` raises status 404 with code `pause_not_available` (the same code, with status 409, means this Cube's server cannot pause), and `resume` still works for a Cube that is already paused. `wait_until_running()` raises `CubeFailedError` for a Cube that is `paused`, because it will not start by itself. The error `code` is read from the `X-Error-Code` header, from `error.code` in the body or from `code` beside `error`.
 
 ## Sandboxes
 
@@ -249,6 +259,17 @@ print(krova.domains.records(cube.id, created.domain.id).summary.complete)  # is 
 krova.domains.delete(cube.id, created.domain.id)
 ```
 
+Preview links. A preview is a private link to one port of a Cube, for sharing a dev server. The link comes back once, on `create`: Krova stores only a hash of its token, so a read (`list`, `get`) never shows it, and a retry of the create with the same `idempotency_key` returns the preview with `link=None` and `link_shown_once=True`. Revoke the preview and create another if you lost it. The link is a bearer token, so it is left out of `repr` and you should share it as you would a password. A preview starts `creating` and the link works once `status` is `ready` (the `cube.preview.created` webhook, or poll `get`); `cube.preview.expired` and `cube.preview.revoked` are the other events. `mode` (`"view"` or `"control"`) is metadata and restricts nothing, and `ttl_seconds` (60 to 604800, default 3600) is how long the link lasts. A Cube holds at most 25 previews and a Space 100, and a Space can create 30 an hour. A create can be refused with status 403 and code `abuse_notice`, 409 with `disabled` (previews are off) or `cube_pending_deletion`, or 503 with `unavailable` (retry later). `delete` revokes and returns the preview, which can read `revoking` until the host confirms.
+
+```python
+created = krova.previews.create(cube.id, port=3000, ttl_seconds=7200)
+print(created.link)  # shown once: open it in a browser, not in curl or a script
+print(krova.previews.get(cube.id, created.preview.id).status.value)  # "creating", then "ready"
+for preview in krova.previews.list(cube.id):
+    print(preview.hostname, preview.expires_at)
+krova.previews.delete(cube.id, created.preview.id)
+```
+
 TCP mappings and snapshots:
 
 ```python
@@ -282,6 +303,24 @@ print(created.secret)  # store it now: it is not returned again
 for delivery in krova.webhooks.deliveries(created.webhook.id, limit=20):
     print(delivery.event, delivery.status.value, delivery.response_status)
 ```
+
+Verifying a delivery. Krova signs each delivery: `X-Krova-Signature: t=<unix seconds>,v1=<hex>`, where `v1` is the lowercase hex of `HMAC_SHA256(secret, "<t>." + body)`. `verify_webhook_request` checks it against the raw request body, in constant time, and refuses a `t` more than 300 seconds from now (`tolerance_seconds=` changes the window). It is the same check as `@krovacloud/webhook` in Node and uses only the standard library. Pass the body exactly as it arrived: a body that was parsed and written out again no longer matches.
+
+```python
+from krova import verify_webhook_request
+
+# in your handler (Flask shown; request.headers, a dict or httpx.Headers all work)
+result = verify_webhook_request(
+    payload=request.get_data(),  # the raw bytes, not request.json
+    headers=request.headers,
+    secret=signing_secret,  # created.secret from webhooks.create
+)
+if not result.valid:
+    abort(401)  # result.reason: "malformed_header", "timestamp_out_of_tolerance" or "invalid_signature"
+print(result.event, result.delivery, result.timestamp)  # from X-Krova-Event, X-Krova-Delivery and t=
+```
+
+`verify_webhook(payload=, signature=, secret=)` takes the header value itself and returns the same `VerifyResult` without the event and delivery. `verify_webhook_or_raise(...)` raises `KrovaWebhookError` (with `.reason`) instead and returns the timestamp. `parse_webhook_signature` and `compute_webhook_signature` are the two steps on their own. The signature is checked after the timestamp, and a delivery whose timestamp is outside the window is refused even when its signature is genuine.
 
 Importing a `.cube` archive. `check_config` checks the size and image against what the API accepts, before you upload. `upload_parts` sends the file to the upload URLs, four parts at a time and without your API key, and `complete` takes the size and image the archive's manifest holds. The upload URLs expire after an hour, and a failed upload cancels the import so nothing half-uploaded stays behind. A refused `complete` does not: the import stays open for you to fix the cause and call `complete` again, and the server clears stale imports.
 
@@ -331,6 +370,8 @@ with krova.cubes.connect(cube.id, private_key=open("id_ed25519").read()) as shel
 ```
 
 `cube.connect(...)` does the same. `private_key` is an OpenSSH or PEM string (Ed25519, ECDSA or RSA) or a `paramiko.PKey`; add `passphrase=` for an encrypted key. Your SSH agent and `~/.ssh` are not used.
+
+The connection sends an SSH keepalive every 10 seconds (`keepalive_interval=`, in seconds; `0` turns it off) and is dropped after 3 in a row get no answer, as in the Node SDK. So a Cube that froze or a network that went away ends a `run` that has no `timeout` after 30 to 40 seconds instead of hanging it. That `run` returns normally with `RunResult.connection_lost` true and `exit_code` -1: the output is only what arrived before the drop, and the command may still be running on the Cube. A command that was ended by a signal is not `connection_lost`. Open a new connection to carry on.
 
 `run` takes a string, which the remote shell runs as written, or a list, where each item is quoted as one argument. `cwd` and `env` values are quoted for you, and env names must match `[A-Za-z_][A-Za-z0-9_]*`. `env` values go into the remote command line, where the Cube's `ps` shows them: pass secrets as files or on `stdin`, not as environment variables. A non-zero exit code comes back in `RunResult.exit_code` and does not raise; `RunTimeoutError` is raised when `timeout` runs out, and `max_output_bytes=` stops a command that prints too much (see [Live output](#live-output)). File paths go to SFTP as written, with no `~` expansion.
 
@@ -492,7 +533,7 @@ except PortWaitTimeout as error:
 shell.processes.wait_for_port(5432, timeout=60)  # for a process started elsewhere
 ```
 
-The webhook body is JSON: `{"type": "process.exited", "processId", "name", "exitCode", "signal", "startedAt", "exitedAt", "cubeHostname"}`, with `startedAt` and `exitedAt` as UTC `YYYY-MM-DDTHH:MM:SSZ`, `name` and `signal` `null` when there are none, and `signal` set to the signal `processes.kill` was asked to send (the one requested, not proof that it ended the process: a command that handles it and exits later by itself gets `null`). It is sent after `exit` is written. The headers are `Content-Type: application/json`, `X-Krova-Event: process.exited` and `X-Krova-Delivery: <process id>`. With a `secret` the request is signed exactly like Krova's own webhooks, so the [`@krovacloud/webhook`](https://www.npmjs.com/package/@krovacloud/webhook) verifier accepts it: `X-Krova-Signature: t=<unix seconds>,v1=<hex>`, where `v1` is the lowercase hex of `HMAC_SHA256(secret, "<t>." + body)`, and a receiver should reject a `t` more than 300 seconds old. The signature uses the Cube's clock, so keep it within 5 minutes of the receiver's, or the receiver will reject a correct signature as too old.
+The webhook body is JSON: `{"type": "process.exited", "processId", "name", "exitCode", "signal", "startedAt", "exitedAt", "cubeHostname"}`, with `startedAt` and `exitedAt` as UTC `YYYY-MM-DDTHH:MM:SSZ`, `name` and `signal` `null` when there are none, and `signal` set to the signal `processes.kill` was asked to send (the one requested, not proof that it ended the process: a command that handles it and exits later by itself gets `null`). It is sent after `exit` is written. The headers are `Content-Type: application/json`, `X-Krova-Event: process.exited` and `X-Krova-Delivery: <process id>`. With a `secret` the request is signed exactly like Krova's own webhooks, so the [`@krovacloud/webhook`](https://www.npmjs.com/package/@krovacloud/webhook) verifier and `krova.verify_webhook_request` accept it: `X-Krova-Signature: t=<unix seconds>,v1=<hex>`, where `v1` is the lowercase hex of `HMAC_SHA256(secret, "<t>." + body)`, and a receiver should reject a `t` more than 300 seconds old. The signature uses the Cube's clock, so keep it within 5 minutes of the receiver's, or the receiver will reject a correct signature as too old.
 
 The Cube does the sending, from the wrapper that records the exit. It uses `curl` (run with `-q -g`, so no `~/.curlrc` and no URL globbing), else GNU `wget` (a `wget` whose `--version` does not say GNU Wget, such as BusyBox's, is skipped), else `python3`, and it signs with `sha256sum` and `od`, so nothing is installed. It makes up to 3 attempts, waiting 1 s then 5 s, with a 10 s timeout each (`wget` and `python3` also run under `timeout 12` when the Cube has `timeout`), treats anything but a 2xx as a failure, never follows a redirect, then gives up. With a `secret` and no `od`, `sha256sum` or `date` on the Cube it sends nothing and logs `attempt=1 tool=none status=- at=<epoch> reason=missing_<tool>` and then `gave_up`, which `hook` reads as `HookState(delivered=False, status=None, attempts=1)`. Only `https://` URLs are accepted, plus `http://` for `localhost` and `127.0.0.1`. The URL is read the way Node's `new URL` reads it and stored in that form, so `http://127.1/` is accepted as `http://127.0.0.1/`, exactly as in the Node SDK (a host with a percent escape or non-ASCII characters is refused here, where Node would decode it). The secret and the URL go in over stdin into mode 600 files (`hook` and `hook.url` in the process directory) and are never in a command line or in `ps`. When the sender is done, delivered or not, it deletes `hook` (the secret) and `hook.url`; `hook.log` stays. Every attempt is logged to `hook.log` as `attempt=<n> tool=<curl|wget|python3|none> status=<code or -> at=<epoch>` and a final `gave_up at=<epoch>`; `get` and `list` read it into `ProcessInfo.hook`, a `HookState(delivered, status, attempts)`, which is `None` for a process with no webhook. A URL that carries credentials (`https://user:pass@host/...`) raises `ValueError` before anything is sent, because `curl` would show them in `ps`; put a token in the path or query, or use the `secret`. `remove` raises `ProcessError` (the same type as for a running process; there is no separate `ProcessRunning`) while the webhook is still being delivered: the process has exited, `hook.log` shows neither a 2xx nor `gave_up`, and the exit is under two minutes old. After that, a delivery whose sender died no longer blocks it.
 
@@ -504,7 +545,7 @@ Give an agent three tools bound to one open `CubeShell`: `krova_run(command, cwd
 
 Each framework is an optional extra. `krova[crewai]` and `krova[openai-agents]` need different `openai` majors, so install only one of those two in an environment.
 
-LangChain (`pip install "krova[langchain] @ git+https://github.com/krovacloud/krova-python@v0.5.0"`):
+LangChain (`pip install "krova[langchain] @ git+https://github.com/krovacloud/krova-python@v0.6.0"`):
 
 ```python
 from krova.integrations.langchain import krova_tools
@@ -513,7 +554,7 @@ with krova.cubes.connect(cube.id, private_key=key) as shell:
     tools = krova_tools(shell)  # list of BaseTool, for example model.bind_tools(tools)
 ```
 
-CrewAI (`pip install "krova[crewai] @ git+https://github.com/krovacloud/krova-python@v0.5.0"`):
+CrewAI (`pip install "krova[crewai] @ git+https://github.com/krovacloud/krova-python@v0.6.0"`):
 
 ```python
 from crewai import Agent
@@ -523,7 +564,7 @@ with krova.cubes.connect(cube.id, private_key=key) as shell:
     coder = Agent(role="Engineer", goal="Fix the build", backstory="...", tools=krova_tools(shell))
 ```
 
-OpenAI Agents SDK (`pip install "krova[openai-agents] @ git+https://github.com/krovacloud/krova-python@v0.5.0"`):
+OpenAI Agents SDK (`pip install "krova[openai-agents] @ git+https://github.com/krovacloud/krova-python@v0.6.0"`):
 
 ```python
 from agents import Agent, Runner
@@ -536,13 +577,15 @@ with krova.cubes.connect(cube.id, private_key=key) as shell:
 
 ## Errors
 
-A failed call raises `krova.KrovaError` with `status`, `code`, `message`, `request_id` and `body` (the parsed JSON response, or `None`). `code` is set only when the API sends one, in an `X-Error-Code` header or in an `{"error": {"code": ...}}` body; most errors have no code. `request_id` is read from an `X-Request-Id` response header. The Krova API does not send that header today, so `request_id` is `None`. When you contact [support](https://krova.cloud/contact), give the `message`, `status`, the Cube id and the time of the call. Deleting a Cube with termination protection raises the error with status 409 and code `termination_protected`. An API key limited to one Cube gets 403 with code `forbidden_cube_scoped_key` on Space-wide calls such as `templates.list` and `snapshots.set_template`, and may still read its Space (`get_space`) and call the hosted MCP.
+A failed call raises `krova.KrovaError` with `status`, `code`, `message`, `request_id`, `body` (the parsed JSON response, or `None`) and `headers` (the response headers, case-insensitive, empty for an error the SDK raised itself). `code` is set only when the API sends one, in an `X-Error-Code` header, in an `{"error": {"code": ...}}` body or as `code` beside the error text (`{"error": "...", "code": "cube_paused"}`); most errors have no code. `request_id` is read from an `X-Request-Id` response header. The Krova API does not send that header today, so `request_id` is `None`. When you contact [support](https://krova.cloud/contact), give the `message`, `status`, the Cube id and the time of the call. Deleting a Cube with termination protection raises `TerminationProtectedError` (a `KrovaError` with status 409 and code `termination_protected`) with `cube_id` and, when the API says, `changed_at` and `changed_by`. An API key limited to one Cube gets 403 with code `forbidden_cube_scoped_key` on Space-wide calls such as `templates.list` and `snapshots.set_template`, and may still read its Space (`get_space`) and call the hosted MCP.
 
 Status 429 means you hit a limit. Each API key may make 600 requests per minute. Each Space also has limits set by its plan, counted per Space and not per API key or per address. Starting and stopping Cubes share one per-minute limit of 10, 10, 30, 150 and 500 for the Free, Lite, Hobby, Scale and Fleet plans, and other changes (snapshots, resizing, domains, backups, webhooks and the like) have a separate per-minute limit of the same size. Creating a Cube, including importing, cloning and redeploying one, has a per-minute limit of 5, 10, 60, 300 and 600 for those plans and a per-month limit of 100 on Free, 1,000 on Lite, and no cap on Hobby, Scale and Fleet. Deleted Cubes count toward the create limits, so deleting a Cube does not free a slot.
 
-Every 429 carries a `Retry-After` header with the seconds to wait, but `KrovaError` does not keep response headers. For a create over its limit, `message` names the plan and the allowance. On a plan that allows no new Cubes the header is left out, because waiting does not help. The SDK does not retry for you, so back off before you call again.
+Every 429 carries a `Retry-After` header with the seconds to wait, and `KrovaError.headers` keeps it (`error.headers.get("retry-after")`), as it keeps `Idempotency-Replayed` on a replayed answer. For a create over its limit, `message` names the plan and the allowance. On a plan that allows no new Cubes the header is left out, because waiting does not help.
 
-`wait_until_running` raises `WaitTimeoutError` on timeout and `CubeFailedError` if the Cube ends up in `error`, `deleted`, `stopped` or `stopping`. Both are `KrovaError` subclasses, as are `SshError`, `RunJobError` and, through `SshError`, `HostKeyMismatchError`, `PrivateKeyError`, `RunTimeoutError`, `ProcessError`, `PortWaitTimeout`, `SyncError` and the file errors `SshFileError`, `SshFileNotFoundError` and `SshPermissionError`. Catch `SshError` for anything that went wrong over the Cube's own SSH; its messages name the path or the Cube and never hold a key or a secret. The sandbox layer adds `SpecError` (also a `ValueError`, with `issues`; `SecretsError` is one), `SandboxError`, `SandboxUpError` and `SandboxDownError`, all `KrovaError` subclasses in `krova.sandbox`, and `RemoteCommandError`, an `SshError`.
+The SDK retries a call that got a 429 or a 503, as the Node SDK does: `Krova(max_retries=2)` is the default, and `0` turns it off. Each retry waits for the `Retry-After` the API sent (seconds or an HTTP date), or else 0.5 s, then 1 s, then 2 s and so on, and never more than 10 s, even when the server asks for longer. A retry sends the same request with the same body and `Idempotency-Key`. When the retries run out, the last answer is raised as the `KrovaError`. Every method is retried, not only the ones with an `idempotency_key`, because the API documents its 429 and 503 as "try again later" refusals (a create over a limit, a pause on a full server) and answers them instead of doing the work. A 503 sent by something in front of the API is not under that promise, so send an `idempotency_key` on a call you cannot afford to run twice. Other statuses and network errors (a refused connection, a timeout) are not retried, so a request that may have reached the API is not sent twice.
+
+`wait_until_running` raises `WaitTimeoutError` on timeout and `CubeFailedError` if the Cube ends up in `error`, `deleted`, `stopped`, `stopping` or `paused`. Both are `KrovaError` subclasses, as are `TerminationProtectedError`, `ExtendRefusedError` (`reason` is `"no-deadline"` or `"earlier"`; nothing was sent), `SshError`, `RunJobError` and, through `SshError`, `HostKeyMismatchError`, `PrivateKeyError`, `RunTimeoutError`, `ProcessError`, `PortWaitTimeout`, `SyncError` and the file errors `SshFileError`, `SshFileNotFoundError` and `SshPermissionError`. Catch `SshError` for anything that went wrong over the Cube's own SSH; its messages name the path or the Cube and never hold a key or a secret. The sandbox layer adds `SpecError` (also a `ValueError`, with `issues`; `SecretsError` is one), `SandboxError`, `SandboxUpError` and `SandboxDownError`, all `KrovaError` subclasses in `krova.sandbox`, and `RemoteCommandError`, an `SshError`. `KrovaWebhookError`, raised by `verify_webhook_or_raise`, is a plain `Exception` and not a `KrovaError`, because no API call failed.
 
 ## Development
 
@@ -563,7 +606,7 @@ scripts/generate.sh
 
 CI keeps three things in step. `scripts/check_openapi_drift.py` fails when `openapi.json` no longer matches the live spec (exit 1; exit 2 means it could not reach the spec, which is a warning and never a pass). A step regenerates `krova/_generated` and fails on any diff. `tests/test_parity.py` fails when an operation or option in `openapi.json` has no Python method or keyword in `parity.json`. When the snapshot is ahead of the live API, `openapi-pending.json` lists the spec pointers allowed to differ; empty it after the API deploys.
 
-The hand-written API is `krova/client.py`, one module per resource (`cubes.py`, `domains.py`, `tcp_mappings.py`, `snapshots.py`, `templates.py`, `backups.py`, `imports.py`, `webhooks.py` and `catalog.py`), `krova/models.py`, `krova/shell.py`, `krova/processes.py`, `krova/sync.py`, `krova/jobs.py`, `krova/docker.py`, `krova/errors.py` and the `krova/sandbox/` package (the spec reader, hash, secrets, `sandbox_up`, `sandbox_down` and `sandbox_status`, with the shipped schema `krova-spec-v1.json`). `scripts/check_spec_drift.py` compares the schema and `tests/data/node-vectors.json` with krova-node's files; CI runs it and treats exit 2 (could not reach them) as a warning, never as a pass. The tests in `tests/test_live_exec.py`, `tests/test_processes.py`, `tests/test_sync.py` and `tests/test_run_job.py` run real shell commands behind a local SSH server (`tests/exec_server.py`), `tests/test_sandbox_up.py` does the same behind a mock Krova API (`tests/sandbox_fixture.py`), and `tests/test_sshd.py`, `tests/test_files_sshd.py`, `tests/test_sync_sshd.py` and `tests/test_sandbox_sshd.py` use a real OpenSSH `sshd` when one is installed and skip otherwise; `setsid` is Linux only, so the process tests skip on macOS, and the sync tests need `sha256sum`, which macOS lacks, so run them in a Linux container there. `tests/test_parity_ssh.py` keeps `parity-ssh.json` (the features that go over SSH and have no REST operation) in step with the code and this README.
+The hand-written API is `krova/client.py`, one module per resource (`cubes.py`, `domains.py`, `previews.py`, `tcp_mappings.py`, `snapshots.py`, `templates.py`, `backups.py`, `imports.py`, `webhooks.py` and `catalog.py`), `krova/webhook_verify.py` (the signature verifier), `krova/models.py`, `krova/shell.py`, `krova/processes.py`, `krova/sync.py`, `krova/jobs.py`, `krova/docker.py`, `krova/errors.py` and the `krova/sandbox/` package (the spec reader, hash, secrets, `sandbox_up`, `sandbox_down` and `sandbox_status`, with the shipped schema `krova-spec-v1.json`). `scripts/check_spec_drift.py` compares the schema and `tests/data/node-vectors.json` with krova-node's files; CI runs it and treats exit 2 (could not reach them) as a warning, never as a pass. The tests in `tests/test_live_exec.py`, `tests/test_processes.py`, `tests/test_sync.py` and `tests/test_run_job.py` run real shell commands behind a local SSH server (`tests/exec_server.py`), `tests/test_sandbox_up.py` does the same behind a mock Krova API (`tests/sandbox_fixture.py`), and `tests/test_sshd.py`, `tests/test_files_sshd.py`, `tests/test_sync_sshd.py` and `tests/test_sandbox_sshd.py` use a real OpenSSH `sshd` when one is installed and skip otherwise; `setsid` is Linux only, so the process tests skip on macOS, and the sync tests need `sha256sum`, which macOS lacks, so run them in a Linux container there. `tests/test_parity_ssh.py` keeps `parity-ssh.json` (the features that go over SSH and have no REST operation) in step with the code and this README.
 
 ## Releasing
 
