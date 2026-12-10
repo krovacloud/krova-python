@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from typing import Any
 
 import httpx
@@ -26,7 +27,9 @@ class KrovaError(Exception):
     ``status`` is the HTTP status code, or ``None`` for errors raised by the SDK itself
     (a wait that timed out). ``code`` is a machine-readable error code when the API sends one,
     for example ``termination_protected``. ``request_id`` is the ``X-Request-Id`` response
-    header; quote it when you contact support.
+    header; quote it when you contact support. ``headers`` holds the response headers (names are
+    case-insensitive; empty for an error the SDK raised itself), so ``Retry-After`` and
+    ``Idempotency-Replayed`` can be read: ``error.headers.get("retry-after")``.
     """
 
     def __init__(
@@ -37,6 +40,7 @@ class KrovaError(Exception):
         code: str | None = None,
         request_id: str | None = None,
         body: Any = None,
+        headers: Mapping[str, str] | None = None,
     ) -> None:
         super().__init__(message)
         self.message = message
@@ -44,6 +48,7 @@ class KrovaError(Exception):
         self.code = code
         self.request_id = request_id
         self.body = body
+        self.headers = httpx.Headers(headers)
 
     def __str__(self) -> str:
         parts = [self.message]
@@ -244,4 +249,5 @@ def error_from_response(response: httpx.Response) -> KrovaError:
         code=code,
         request_id=response.headers.get("x-request-id"),
         body=body,
+        headers=response.headers,
     )

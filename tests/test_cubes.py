@@ -54,12 +54,15 @@ class Recorder:
         return self.responses.pop(0)
 
 
-def make_client(*responses: httpx.Response) -> tuple[Krova, Recorder]:
+def make_client(*responses: httpx.Response, max_retries: int = 0) -> tuple[Krova, Recorder]:
+    """A client on a queue of canned answers. Retries are off, so a 429 or 503 reaches the test
+    as the error it is; ``tests/test_retries.py`` covers the retries."""
     recorder = Recorder(*responses)
     client = Krova(
         api_key="kro_test",
         space_id="spc_1",
         transport=httpx.MockTransport(recorder),
+        max_retries=max_retries,
     )
     return client, recorder
 

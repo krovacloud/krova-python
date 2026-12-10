@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import datetime
+import email.utils
+import math
+import time
 from typing import Any, Protocol
 
 import httpx
@@ -11,6 +15,37 @@ from ._generated.types import UNSET
 from .errors import error_from_response
 
 API_PATH = "/api/v1"
+
+# The same numbers as retryMiddleware in the Node SDK (packages/sdk/src/client.ts).
+RETRYABLE_STATUSES = frozenset({429, 503})
+DEFAULT_MAX_RETRIES = 2
+BASE_BACKOFF_SECONDS = 0.5
+MAX_BACKOFF_SECONDS = 10.0
+
+
+def parse_retry_after(value: str | None) -> float | None:
+    """The seconds a ``Retry-After`` header asks for: whole seconds or an HTTP date (RFC 9110).
+
+    ``None`` when the header is missing or unreadable, so the caller backs off on its own. A date
+    in the past is 0.
+    """
+    if not value or not value.strip():
+        return None
+    text = value.strip()
+    if "_" not in text:
+        try:
+            seconds = float(text)
+        except ValueError:
+            pass
+        else:
+            return max(0.0, seconds) if math.isfinite(seconds) else None
+    try:
+        when = email.utils.parsedate_to_datetime(text)
+    except (TypeError, ValueError):
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=datetime.UTC)
+    return max(0.0, when.timestamp() - time.time())
 
 
 class Operation(Protocol):
@@ -70,7 +105,9 @@ class Transport:
         base_url: str,
         timeout: float,
         transport: httpx.BaseTransport | None = None,
+        max_retries: int = DEFAULT_MAX_RETRIES,
     ) -> None:
+        self._max_retries = max(0, max_retries)
         httpx_args: dict[str, Any] = {}
         if transport is not None:
             httpx_args["transport"] = transport
@@ -85,9 +122,27 @@ class Transport:
 
     def call(self, operation: Operation, *args: Any, **kwargs: Any) -> httpx.Response:
         request = operation._get_kwargs(*args, **kwargs)
-        response = self._client.get_httpx_client().request(**request)
+        response = self._send(request)
         if not response.is_success:
             raise error_from_response(response)
+        return response
+
+    def _send(self, request: dict[str, Any]) -> httpx.Response:
+        """Send the request, and send it again after a 429 or 503, as the Node SDK does.
+
+        Both statuses mean the API did not do the work, and a request sent again is the same
+        request, with the same body and ``Idempotency-Key``. Network errors are not retried.
+        """
+        client = self._client.get_httpx_client()
+        response = client.request(**request)
+        for attempt in range(1, self._max_retries + 1):
+            if response.status_code not in RETRYABLE_STATUSES:
+                break
+            backoff = min(BASE_BACKOFF_SECONDS * 2 ** (attempt - 1), MAX_BACKOFF_SECONDS)
+            retry_after = parse_retry_after(response.headers.get("retry-after"))
+            # The cap also holds for a server-sent Retry-After, so a bad server cannot park us.
+            time.sleep(min(backoff if retry_after is None else retry_after, MAX_BACKOFF_SECONDS))
+            response = client.request(**request)
         return response
 
     def close(self) -> None:

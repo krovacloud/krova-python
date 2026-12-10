@@ -11,7 +11,7 @@ import httpx
 
 from ._generated.api.spaces import get_space as _get_space
 from ._generated.models.space import Space
-from ._http import Transport
+from ._http import DEFAULT_MAX_RETRIES, Transport
 from .backups import Backups, BackupShares
 from .catalog import Catalog
 from .cubes import Cubes
@@ -85,6 +85,9 @@ class Krova:
     host is refused. ``allow_insecure_base_url=True`` lifts that for a local test server.
     ``client.base_url`` holds the value as resolved, before ``/api/v1`` is added.
     ``transport`` replaces the HTTP transport, which is how the tests run without a network.
+    ``max_retries`` (default 2) is how many times a call is sent again after a 429 or 503, waiting
+    the ``Retry-After`` the API sends or else 0.5 s, 1 s, 2 s and so on, never more than 10 s;
+    ``0`` turns retries off. Other statuses and network errors are not retried.
 
     Resources hang off the client: ``cubes``, ``domains``, ``previews``, ``tcp_mappings``,
     ``snapshots``, ``templates``, ``backups``, ``backup_shares``, ``imports``, ``webhooks`` and
@@ -116,6 +119,7 @@ class Krova:
         timeout: float = 30.0,
         transport: httpx.BaseTransport | None = None,
         allow_insecure_base_url: bool = False,
+        max_retries: int = DEFAULT_MAX_RETRIES,
     ) -> None:
         resolved_key = api_key or os.environ.get("KROVA_API_KEY")
         resolved_space = space_id or os.environ.get("KROVA_SPACE_ID")
@@ -126,7 +130,11 @@ class Krova:
         self.space_id = resolved_space
         self.base_url = _resolve_base_url(base_url, allow_insecure=allow_insecure_base_url)
         self._transport = Transport(
-            api_key=resolved_key, base_url=self.base_url, timeout=timeout, transport=transport
+            api_key=resolved_key,
+            base_url=self.base_url,
+            timeout=timeout,
+            transport=transport,
+            max_retries=max_retries,
         )
         self.cubes = Cubes(self._transport, resolved_space)
         self.domains = Domains(self._transport, resolved_space)
