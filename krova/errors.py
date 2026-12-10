@@ -212,8 +212,10 @@ class PortWaitTimeout(SshError):
 def error_from_response(response: httpx.Response) -> KrovaError:
     """Build a ``KrovaError`` from a non-2xx response.
 
-    The API sends ``{"error": "text"}``; a few endpoints send ``{"error": {"code", "message"}}``.
-    Anything else (an empty or non-JSON body) falls back to the HTTP reason phrase.
+    The API sends ``{"error": "text"}``, often with a machine-readable ``"code"`` beside it (for
+    example ``{"error": "Cube is paused.", "code": "cube_paused"}``); a few endpoints send
+    ``{"error": {"code", "message"}}``. Anything else (an empty or non-JSON body) falls back to the
+    HTTP reason phrase. ``X-Error-Code`` wins over a code in the body.
     """
     body: Any
     try:
@@ -227,6 +229,8 @@ def error_from_response(response: httpx.Response) -> KrovaError:
         error = body.get("error")
         if isinstance(error, str):
             message = error
+            top_code = body.get("code")
+            code = top_code if isinstance(top_code, str) else None
         elif isinstance(error, dict):
             raw_message = error.get("message")
             raw_code = error.get("code")

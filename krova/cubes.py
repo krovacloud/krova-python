@@ -33,6 +33,9 @@ from ._generated.api.cubes import (
     post_spaces_space_id_cubes as _create_cube,
 )
 from ._generated.api.cubes import (
+    post_spaces_space_id_cubes_cube_id_pause as _pause,
+)
+from ._generated.api.cubes import (
     post_spaces_space_id_cubes_cube_id_power_off as _power_off,
 )
 from ._generated.api.cubes import (
@@ -40,6 +43,9 @@ from ._generated.api.cubes import (
 )
 from ._generated.api.cubes import (
     post_spaces_space_id_cubes_cube_id_restart as _restart,
+)
+from ._generated.api.cubes import (
+    post_spaces_space_id_cubes_cube_id_resume as _resume,
 )
 from ._generated.api.cubes import (
     post_spaces_space_id_cubes_cube_id_wake as _wake,
@@ -108,8 +114,16 @@ from .errors import CubeFailedError, KrovaError, WaitTimeoutError
 from .shell import CubeShell, open_shell
 
 # States a Cube cannot leave without you doing something, so waiting for "running" is pointless.
+# A resume moves a paused Cube to booting at once, so a Cube still paused is one nobody resumed (or
+# one whose resume the host refused).
 _DEAD_STATES = frozenset(
-    {CubeState.ERROR, CubeState.DELETED, CubeState.STOPPED, CubeState.STOPPING}
+    {
+        CubeState.ERROR,
+        CubeState.DELETED,
+        CubeState.STOPPED,
+        CubeState.STOPPING,
+        CubeState.PAUSED,
+    }
 )
 
 
@@ -226,7 +240,8 @@ class Cube:
 
     @property
     def state(self) -> str:
-        """One of pending, booting, running, stopped, stopping, resizing, error, deleted."""
+        """One of pending, booting, running, paused, stopped, stopping, resizing, error,
+        deleted."""
         return self.data.state.value
 
     @property
@@ -384,6 +399,14 @@ class Cube:
         """Start this Cube if it is stopped. See ``Cubes.wake``."""
         self._cubes.wake(self.id)
 
+    def pause(self, *, idempotency_key: str | None = None) -> None:
+        """Pause this Cube with its memory. See ``Cubes.pause``."""
+        self._cubes.pause(self.id, idempotency_key=idempotency_key)
+
+    def resume(self, *, idempotency_key: str | None = None) -> None:
+        """Resume this paused Cube. See ``Cubes.resume``."""
+        self._cubes.resume(self.id, idempotency_key=idempotency_key)
+
     def restart(self) -> str:
         """Cold-restart this Cube and return the job id. See ``Cubes.restart``."""
         return self._cubes.restart(self.id)
@@ -410,8 +433,10 @@ class Cube:
 
         The wait between polls starts at ``poll_interval`` seconds and grows by half each time,
         up to ``max_interval``. Raises ``WaitTimeoutError`` after ``timeout`` seconds, and
-        ``CubeFailedError`` if the Cube lands in ``error``, ``deleted``, ``stopped`` or
-        ``stopping``, since it will not start running by itself from there.
+        ``CubeFailedError`` if the Cube lands in ``error``, ``deleted``, ``stopped``, ``stopping``
+        or ``paused``, since it will not start running by itself from there. After ``resume()``
+        this is the call to wait with: a resume moves the Cube to ``booting`` and it ends
+        ``running``, or back at ``paused`` (or ``stopped``) if the memory could not be loaded.
         """
         deadline = time.monotonic() + timeout
         interval = poll_interval
@@ -420,8 +445,9 @@ class Cube:
             if self.data.state is CubeState.RUNNING:
                 return self
             if self.data.state in _DEAD_STATES:
+                hint = "; call resume() first" if self.data.state is CubeState.PAUSED else ""
                 raise CubeFailedError(
-                    f"Cube {self.id} is {self.state}, so it will not reach running",
+                    f"Cube {self.id} is {self.state}, so it will not reach running{hint}",
                     cube_id=self.id,
                     state=self.state,
                 )
@@ -748,6 +774,51 @@ class Cubes:
     def wake(self, cube_id: str) -> None:
         """Queue the start of a stopped Cube. Use ``cube.wait_until_running()`` to wait for it."""
         self._transport.call(_wake, self._space_id, cube_id)
+
+    def pause(self, cube_id: str, *, idempotency_key: str | None = None) -> None:
+        """Queue a pause of a running Cube with its memory, and return at once.
+
+        The memory and device state go to the server's disk and the process ends, so the Cube
+        frees its CPU and RAM and is billed for storage only (its disk, plus the memory file at
+        the same per-GB rate). ``resume`` loads the memory again and the Cube carries on where it
+        left off; open network connections do not survive. A background job does the work: the
+        Cube reads ``stopping`` while it runs and ``paused`` once it is done, and the
+        ``cube.paused`` webhook follows. While it is ``paused`` you can still power it off, delete
+        it, snapshot it, rename it and change its labels; wake, restart, resize, restore, move and
+        ``set_ssh_port`` are refused with 409 and code ``cube_paused``.
+
+        Limits: a Cube with more than 32 GB of RAM cannot be paused (422 ``pause_ram_too_large``),
+        the Free plan cannot pause (403 ``pause_free_plan``), a pause lasts at most 7 days (the
+        Cube is powered off then, with a ``cube.pause_expiring`` webhook about 24 hours before),
+        and a Cube that is not running or already paused answers 409. A server holding as much
+        paused memory as it can, or with no disk room for the file, answers 503 (codes
+        ``pause_host_full`` and ``pause_disk_full``) with ``Retry-After``. 404 with code
+        ``pause_not_available`` means pausing is not turned on for the platform yet.
+        """
+        self._transport.call(
+            _pause,
+            self._space_id,
+            cube_id,
+            idempotency_key=UNSET if idempotency_key is None else idempotency_key,
+        )
+
+    def resume(self, cube_id: str, *, idempotency_key: str | None = None) -> None:
+        """Queue the resume of a paused Cube, and return at once.
+
+        The Cube moves to ``booting`` and ends ``running``, so wait for it with
+        ``cube.wait_until_running()``; the ``cube.resumed`` and ``cube.running`` webhooks follow.
+        It is billed like a start (60-second minimum) and checks your Running Cubes limit and
+        credit balance. A Cube that is not paused answers 409 (code ``not_paused``). A server
+        with no CPU and RAM room answers 503 with code ``host_full`` and ``Retry-After``: the Cube
+        stays paused with its memory kept, so try again. If the memory cannot be loaded, the Cube
+        ends ``stopped`` with its disk intact: wake it to boot it fresh.
+        """
+        self._transport.call(
+            _resume,
+            self._space_id,
+            cube_id,
+            idempotency_key=UNSET if idempotency_key is None else idempotency_key,
+        )
 
     def restart(self, cube_id: str) -> str:
         """Queue a cold restart of a running Cube and return the id of the background job.
