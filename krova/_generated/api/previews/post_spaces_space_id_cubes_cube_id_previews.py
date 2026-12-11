@@ -143,9 +143,9 @@ def sync_detailed(
     in the background: the link works once `status` is `ready` (the `cube.preview.created` webhook, or
     poll the GET). Opening it earlier can cache a failed lookup for up to 15 minutes. The cookie is
     `SameSite=Lax`, so a preview page embedded in an iframe on another site will not carry its cookie.
-    `mode` is recorded and returned but does not restrict a visitor. Ports 22, 2019, 2822, 2823 and 2824
-    are refused, and so is a Cube whose SSH port was changed. A Cube holds at most 25 previews and a
-    space 100; a space can create 30 an hour.
+    `mode` is recorded and returned but does not restrict a visitor. Ports 22, 2019, 2822, 2823, 2824
+    and 2825 are refused, and so is a Cube whose SSH port was changed. A Cube holds at most 25 previews
+    and a space 100; a space can create 30 an hour.
 
     Args:
         space_id (str):
@@ -201,9 +201,9 @@ def sync(
     in the background: the link works once `status` is `ready` (the `cube.preview.created` webhook, or
     poll the GET). Opening it earlier can cache a failed lookup for up to 15 minutes. The cookie is
     `SameSite=Lax`, so a preview page embedded in an iframe on another site will not carry its cookie.
-    `mode` is recorded and returned but does not restrict a visitor. Ports 22, 2019, 2822, 2823 and 2824
-    are refused, and so is a Cube whose SSH port was changed. A Cube holds at most 25 previews and a
-    space 100; a space can create 30 an hour.
+    `mode` is recorded and returned but does not restrict a visitor. Ports 22, 2019, 2822, 2823, 2824
+    and 2825 are refused, and so is a Cube whose SSH port was changed. A Cube holds at most 25 previews
+    and a space 100; a space can create 30 an hour.
 
     Args:
         space_id (str):
@@ -253,9 +253,9 @@ async def asyncio_detailed(
     in the background: the link works once `status` is `ready` (the `cube.preview.created` webhook, or
     poll the GET). Opening it earlier can cache a failed lookup for up to 15 minutes. The cookie is
     `SameSite=Lax`, so a preview page embedded in an iframe on another site will not carry its cookie.
-    `mode` is recorded and returned but does not restrict a visitor. Ports 22, 2019, 2822, 2823 and 2824
-    are refused, and so is a Cube whose SSH port was changed. A Cube holds at most 25 previews and a
-    space 100; a space can create 30 an hour.
+    `mode` is recorded and returned but does not restrict a visitor. Ports 22, 2019, 2822, 2823, 2824
+    and 2825 are refused, and so is a Cube whose SSH port was changed. A Cube holds at most 25 previews
+    and a space 100; a space can create 30 an hour.
 
     Args:
         space_id (str):
@@ -309,9 +309,9 @@ async def asyncio(
     in the background: the link works once `status` is `ready` (the `cube.preview.created` webhook, or
     poll the GET). Opening it earlier can cache a failed lookup for up to 15 minutes. The cookie is
     `SameSite=Lax`, so a preview page embedded in an iframe on another site will not carry its cookie.
-    `mode` is recorded and returned but does not restrict a visitor. Ports 22, 2019, 2822, 2823 and 2824
-    are refused, and so is a Cube whose SSH port was changed. A Cube holds at most 25 previews and a
-    space 100; a space can create 30 an hour.
+    `mode` is recorded and returned but does not restrict a visitor. Ports 22, 2019, 2822, 2823, 2824
+    and 2825 are refused, and so is a Cube whose SSH port was changed. A Cube holds at most 25 previews
+    and a space 100; a space can create 30 an hour.
 
     Args:
         space_id (str):
