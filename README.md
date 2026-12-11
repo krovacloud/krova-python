@@ -15,17 +15,21 @@ Also in Node: [`@krovacloud/sdk`](https://www.npmjs.com/package/@krovacloud/sdk)
 
 ## Install
 
-Python 3.11 or newer. The current release is `v0.7.0`. It adds pause and resume, preview links, retries, the webhook verifier, the SSH keepalive, `idempotency_key` on delete, power off, wake, restart and restore, `power_off(force=True)`, `extend_delete_after`, `TerminationProtectedError`, `request` and `auth_scheme`. One behavior changed: `wait_until_running` now raises `CubeFailedError` at once for a paused Cube instead of polling until the timeout.
+Python 3.11 or newer. Every merge that changes the package publishes a new release, so this README names no version: the [latest release](https://github.com/krovacloud/krova-python/releases/latest) is the one to install, and its notes list what changed. In the commands below, replace `<version>` with that release's number, without the `v`. Since 0.7.0, `wait_until_running` raises `CubeFailedError` at once for a paused Cube instead of polling until the timeout.
+
+Install the wheel attached to the release. It reports the release's own version:
 
 ```bash
-pip install "krova @ git+https://github.com/krovacloud/krova-python@v0.7.0"
+pip install "https://github.com/krovacloud/krova-python/releases/download/v<version>/krova-<version>-py3-none-any.whl"
 ```
 
-Or install the wheel attached to the release:
+Or install from the tag's source:
 
 ```bash
-pip install "https://github.com/krovacloud/krova-python/releases/download/v0.7.0/krova-0.7.0-py3-none-any.whl"
+pip install "krova @ git+https://github.com/krovacloud/krova-python@v<version>"
 ```
+
+This builds from `pyproject.toml` at that commit, where `version` is only a floor (see [Releasing](#releasing)), so pip reports the floor version and not the release's. A requirement such as `krova>=0.7.2` in another package reads that floor too. Prefer the wheel when the version matters.
 
 Every release lists the SHA256 of its wheel and sdist in `SHA256SUMS`. The agent framework extras are in [Agent framework tools](#agent-framework-tools).
 
@@ -545,7 +549,7 @@ Give an agent three tools bound to one open `CubeShell`: `krova_run(command, cwd
 
 Each framework is an optional extra. `krova[crewai]` and `krova[openai-agents]` need different `openai` majors, so install only one of those two in an environment.
 
-LangChain (`pip install "krova[langchain] @ git+https://github.com/krovacloud/krova-python@v0.7.0"`):
+LangChain (`pip install "krova[langchain] @ https://github.com/krovacloud/krova-python/releases/download/v<version>/krova-<version>-py3-none-any.whl"`):
 
 ```python
 from krova.integrations.langchain import krova_tools
@@ -554,7 +558,7 @@ with krova.cubes.connect(cube.id, private_key=key) as shell:
     tools = krova_tools(shell)  # list of BaseTool, for example model.bind_tools(tools)
 ```
 
-CrewAI (`pip install "krova[crewai] @ git+https://github.com/krovacloud/krova-python@v0.7.0"`):
+CrewAI (`pip install "krova[crewai] @ https://github.com/krovacloud/krova-python/releases/download/v<version>/krova-<version>-py3-none-any.whl"`):
 
 ```python
 from crewai import Agent
@@ -564,7 +568,7 @@ with krova.cubes.connect(cube.id, private_key=key) as shell:
     coder = Agent(role="Engineer", goal="Fix the build", backstory="...", tools=krova_tools(shell))
 ```
 
-OpenAI Agents SDK (`pip install "krova[openai-agents] @ git+https://github.com/krovacloud/krova-python@v0.7.0"`):
+OpenAI Agents SDK (`pip install "krova[openai-agents] @ https://github.com/krovacloud/krova-python/releases/download/v<version>/krova-<version>-py3-none-any.whl"`):
 
 ```python
 from agents import Agent, Runner
@@ -610,9 +614,15 @@ The hand-written API is `krova/client.py`, one module per resource (`cubes.py`, 
 
 ## Releasing
 
-Bump `version` in `pyproject.toml` and in `uv.lock` (run `uv lock`), then merge. The release happens on its own, and nobody pushes a tag. After CI passes on the merge to `main`, the `Release` workflow reads `version` from `pyproject.toml`. If no `v<version>` tag or release exists, it builds the wheel and sdist and publishes a GitHub Release that creates the tag on the merge commit, with both files and a `SHA256SUMS` file attached. If the tag already exists, it does nothing, so a merge that leaves the version alone never releases and an existing tag is never moved. Versions look like `0.3.0`, or `0.3.0rc1` for a pre-release, which is published as a GitHub pre-release.
+A merge to `main` that changes the package releases a new version on its own, and nobody edits a version or pushes a tag. After CI passes on the merge, the `Release` workflow takes the highest final `vX.Y.Z` tag and decides. If `version` in `pyproject.toml` is above that tag, it releases exactly that version, which is how a minor or major bump is made on purpose. Otherwise, if a file that goes into the package changed since the tag's commit (anything under `krova/`, plus `pyproject.toml` and `LICENSE`), it releases the tag's version with the patch number plus one. A merge that only touches `tests/`, `scripts/`, `.github/`, `uv.lock`, `README.md` or other documents releases nothing; the README names no version, so editing it alone is not worth a release, and it reaches the package page with the next one. The release is a GitHub Release with the wheel, the sdist and a `SHA256SUMS` file, and it creates the tag on the commit CI passed on. The notes lead with the wheel install command and list the merged pull request titles since the previous release. An existing tag is never moved.
 
-Pushing a tag by hand still works: a `vX.Y.Z` tag that matches `pyproject.toml` and has no release yet is released the same way. The release decision lives in `scripts/release_plan.py`, with tests in `tests/test_release_plan.py`.
+The `version` in `pyproject.toml` is a floor, not the released version. The workflow writes the released version into its own checkout before `uv build`, so the wheel and sdist report it, and it never commits that back, because `main` only takes pull requests. So `pyproject.toml` can say `0.7.0` while `v0.7.4` is out, for example. To make a minor or major release, set `version` above the latest tag in `pyproject.toml` and `uv.lock` (run `uv lock`) in a pull request. Installing from the tag's source builds from that floor, so pip reports the floor version for it; the wheel and sdist attached to the release report the released version.
+
+A pre-release such as `0.8.0rc1` above the latest final tag is released once and published as a GitHub pre-release. After that it is still above the latest final tag and already released, so no merge releases anything until `version` in `pyproject.toml` is raised to a version that has no tag yet. The plan job prints a `::warning::` annotation on every run while that is the case.
+
+If a release fails partway, look at the Releases page. `gh release create` with attached files first makes a draft release, uploads each file and then publishes it, in separate steps (`gh release create --help`), so a failure in between can leave a draft. It is not confirmed here whether `gh release view`, which the plan job uses, finds a draft, or whether the tag exists at that point, so check both the draft and the tags. Delete the draft (`gh release delete <tag>`, or on the Releases page) and re-run the failed `Release` workflow run.
+
+Pushing a tag by hand still works: a `vX.Y.Z` tag with no release yet is released as that version, whatever `pyproject.toml` says, as long as the tag's commit is on `origin/main`. A tag on any other commit releases nothing, and a tag that is not in `main`'s history is never used as the base for the next patch version. The release decision lives in `scripts/release_plan.py` and the version injection in `scripts/set_version.py`, with tests in `tests/test_release_plan.py` and `tests/test_set_version.py`.
 
 ## License
 
