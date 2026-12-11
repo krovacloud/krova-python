@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import subprocess
 import tomllib
 from pathlib import Path
@@ -8,6 +9,7 @@ import pytest
 import release_plan as rp
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+ZWSP = chr(0x200B)  # zero-width space
 
 
 def never_released(tag):
@@ -40,7 +42,6 @@ class TestAffectsPackage:
             "krova/_generated/models/cube.py",
             "krova/sandbox/krova-spec-v1.json",
             "pyproject.toml",
-            "README.md",
             "LICENSE",
         ],
     )
@@ -55,6 +56,9 @@ class TestAffectsPackage:
             ".github/workflows/release.yml",
             "docs/guide.md",
             "docs/README.md",
+            # The README names the current release, so a release that counted it would make the
+            # next README edit release again.
+            "README.md",
             "CHANGELOG.md",
             "uv.lock",
             "openapi.json",
@@ -76,7 +80,7 @@ class TestChooseVersion:
         assert "v0.6.0" in reason
 
     def test_a_major_bump_by_hand_is_released_exactly(self):
-        assert rp.choose_version("1.0.0", "v0.6.3", ["README.md"])[0] == "1.0.0"
+        assert rp.choose_version("1.0.0", "v0.6.3", ["pyproject.toml"])[0] == "1.0.0"
 
     def test_package_change_with_pyproject_equal_to_the_tag_bumps_the_patch(self):
         assert rp.choose_version("0.6.0", "v0.6.0", ["krova/client.py"])[0] == "0.6.1"
@@ -100,14 +104,14 @@ class TestChooseVersion:
         assert rp.choose_version("0.6.0", "v0.6.0", files)[0] == "0.6.1"
 
     def test_numeric_not_text_order_decides(self):
-        assert rp.choose_version("0.9.0", "v0.10.0", ["README.md"])[0] == "0.10.1"
+        assert rp.choose_version("0.9.0", "v0.10.0", ["pyproject.toml"])[0] == "0.10.1"
         assert rp.choose_version("0.10.0", "v0.9.0", [])[0] == "0.10.0"
 
     def test_a_pre_release_above_the_latest_final_is_released_exactly(self):
         assert rp.choose_version("0.8.0rc1", "v0.7.3", [])[0] == "0.8.0rc1"
 
     def test_a_pre_release_of_an_already_released_version_is_not_above_it(self):
-        assert rp.choose_version("0.6.0rc1", "v0.6.0", ["README.md"])[0] == "0.6.1"
+        assert rp.choose_version("0.6.0rc1", "v0.6.0", ["pyproject.toml"])[0] == "0.6.1"
         assert rp.choose_version("0.6.0rc1", "v0.6.0", [])[0] is None
 
     def test_an_unsupported_pyproject_version_is_an_error(self):
@@ -172,28 +176,84 @@ class TestPlanMainPush:
     def test_tags_that_are_not_versions_are_ignored(self):
         assert main_push(tags=("v0.6.0", "vnext", "v9")).tag == "v0.6.1"
 
+    def test_the_base_tags_decide_the_version_and_all_tags_decide_whether_it_is_taken(self):
+        result = rp.plan_main_push(
+            "0.6.0",
+            tags=("v0.6.0", "v99.0.0", "v0.6.1"),
+            base_tags=("v0.6.0",),
+            changed_files=("krova/a.py",),
+            release_exists=never_released,
+        )
+        assert result.release is False
+        assert "v0.6.1" in result.reason
+
+
+class TestPreReleaseThatCannotBeReleased:
+    """A pre-release above the latest final tag is released once. After that every merge is a
+    no-op until pyproject.toml is raised, so the plan says so out loud."""
+
+    def test_an_already_tagged_pre_release_warns(self):
+        result = main_push("0.8.0rc1", tags=("v0.6.0", "v0.8.0rc1"), changed=("krova/a.py",))
+        assert result.release is False
+        assert "0.8.0rc1" in result.warning
+        assert "pre-release" in result.warning
+
+    def test_an_already_released_pre_release_warns(self):
+        result = main_push("0.8.0rc1", changed=(), released=lambda tag: tag == "v0.8.0rc1")
+        assert result.release is False
+        assert "0.8.0rc1" in result.warning
+
+    def test_a_pre_release_that_is_about_to_be_released_does_not_warn(self):
+        assert main_push("0.8.0rc1", changed=()).warning == ""
+
+    def test_a_pre_release_below_the_latest_tag_does_not_block_anything_and_does_not_warn(self):
+        result = main_push("0.6.0rc1", changed=("krova/a.py",))
+        assert result.release is True
+        assert result.warning == ""
+
+    def test_a_plain_no_op_does_not_warn(self):
+        assert main_push(changed=("tests/a.py",)).warning == ""
+
+    def test_a_final_version_that_is_already_tagged_does_not_warn(self):
+        assert main_push("0.7.0", tags=("v0.6.0", "v0.7.0"), changed=()).warning == ""
+
+
+def tag_push(tag, *, release_exists=False, on_main=True):
+    return rp.plan_pushed_tag(tag, release_exists=release_exists, on_main=on_main)
+
 
 class TestPlanPushedTag:
     def test_a_tag_without_a_release_is_released_on_the_pushed_tag(self):
-        result = rp.plan_pushed_tag("v0.2.0", release_exists=False)
+        result = tag_push("v0.2.0")
         assert result.release is True
         assert result.create_tag is False
         assert result.tag == "v0.2.0"
         assert result.version == "0.2.0"
 
     def test_a_tag_with_a_release_is_a_no_op(self):
-        assert rp.plan_pushed_tag("v0.2.0", release_exists=True).release is False
+        assert tag_push("v0.2.0", release_exists=True).release is False
 
     def test_the_tag_is_the_version_and_need_not_match_pyproject(self):
-        assert rp.plan_pushed_tag("v3.4.5", release_exists=False).version == "3.4.5"
+        assert tag_push("v3.4.5").version == "3.4.5"
 
     def test_a_pre_release_tag_is_flagged(self):
-        assert rp.plan_pushed_tag("v0.3.0rc1", release_exists=False).prerelease is True
+        assert tag_push("v0.3.0rc1").prerelease is True
+
+    def test_a_tag_on_a_commit_that_is_not_on_main_releases_nothing(self):
+        result = tag_push("v99.0.0", on_main=False)
+        assert result.release is False
+        assert result.create_tag is False
+        assert "v99.0.0" in result.reason
+        assert "main" in result.reason
+
+    def test_the_main_check_comes_before_the_release_check(self):
+        result = tag_push("v0.2.0", release_exists=True, on_main=False)
+        assert "main" in result.reason
 
     @pytest.mark.parametrize("tag", ["0.2.0", "v1.2", "v1.2.3.post1", "vnext", "v"])
     def test_a_tag_that_is_not_a_version_is_an_error(self, tag):
         with pytest.raises(ValueError, match="version"):
-            rp.plan_pushed_tag(tag, release_exists=False)
+            tag_push(tag)
 
 
 class TestVersionFormat:
@@ -261,6 +321,54 @@ class TestSetVersion:
         with pytest.raises(ValueError, match="version"):
             rp.set_version(PYPROJECT, version)
 
+    def test_crlf_line_endings_are_kept(self):
+        text = PYPROJECT.replace("\n", "\r\n")
+        out = rp.set_version(text, "0.6.4")
+        assert out == text.replace('version = "0.6.0"', 'version = "0.6.4"')
+        assert tomllib.loads(out)["project"]["version"] == "0.6.4"
+
+    def test_a_trailing_comment_on_the_version_line_is_kept(self):
+        text = PYPROJECT.replace('version = "0.6.0"', 'version = "0.6.0"  # the floor')
+        out = rp.set_version(text, "0.6.4")
+        assert 'version = "0.6.4"  # the floor' in out
+        assert tomllib.loads(out)["project"]["version"] == "0.6.4"
+
+    def test_a_single_quoted_version_fails_closed(self):
+        text = PYPROJECT.replace('version = "0.6.0"', "version = '0.6.0'")
+        with pytest.raises(ValueError, match="no version"):
+            rp.set_version(text, "0.6.4")
+
+    def test_an_array_line_that_starts_with_a_bracket_is_not_a_table_header(self):
+        text = (
+            '[project]\nname = "k"\nkeywords = [\n    ["a", "b"],\n    ["c"]\n]\n'
+            'version = "0.6.0"\n\n[tool.other]\nversion = "9.9.9"\n'
+        )
+        out = rp.set_version(text, "0.6.4")
+        data = tomllib.loads(out)
+        assert data["project"]["version"] == "0.6.4"
+        assert data["tool"]["other"]["version"] == "9.9.9"
+        assert data["project"]["keywords"] == [["a", "b"], ["c"]]
+
+    def test_a_version_like_line_inside_a_multi_line_string_is_not_touched(self):
+        text = (
+            '[project]\nname = "k"\ndescription = """\nversion = "1.1.1"\n"""\nversion = "0.6.0"\n'
+        )
+        data = tomllib.loads(rp.set_version(text, "0.6.4"))
+        assert data["project"]["version"] == "0.6.4"
+        assert data["project"]["description"] == 'version = "1.1.1"\n'
+
+    def test_an_earlier_table_with_the_same_version_text_is_not_the_one_rewritten(self):
+        text = '[tool.other]\nversion = "0.6.0"\n\n[project]\nname = "k"\nversion = "0.6.0"\n'
+        out = rp.set_version(text, "0.6.0")
+        assert out == text
+        out = rp.set_version(text, "0.6.1")
+        assert tomllib.loads(out)["tool"]["other"]["version"] == "0.6.0"
+        assert tomllib.loads(out)["project"]["version"] == "0.6.1"
+
+    def test_a_dynamic_version_is_an_error(self):
+        with pytest.raises(ValueError, match="no version"):
+            rp.set_version('[project]\nname = "k"\ndynamic = ["version"]\n', "0.6.1")
+
     def test_works_on_the_real_pyproject(self):
         text = (REPO_ROOT / "pyproject.toml").read_text()
         data = tomllib.loads(rp.set_version(text, "12.34.56"))
@@ -280,12 +388,19 @@ class TestReleaseNotes:
         assert "- Fix the retry loop (#21)\n- Add pause (#22)\n" in notes
         assert "Changes since v0.6.0:" in notes
 
-    def test_keeps_the_install_line(self):
-        notes = rp.release_notes("krovacloud/krova-python", "v0.6.1", "v0.6.0", ["A (#1)"])
-        assert (
-            'pip install "krova @ git+https://github.com/krovacloud/krova-python@v0.6.1"' in notes
+    def test_leads_with_the_wheel_url_because_a_source_install_reports_the_floor(self):
+        notes = rp.release_notes("krovacloud/krova-python", "v0.7.4", "v0.7.3", ["A (#1)"])
+        wheel = (
+            "https://github.com/krovacloud/krova-python/releases/download/v0.7.4/"
+            "krova-0.7.4-py3-none-any.whl"
         )
+        assert notes.startswith(f'Install the wheel: pip install "{wheel}"')
+        assert "git+" not in notes
         assert "SHA256SUMS" in notes
+
+    def test_the_wheel_name_uses_the_version_without_the_v(self):
+        notes = rp.release_notes("o/r", "v1.0.0rc1", None, [])
+        assert "/download/v1.0.0rc1/krova-1.0.0rc1-py3-none-any.whl" in notes
 
     def test_no_previous_release_has_no_change_list(self):
         notes = rp.release_notes("o/r", "v0.1.0", None, ["A (#1)"])
@@ -299,9 +414,32 @@ class TestReleaseNotes:
         notes = rp.release_notes("o/r", "v0.6.1", "v0.6.0", ["", "  ", "A (#1)"])
         assert notes.count("\n- ") == 1
 
-    def test_an_at_mention_in_a_title_is_wrapped_so_it_does_not_ping(self):
+    @pytest.mark.parametrize(
+        "title",
+        [
+            "Thanks @someone-1 for it (#3)",
+            "Odd `tick then @someone-1",
+            "Three ``` fence @someone-1 ``` @other",
+            "Escaped \\`@someone-1`",
+            "Backslash \\@someone-1",
+            "Org mention @krovacloud/team",
+            "(@someone-1)",
+        ],
+    )
+    def test_no_title_can_leave_a_working_at_mention(self, title):
+        notes = rp.release_notes("o/r", "v0.6.1", "v0.6.0", [title])
+        listed = notes.split("Changes since v0.6.0:", 1)[1]
+        # A mention needs "@" directly followed by a name character.
+        assert re.search(r"@[A-Za-z0-9]", listed) is None
+        assert f"@{ZWSP}" in listed
+
+    def test_a_zero_width_space_is_the_only_change_to_the_title(self):
         notes = rp.release_notes("o/r", "v0.6.1", "v0.6.0", ["Thanks @someone-1 for it (#3)"])
-        assert "- Thanks `@someone-1` for it (#3)" in notes
+        assert f"- Thanks @{ZWSP}someone-1 for it (#3)" in notes
+
+    def test_every_at_sign_is_defused_so_there_is_no_context_that_matters(self):
+        notes = rp.release_notes("o/r", "v0.6.1", "v0.6.0", ["Mail a@b.example and @c"])
+        assert f"- Mail a@{ZWSP}b.example and @{ZWSP}c" in notes
 
     def test_notes_end_with_one_newline(self):
         assert rp.release_notes("o/r", "v0.6.1", "v0.6.0", ["A"]).endswith("A\n")
@@ -357,6 +495,37 @@ class TestReleaseExists:
             rp.release_exists("v0.2.0", run=run)
 
 
+class TestMergedTags:
+    def test_lists_the_v_tags_reachable_from_the_ref(self):
+        def run(cmd, **kwargs):
+            assert cmd == ["git", "tag", "--merged", "abc", "--list", "v*"]
+            return completed(stdout="v0.6.0\nv0.7.0\n")
+
+        assert rp.merged_tags("abc", run=run) == {"v0.6.0", "v0.7.0"}
+
+    def test_a_failure_is_an_error_not_an_empty_list(self):
+        run = lambda cmd, **kw: completed(returncode=128, stderr="fatal: malformed object name")  # noqa: E731
+        with pytest.raises(RuntimeError, match="malformed object name"):
+            rp.merged_tags("abc", run=run)
+
+
+class TestIsAncestor:
+    def test_yes(self):
+        def run(cmd, **kwargs):
+            assert cmd == ["git", "merge-base", "--is-ancestor", "abc", "origin/main"]
+            return completed()
+
+        assert rp.is_ancestor("abc", "origin/main", run=run) is True
+
+    def test_no(self):
+        assert rp.is_ancestor("abc", "origin/main", run=lambda cmd, **kw: completed(1)) is False
+
+    def test_any_other_failure_is_an_error_not_a_no(self):
+        run = lambda cmd, **kw: completed(returncode=128, stderr="fatal: Not a valid object name")  # noqa: E731
+        with pytest.raises(RuntimeError, match="Not a valid object name"):
+            rp.is_ancestor("abc", "origin/main", run=run)
+
+
 class TestGitHelpers:
     def test_tag_commit_resolves_the_tag_to_a_commit(self):
         def run(cmd, **kwargs):
@@ -410,8 +579,15 @@ class TestMain:
         return path
 
     @staticmethod
-    def fake_run(*, tags=(), releases=(), changed=(), subjects=()):
+    def fake_run(*, tags=(), releases=(), changed=(), subjects=(), on_main=True, merged=None):
         def run(cmd, **kwargs):
+            if cmd[:3] == ["git", "tag", "--merged"]:
+                assert cmd[3:] == ["origin/main", "--list", "v*"]
+                names = tags if merged is None else merged
+                return completed(stdout="".join(f"{t}\n" for t in names))
+            if cmd[:3] == ["git", "merge-base", "--is-ancestor"]:
+                assert cmd[3:] == ["tagsha", "origin/main"]
+                return completed(returncode=0 if on_main else 1)
             if cmd[:3] == ["git", "ls-remote", "--tags"]:
                 return completed(stdout="".join(f"abc\trefs/tags/{t}\n" for t in tags))
             if cmd[:3] == ["gh", "release", "view"]:
@@ -468,7 +644,7 @@ class TestMain:
 
     def test_the_head_option_is_what_gets_compared(self, tmp_path, capsys):
         pyproject = self.write_pyproject(tmp_path, "0.6.0")
-        run = self.fake_run(tags=["v0.6.0"], changed=["README.md"])
+        run = self.fake_run(tags=["v0.6.0"], changed=["pyproject.toml"])
         assert rp.main(["--pyproject", str(pyproject), "--head", "HEAD"], run=run) == 0
 
     def test_notes_are_written_for_a_release(self, tmp_path, capsys):
@@ -482,7 +658,7 @@ class TestMain:
         text = notes.read_text()
         assert "Changes since v0.6.0:" in text
         assert "- Add pause (#22)\n- Fix (#21)\n" in text
-        assert "git+https://github.com/o/r@v0.6.1" in text
+        assert "github.com/o/r/releases/download/v0.6.1/krova-0.6.1-py3-none-any.whl" in text
 
     def test_no_notes_file_is_written_when_nothing_is_released(self, tmp_path):
         pyproject = self.write_pyproject(tmp_path, "0.6.0")
@@ -505,7 +681,7 @@ class TestMain:
         notes = tmp_path / "notes.md"
         run = self.fake_run(tags=["v0.6.0"], changed=["krova/a.py"])
         assert rp.main(["--pyproject", str(pyproject), "--notes-file", str(notes)], run=run) == 0
-        assert "github.com/from/env@v0.6.1" in notes.read_text()
+        assert "github.com/from/env/releases/download/v0.6.1/" in notes.read_text()
 
     def test_pushed_tag_skips_the_tag_lookup_and_ignores_pyproject(self, tmp_path, capsys):
         pyproject = self.write_pyproject(tmp_path, "0.3.0")
@@ -530,8 +706,60 @@ class TestMain:
             "o/r",
         ]
         assert rp.main(argv, run=self.fake_run()) == 0
-        assert "git+https://github.com/o/r@v0.9.9" in notes.read_text()
+        assert "o/r/releases/download/v0.9.9/krova-0.9.9-py3-none-any.whl" in notes.read_text()
         assert "Changes" not in notes.read_text()
+
+    def test_a_pushed_tag_that_is_not_on_main_releases_nothing_and_writes_no_notes(
+        self, tmp_path, capsys
+    ):
+        pyproject = self.write_pyproject(tmp_path, "0.3.0")
+        notes = tmp_path / "notes.md"
+        argv = ["--pyproject", str(pyproject), "--pushed-tag", "v99.0.0"]
+        argv += ["--notes-file", str(notes), "--repo", "o/r"]
+        assert rp.main(argv, run=self.fake_run(on_main=False)) == 0
+        out = self.parse(capsys.readouterr().out)
+        assert out["release"] == "false"
+        assert "not on main" in out["reason"]
+        assert not notes.exists()
+
+    def test_the_main_ref_option_is_what_a_pushed_tag_is_checked_against(self, tmp_path):
+        pyproject = self.write_pyproject(tmp_path, "0.3.0")
+        seen = []
+
+        def run(cmd, **kwargs):
+            seen.append(cmd)
+            if cmd[:2] == ["git", "rev-parse"]:
+                return completed(stdout="tagsha\n")
+            if cmd[:2] == ["gh", "release"]:
+                return completed(returncode=1, stderr="release not found")
+            return completed()
+
+        argv = ["--pyproject", str(pyproject), "--pushed-tag", "v0.9.9", "--main-ref", "trunk"]
+        assert rp.main(argv, run=run) == 0
+        assert ["git", "merge-base", "--is-ancestor", "tagsha", "trunk"] in seen
+
+    def test_a_stray_tag_that_is_not_in_the_history_is_not_the_base(self, tmp_path, capsys):
+        pyproject = self.write_pyproject(tmp_path, "0.6.0")
+        run = self.fake_run(
+            tags=["v0.6.0", "v99.0.0"], merged=["v0.6.0"], changed=["krova/a.py"]
+        )
+        assert rp.main(["--pyproject", str(pyproject)], run=run) == 0
+        out = self.parse(capsys.readouterr().out)
+        assert out["tag"] == "v0.6.1"
+
+    def test_a_pre_release_that_cannot_be_released_prints_a_warning(self, tmp_path, capsys):
+        pyproject = self.write_pyproject(tmp_path, "0.8.0rc1")
+        run = self.fake_run(tags=["v0.7.0", "v0.8.0rc1"], changed=["krova/a.py"])
+        assert rp.main(["--pyproject", str(pyproject)], run=run) == 0
+        out = self.parse(capsys.readouterr().out)
+        assert out["release"] == "false"
+        assert "0.8.0rc1" in out["warning"]
+
+    def test_no_warning_is_the_empty_value(self, tmp_path, capsys):
+        pyproject = self.write_pyproject(tmp_path, "0.6.0")
+        run = self.fake_run(tags=["v0.6.0"], changed=["krova/a.py"])
+        assert rp.main(["--pyproject", str(pyproject)], run=run) == 0
+        assert self.parse(capsys.readouterr().out)["warning"] == ""
 
     def test_pushed_tag_with_a_release_prints_release_false(self, tmp_path, capsys):
         pyproject = self.write_pyproject(tmp_path, "0.3.0")

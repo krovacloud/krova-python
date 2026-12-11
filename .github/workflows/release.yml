@@ -2,11 +2,11 @@ name: Release
 
 # Releases ship from GitHub, and nobody pushes a tag or edits a version by hand.
 #
-# After CI passes on a push to main, the plan job (scripts/release_plan.py) picks the version. It takes the highest final vX.Y.Z tag. If `version` in pyproject.toml is above it, that exact version is released (a minor or major bump made on purpose). Otherwise, if a file that goes into the package changed since that tag's commit (krova/, pyproject.toml, README.md, LICENSE), the patch number goes up by one. Otherwise nothing is released and the run ends after the plan job.
+# After CI passes on a push to main, the plan job (scripts/release_plan.py) picks the version. It takes the highest final vX.Y.Z tag. If `version` in pyproject.toml is above it, that exact version is released (a minor or major bump made on purpose). Otherwise, if a file that goes into the package changed since that tag's commit (krova/, pyproject.toml, LICENSE; not README.md, which points at the latest release instead of naming a version), the patch number goes up by one. Otherwise nothing is released and the run ends after the plan job.
 #
 # The version in pyproject.toml is a floor, not the released version. The build job writes the chosen version into its own checkout (scripts/set_version.py) before `uv build`, so the wheel and sdist carry it. Nothing is committed back, because main only takes pull requests. The tag is created on the commit CI passed on.
 #
-# A pushed vX.Y.Z tag still releases (the manual path): the tag is the version, and the run stops if a release for it already exists.
+# A pushed vX.Y.Z tag still releases (the manual path): the tag is the version, and the run stops if a release for it already exists or if the tag's commit is not on origin/main (a tag is the base of every later patch bump, so a stray one must not become one).
 #
 # The release job creates the tag with GITHUB_TOKEN. Events caused by GITHUB_TOKEN do not start new workflow runs (https://docs.github.com/en/actions/concepts/security/github_token), so that tag does not trigger this workflow a second time. If it ever did, the plan job would find the release and stop.
 #
@@ -77,6 +77,11 @@ jobs:
           fi
           plan="$(uv run --no-project --python 3.13 python scripts/release_plan.py "${args[@]}")"
           echo "$plan"
+          # A pre-release that is already released blocks every later release, and nothing else shows it.
+          warning="$(printf '%s\n' "$plan" | sed -n 's/^warning=//p')"
+          if [ -n "$warning" ]; then
+            echo "::warning title=Release blocked::$warning"
+          fi
           {
             echo "$plan"
             echo "sha=$SHA"

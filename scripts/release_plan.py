@@ -1,21 +1,25 @@
 """Decide whether the Release workflow should publish a release, and which version it gets.
 
 Prints ``key=value`` lines for ``$GITHUB_OUTPUT``: release, tag, version, prerelease, create_tag and
-reason. The ``version`` in pyproject.toml is a floor, not the released version: the workflow injects
-the version this script picks into the built wheel and sdist (``scripts/set_version.py``) and never
-commits it back, because main only takes pull requests.
+reason and warning (empty unless something needs a person). The ``version`` in pyproject.toml is a
+floor, not the released version: the workflow injects the version this script picks into the built
+wheel and sdist (``scripts/set_version.py``) and never commits it back, because main only takes pull
+requests.
 
 Two ways in:
-- A push to main (no ``--pushed-tag``): find the highest final ``vX.Y.Z`` tag on origin. If the
+- A push to main (no ``--pushed-tag``): find the highest final ``vX.Y.Z`` tag on origin that is in
+  the history of ``--main-ref`` (a stray tag on another branch is never the base). If the
   pyproject version is above it, release exactly the pyproject version (a deliberate minor or major
   bump). Otherwise, if a file that goes into the build changed between that tag's commit and the
   commit under test (``--head``, default HEAD), release the tag's version with the patch plus one.
   Otherwise release nothing. The workflow creates the tag together with the release.
 - A pushed tag (``--pushed-tag vX.Y.Z``): the tag is the version. Release it unless a release for
-  it already exists. It need not match pyproject.toml.
+  it already exists, or its commit is not on ``--main-ref`` (default origin/main): a tag is the base
+  of every later patch bump, so a typo tag on a stray commit must not become one. It need not match
+  pyproject.toml.
 
-With ``--notes-file`` a release also writes its notes there: the install line, plus the merged pull
-request titles since the previous release.
+With ``--notes-file`` a release also writes its notes there: the wheel install line, plus the merged
+pull request titles since the previous release.
 
 Nothing here creates, moves or deletes a tag. Needs ``git`` (the remote tag lookup and the diff
 against the previous release, which needs the full history and tags) and ``gh`` with GH_TOKEN and
@@ -44,9 +48,10 @@ _VERSION = re.compile(
 
 # What ends up in the wheel or in the sdist's package metadata. The wheel holds only krova/, so a
 # change under tests/, scripts/, docs or .github/ does not change what a user installs. uv.lock is
-# the development environment and is not read by the build. Other markdown files are not the
-# package readme.
-_PACKAGE_FILES = frozenset({"pyproject.toml", "README.md", "LICENSE"})
+# the development environment and is not read by the build. README.md is the package readme but is
+# left out on purpose: it points readers at the latest release instead of naming a version, and a
+# documentation edit is not worth a release of its own.
+_PACKAGE_FILES = frozenset({"pyproject.toml", "LICENSE"})
 _PACKAGE_DIRS = ("krova/",)
 
 
@@ -107,6 +112,7 @@ class Plan:
     prerelease: bool
     create_tag: bool
     reason: str
+    warning: str = ""
 
 
 def plan_main_push(
@@ -115,15 +121,28 @@ def plan_main_push(
     tags: Collection[str],
     changed_files: Collection[str] | None,
     release_exists: Callable[[str], bool],
+    base_tags: Collection[str] | None = None,
 ) -> Plan:
-    version, reason = choose_version(floor, latest_release_tag(tags), changed_files)
+    """``tags`` are every tag on origin (is the version taken?). ``base_tags`` are the ones in the
+    history of the commit under test (which is the latest release?), so a stray tag on another
+    branch cannot become the base. Default: all of ``tags``."""
+    base = tags if base_tags is None else base_tags
+    version, reason = choose_version(floor, latest_release_tag(base), changed_files)
     if version is None:
         return Plan(False, "", "", False, False, reason)
     tag = f"v{version}"
     prerelease = _parse(version)["pre"] is not None
 
     def result(release: bool, why: str) -> Plan:
-        return Plan(release, tag, version, prerelease, release, why)
+        # A pre-release above the latest final tag is released once. After that it is still above
+        # that tag, so every later merge lands here and nothing releases until it is raised.
+        warning = ""
+        if not release and prerelease and version == floor:
+            warning = (
+                f"pyproject.toml has the pre-release {floor}, which is already released, so no "
+                "merge releases anything until the version in pyproject.toml is raised"
+            )
+        return Plan(release, tag, version, prerelease, release, why, warning)
 
     if tag in tags:
         return result(False, f"tag {tag} already exists")
@@ -132,45 +151,59 @@ def plan_main_push(
     return result(True, f"{tag}: {reason}")
 
 
-def plan_pushed_tag(tag: str, *, release_exists: bool) -> Plan:
+def plan_pushed_tag(tag: str, *, release_exists: bool, on_main: bool) -> Plan:
     version = version_from_tag(tag)
     prerelease = _parse(version)["pre"] is not None
+
+    def result(release: bool, why: str) -> Plan:
+        return Plan(release, tag, version, prerelease, False, why)
+
+    if not on_main:
+        return result(False, f"the commit of {tag} is not on main, so {tag} is not released")
     if release_exists:
-        return Plan(False, tag, version, prerelease, False, f"a release for {tag} already exists")
-    return Plan(True, tag, version, prerelease, False, f"{tag} was pushed and has no release yet")
+        return result(False, f"a release for {tag} already exists")
+    return result(True, f"{tag} was pushed and has no release yet")
 
 
-_TABLE = re.compile(r"\s*\[\[?\s*([^\]]*?)\s*\]\]?\s*(?:#.*)?")
 _VERSION_LINE = re.compile(r'(\s*version\s*=\s*)"[^"\n]*"')
 
 
 def set_version(text: str, version: str) -> str:
-    """pyproject.toml text with the ``[project]`` version replaced. Nothing else changes."""
+    """pyproject.toml text with the ``[project]`` version replaced. Nothing else changes.
+
+    Rather than guess which ``version = "..."`` line sits in ``[project]`` from the line shapes
+    (an array element can look like a table header, a string can look like a key), each candidate
+    line is tried and kept only if the parsed file differs from the original in the project
+    version alone. A version in any other form (single quotes, dynamic) is an error.
+    """
     _parse(version)
-    table = None
+    expected = tomllib.loads(text)
+    if "version" not in expected.get("project", {}):
+        raise ValueError("no version line found in the [project] table")
+    expected["project"]["version"] = version
     lines = text.splitlines(keepends=True)
     for index, line in enumerate(lines):
-        header = _TABLE.fullmatch(line.rstrip("\r\n"))
-        if header is not None:
-            table = header[1]
-        elif table == "project":
-            match = _VERSION_LINE.match(line)
-            if match is not None:
-                lines[index] = f'{match[1]}"{version}"{line[match.end() :]}'
-                break
-    else:
-        raise ValueError("no version line found in the [project] table")
-    out = "".join(lines)
-    if tomllib.loads(out)["project"]["version"] != version:
-        raise ValueError(f"could not set the project version to {version}")
-    return out
+        match = _VERSION_LINE.match(line)
+        if match is None:
+            continue
+        candidate = lines[:]
+        candidate[index] = f'{match[1]}"{version}"{line[match.end() :]}'
+        out = "".join(candidate)
+        try:
+            parsed = tomllib.loads(out)
+        except tomllib.TOMLDecodeError:
+            continue
+        if parsed == expected:
+            return out
+    raise ValueError("no version line found in the [project] table")
 
 
 def release_notes(repo: str, tag: str, previous_tag: str | None, subjects: list[str]) -> str:
-    install = (
-        f'Install from this release: pip install "krova @ git+https://github.com/{repo}@{tag}". '
-        "Check the files against SHA256SUMS."
-    )
+    # The wheel comes first: an install from the tag's source builds from pyproject.toml, whose
+    # version is only a floor, so pip would report the wrong version for it.
+    version = version_from_tag(tag)
+    wheel = f"https://github.com/{repo}/releases/download/{tag}/krova-{version}-py3-none-any.whl"
+    install = f'Install the wheel: pip install "{wheel}". Check the files against SHA256SUMS.'
     lines = [_defuse_mentions(s.strip()) for s in subjects if s.strip()]
     if previous_tag is None or not lines:
         return f"{install}\n"
@@ -179,8 +212,12 @@ def release_notes(repo: str, tag: str, previous_tag: str | None, subjects: list[
 
 
 def _defuse_mentions(title: str) -> str:
-    """Pull request titles come from outside, and an @name in a release body can notify someone."""
-    return re.sub(r"(?<![\w`])@([A-Za-z0-9][A-Za-z0-9/_.-]*)", r"`@\1`", title)
+    """Pull request titles come from outside, and an @name in a release body can notify someone.
+
+    A zero-width space after every "@" ends the mention wherever the "@" sits. Wrapping the name in
+    backticks would not: an odd backtick or a backslash in the title can unbalance the code span.
+    """
+    return title.replace("@", "@" + chr(0x200B))
 
 
 def read_version(pyproject: Path) -> str:
@@ -225,6 +262,24 @@ def tag_commit(tag: str, run=subprocess.run) -> str:
     return proc.stdout.strip()
 
 
+def merged_tags(ref: str, run=subprocess.run) -> set[str]:
+    """Names of the ``v*`` tags whose commit is in the history of ``ref``."""
+    proc = run(["git", "tag", "--merged", ref, "--list", "v*"], capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise RuntimeError(f"git tag failed: {proc.stderr.strip()}")
+    return set(proc.stdout.split())
+
+
+def is_ancestor(commit: str, ref: str, run=subprocess.run) -> bool:
+    """Whether ``commit`` is in the history of ``ref``. Exit 1 is no; other failures are errors."""
+    proc = run(["git", "merge-base", "--is-ancestor", commit, ref], capture_output=True, text=True)
+    if proc.returncode == 0:
+        return True
+    if proc.returncode == 1:
+        return False
+    raise RuntimeError(f"git merge-base failed: {proc.stderr.strip()}")
+
+
 def changed_files(base: str, head: str, run=subprocess.run) -> list[str]:
     """Files changed on ``head`` since it left ``base``'s history (the merge base, so a re-run of CI
     on a commit that is older than ``base`` sees no change)."""
@@ -250,6 +305,7 @@ def main(argv: list[str] | None = None, run=subprocess.run) -> int:
     parser.add_argument("--pyproject", type=Path, default=Path("pyproject.toml"))
     parser.add_argument("--pushed-tag", help="the tag that triggered this run, if any")
     parser.add_argument("--head", default="HEAD", help="the commit CI passed on")
+    parser.add_argument("--main-ref", default="origin/main", help="what a pushed tag must be on")
     parser.add_argument("--notes-file", type=Path, help="write the release notes here on release")
     parser.add_argument("--repo", help="owner/name, for the install line (default: $GH_REPO)")
     args = parser.parse_args(argv)
@@ -262,12 +318,18 @@ def main(argv: list[str] | None = None, run=subprocess.run) -> int:
         subjects: list[str] = []
         if args.pushed_tag:
             version_from_tag(args.pushed_tag)
+            on_main = is_ancestor(tag_commit(args.pushed_tag, run=run), args.main_ref, run=run)
             result = plan_pushed_tag(
-                args.pushed_tag, release_exists=release_exists(args.pushed_tag, run=run)
+                args.pushed_tag,
+                release_exists=on_main and release_exists(args.pushed_tag, run=run),
+                on_main=on_main,
             )
         else:
             tags = remote_tags(run=run)
-            previous_tag = latest_release_tag(tags)
+            # Tags in main's history, not in the history of --head: a re-run of CI on an old commit
+            # must still see the newest release, so it finds nothing to release.
+            base_tags = tags & merged_tags(args.main_ref, run=run)
+            previous_tag = latest_release_tag(base_tags)
             changed = None
             if previous_tag is not None:
                 base = tag_commit(previous_tag, run=run)
@@ -275,6 +337,7 @@ def main(argv: list[str] | None = None, run=subprocess.run) -> int:
             result = plan_main_push(
                 read_version(args.pyproject),
                 tags=tags,
+                base_tags=base_tags,
                 changed_files=changed,
                 release_exists=lambda tag: release_exists(tag, run=run),
             )
@@ -294,6 +357,7 @@ def main(argv: list[str] | None = None, run=subprocess.run) -> int:
         ("prerelease", str(result.prerelease).lower()),
         ("create_tag", str(result.create_tag).lower()),
         ("reason", result.reason),
+        ("warning", result.warning),
     ):
         print(f"{key}={value}")
     return 0
