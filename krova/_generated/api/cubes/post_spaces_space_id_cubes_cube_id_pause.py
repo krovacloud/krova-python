@@ -50,7 +50,8 @@ def _parse_response(
         return response_403
 
     if response.status_code == 404:
-        response_404 = cast(Any, None)
+        response_404 = Error.from_dict(response.json())
+
         return response_404
 
     if response.status_code == 409:
@@ -105,13 +106,12 @@ def sync_detailed(
     it, rename it and change its labels; start, restart, resize, restore a snapshot, move, change its
     SSH port and open a terminal on it are refused with 409 and `code: \"cube_paused\"`. Limits: a Cube
     with more than 32 GB of RAM cannot be paused, a pause lasts at most 7 days (the Cube is powered off
-    then, with a `cube.pause_expiring` webhook about 24 hours before), and the Free plan cannot pause.
-    Pausing is not available until it is enabled for the platform, and a server that cannot pause
-    refuses. The response carries `success: true` and the Cube, in the same format as `GET` returns it.
-    The change is applied by a background job, so `cube.state` is the state at the moment of the
-    response: a power-off still reads `running` and a start still reads `stopped` until the job begins.
-    Poll `GET` or use the Cube webhooks to follow it to the end. The pause itself ends with the
-    `cube.paused` webhook; `operation` reads `pausing` until then.
+    then, with a `cube.pause_expiring` webhook about 24 hours before), and the Free plan cannot pause. A
+    server that cannot pause refuses with 409. The response carries `success: true` and the Cube, in the
+    same format as `GET` returns it. The change is applied by a background job, so `cube.state` is the
+    state at the moment of the response: a power-off still reads `running` and a start still reads
+    `stopped` until the job begins. Poll `GET` or use the Cube webhooks to follow it to the end. The
+    pause itself ends with the `cube.paused` webhook; `operation` reads `pausing` until then.
 
     Args:
         space_id (str):
@@ -157,13 +157,12 @@ def sync(
     it, rename it and change its labels; start, restart, resize, restore a snapshot, move, change its
     SSH port and open a terminal on it are refused with 409 and `code: \"cube_paused\"`. Limits: a Cube
     with more than 32 GB of RAM cannot be paused, a pause lasts at most 7 days (the Cube is powered off
-    then, with a `cube.pause_expiring` webhook about 24 hours before), and the Free plan cannot pause.
-    Pausing is not available until it is enabled for the platform, and a server that cannot pause
-    refuses. The response carries `success: true` and the Cube, in the same format as `GET` returns it.
-    The change is applied by a background job, so `cube.state` is the state at the moment of the
-    response: a power-off still reads `running` and a start still reads `stopped` until the job begins.
-    Poll `GET` or use the Cube webhooks to follow it to the end. The pause itself ends with the
-    `cube.paused` webhook; `operation` reads `pausing` until then.
+    then, with a `cube.pause_expiring` webhook about 24 hours before), and the Free plan cannot pause. A
+    server that cannot pause refuses with 409. The response carries `success: true` and the Cube, in the
+    same format as `GET` returns it. The change is applied by a background job, so `cube.state` is the
+    state at the moment of the response: a power-off still reads `running` and a start still reads
+    `stopped` until the job begins. Poll `GET` or use the Cube webhooks to follow it to the end. The
+    pause itself ends with the `cube.paused` webhook; `operation` reads `pausing` until then.
 
     Args:
         space_id (str):
@@ -204,13 +203,12 @@ async def asyncio_detailed(
     it, rename it and change its labels; start, restart, resize, restore a snapshot, move, change its
     SSH port and open a terminal on it are refused with 409 and `code: \"cube_paused\"`. Limits: a Cube
     with more than 32 GB of RAM cannot be paused, a pause lasts at most 7 days (the Cube is powered off
-    then, with a `cube.pause_expiring` webhook about 24 hours before), and the Free plan cannot pause.
-    Pausing is not available until it is enabled for the platform, and a server that cannot pause
-    refuses. The response carries `success: true` and the Cube, in the same format as `GET` returns it.
-    The change is applied by a background job, so `cube.state` is the state at the moment of the
-    response: a power-off still reads `running` and a start still reads `stopped` until the job begins.
-    Poll `GET` or use the Cube webhooks to follow it to the end. The pause itself ends with the
-    `cube.paused` webhook; `operation` reads `pausing` until then.
+    then, with a `cube.pause_expiring` webhook about 24 hours before), and the Free plan cannot pause. A
+    server that cannot pause refuses with 409. The response carries `success: true` and the Cube, in the
+    same format as `GET` returns it. The change is applied by a background job, so `cube.state` is the
+    state at the moment of the response: a power-off still reads `running` and a start still reads
+    `stopped` until the job begins. Poll `GET` or use the Cube webhooks to follow it to the end. The
+    pause itself ends with the `cube.paused` webhook; `operation` reads `pausing` until then.
 
     Args:
         space_id (str):
@@ -254,13 +252,12 @@ async def asyncio(
     it, rename it and change its labels; start, restart, resize, restore a snapshot, move, change its
     SSH port and open a terminal on it are refused with 409 and `code: \"cube_paused\"`. Limits: a Cube
     with more than 32 GB of RAM cannot be paused, a pause lasts at most 7 days (the Cube is powered off
-    then, with a `cube.pause_expiring` webhook about 24 hours before), and the Free plan cannot pause.
-    Pausing is not available until it is enabled for the platform, and a server that cannot pause
-    refuses. The response carries `success: true` and the Cube, in the same format as `GET` returns it.
-    The change is applied by a background job, so `cube.state` is the state at the moment of the
-    response: a power-off still reads `running` and a start still reads `stopped` until the job begins.
-    Poll `GET` or use the Cube webhooks to follow it to the end. The pause itself ends with the
-    `cube.paused` webhook; `operation` reads `pausing` until then.
+    then, with a `cube.pause_expiring` webhook about 24 hours before), and the Free plan cannot pause. A
+    server that cannot pause refuses with 409. The response carries `success: true` and the Cube, in the
+    same format as `GET` returns it. The change is applied by a background job, so `cube.state` is the
+    state at the moment of the response: a power-off still reads `running` and a start still reads
+    `stopped` until the job begins. Poll `GET` or use the Cube webhooks to follow it to the end. The
+    pause itself ends with the `cube.paused` webhook; `operation` reads `pausing` until then.
 
     Args:
         space_id (str):

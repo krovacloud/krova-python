@@ -896,10 +896,10 @@ class Cubes:
         Limits: a Cube with more than 32 GB of RAM cannot be paused (422 ``pause_ram_too_large``),
         the Free plan cannot pause (403 ``pause_free_plan``), a pause lasts at most 7 days (the
         Cube is powered off then, with a ``cube.pause_expiring`` webhook about 24 hours before),
-        and a Cube that is not running or already paused answers 409. A server holding as much
-        paused memory as it can, or with no disk room for the file, answers 503 (codes
-        ``pause_host_full`` and ``pause_disk_full``) with ``Retry-After``. 404 with code
-        ``pause_not_available`` means pausing is not turned on for the platform yet.
+        and a Cube that is not running or already paused answers 409, as does a server that
+        cannot pause (code ``pause_not_available``). A server holding as much paused memory as
+        it can, or with no disk room for the file, answers 503 (codes ``pause_host_full`` and
+        ``pause_disk_full``) with ``Retry-After``.
         """
         self._transport.call(
             _pause,
