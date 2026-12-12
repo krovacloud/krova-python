@@ -46,6 +46,7 @@ from .shell import (
     SpawnedProcess,
 )
 from .sync import SyncResult
+from .webhook_events import WEBHOOK_EVENTS, WebhookEvent
 from .webhook_verify import (
     KrovaWebhookError,
     VerifyResult,
@@ -114,7 +115,9 @@ __all__ = [
     "TerminationProtectedError",
     "VerifyResult",
     "WaitTimeoutError",
+    "WEBHOOK_EVENTS",
     "WebhookCreated",
+    "WebhookEvent",
     "compute_webhook_signature",
     "parse_webhook_signature",
     "verify_webhook",

@@ -20,6 +20,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Literal
 
+from .webhook_events import WebhookEvent
+
 DEFAULT_TOLERANCE_SECONDS = 300
 
 SIGNATURE_HEADER = "x-krova-signature"
@@ -62,13 +64,14 @@ class VerifyResult:
 
     ``timestamp`` is the signed time, set when the header parsed. ``reason`` is set when
     ``valid`` is false. ``event`` and ``delivery`` come from ``verify_webhook_request``, for a
-    delivery that passed.
+    delivery that passed. ``event`` is typed ``WebhookEvent | str``: a newer server can send a name
+    this SDK does not list yet, and it is returned as it arrived, never refused.
     """
 
     valid: bool
     reason: WebhookErrorReason | None = None
     timestamp: int | None = None
-    event: str | None = None
+    event: WebhookEvent | str | None = None
     delivery: str | None = None
 
 
