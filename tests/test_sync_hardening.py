@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 
 import pytest
+from conftest import skip_on_macos_bsd_chmod
 from exec_server import ExecServer
 from sshd_helper import tools_missing
 
@@ -311,6 +312,7 @@ def test_a_pull_reports_every_entry_it_left_behind_with_the_reason(tmp_path):
 
 
 @needs_tools
+@skip_on_macos_bsd_chmod
 def test_a_push_reports_why_each_skipped_file_was_skipped(tmp_path):
     home = tmp_path / "home"
     home.mkdir()

@@ -4,6 +4,7 @@ Skipped when this machine has no ``sshd``, or lacks ``sha256sum``, ``xargs`` or 
 from __future__ import annotations
 
 import pytest
+from conftest import skip_on_macos_bsd_chmod
 from sshd_helper import SSHD, start_sshd, tools_missing
 
 pytestmark = pytest.mark.skipif(
@@ -24,6 +25,7 @@ def shell(tmp_path_factory):
         sshd.stop()
 
 
+@skip_on_macos_bsd_chmod
 def test_push_a_no_op_second_push_a_one_file_change_delete_and_pull(shell, tmp_path):
     local = tmp_path / "local"
     dest = tmp_path / "remote" / "app"
