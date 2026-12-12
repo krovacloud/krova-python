@@ -40,6 +40,7 @@ from ._generated.models.webhook import Webhook
 from ._generated.models.webhook_delivery import WebhookDelivery
 from ._generated.types import UNSET
 from ._http import Transport
+from .webhook_events import WebhookEvent
 
 
 @dataclass(frozen=True)
@@ -75,15 +76,15 @@ class Webhooks:
         self,
         *,
         url: str,
-        events: Sequence[str],
+        events: Sequence[WebhookEvent | str],
         description: str | None = None,
     ) -> WebhookCreated:
         """Add an endpoint for the given event names, for example ``"cube.running"``.
 
-        ``events`` must be a non-empty list of names the API knows; an unknown one raises
-        ``ValueError`` before anything is sent. The URL must be reachable on the public internet:
-        the API refuses addresses it considers unsafe with 400. ``description`` is an optional
-        label.
+        ``events`` must be a non-empty list of names the API knows, and ``WebhookEvent`` lists them
+        so a type checker can offer them. An unknown one raises ``ValueError`` before anything is
+        sent. The URL must be reachable on the public internet: the API refuses addresses it
+        considers unsafe with 400. ``description`` is an optional label.
         """
         body = PostSpacesSpaceIdWebhooksBody(
             url=url,

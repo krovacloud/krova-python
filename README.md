@@ -308,6 +308,18 @@ for delivery in krova.webhooks.deliveries(created.webhook.id, limit=20):
     print(delivery.event, delivery.status.value, delivery.response_status)
 ```
 
+Event names. `WebhookEvent` is a `Literal` of every event name the API accepts, and `krova.WEBHOOK_EVENTS` is the same names as a tuple, so an editor or type checker can complete `events=[...]` and check `result.event`. Both come from the generated enum that `create` validates against, and a test keeps them equal to `openapi.json`. `create` still takes plain strings and raises `ValueError` for an unknown one. `VerifyResult.event` is typed `WebhookEvent | str` and never raises: a newer server can send a name this version does not list, so compare it, do not assume it.
+
+```python
+from krova import WEBHOOK_EVENTS, WebhookEvent
+
+events: list[WebhookEvent] = ["cube.running", "cube.deleted"]
+krova.webhooks.create(url="https://example.com/hooks/krova", events=events)
+
+if result.event in WEBHOOK_EVENTS:  # a name this version knows; anything else is newer
+    handle(result.event)
+```
+
 Verifying a delivery. Krova signs each delivery: `X-Krova-Signature: t=<unix seconds>,v1=<hex>`, where `v1` is the lowercase hex of `HMAC_SHA256(secret, "<t>." + body)`. `verify_webhook_request` checks it against the raw request body, in constant time, and refuses a `t` more than 300 seconds from now (`tolerance_seconds=` changes the window). It is the same check as `@krovacloud/webhook` in Node and uses only the standard library. Pass the body exactly as it arrived: a body that was parsed and written out again no longer matches.
 
 ```python
@@ -610,7 +622,7 @@ scripts/generate.sh
 
 CI keeps three things in step. `scripts/check_openapi_drift.py` fails when `openapi.json` no longer matches the live spec (exit 1; exit 2 means it could not reach the spec, which is a warning and never a pass). A step regenerates `krova/_generated` and fails on any diff. `tests/test_parity.py` fails when an operation or option in `openapi.json` has no Python method or keyword in `parity.json`. When the snapshot is ahead of the live API, `openapi-pending.json` lists the spec pointers allowed to differ; empty it after the API deploys.
 
-The hand-written API is `krova/client.py`, one module per resource (`cubes.py`, `domains.py`, `previews.py`, `tcp_mappings.py`, `snapshots.py`, `templates.py`, `backups.py`, `imports.py`, `webhooks.py` and `catalog.py`), `krova/webhook_verify.py` (the signature verifier), `krova/models.py`, `krova/shell.py`, `krova/processes.py`, `krova/sync.py`, `krova/jobs.py`, `krova/docker.py`, `krova/errors.py` and the `krova/sandbox/` package (the spec reader, hash, secrets, `sandbox_up`, `sandbox_down` and `sandbox_status`, with the shipped schema `krova-spec-v1.json`). `scripts/check_spec_drift.py` compares the schema and `tests/data/node-vectors.json` with krova-node's files; CI runs it and treats exit 2 (could not reach them) as a warning, never as a pass. The tests in `tests/test_live_exec.py`, `tests/test_processes.py`, `tests/test_sync.py` and `tests/test_run_job.py` run real shell commands behind a local SSH server (`tests/exec_server.py`), `tests/test_sandbox_up.py` does the same behind a mock Krova API (`tests/sandbox_fixture.py`), and `tests/test_sshd.py`, `tests/test_files_sshd.py`, `tests/test_sync_sshd.py` and `tests/test_sandbox_sshd.py` use a real OpenSSH `sshd` when one is installed and skip otherwise; `setsid` is Linux only, so the process tests skip on macOS, and the sync tests need `sha256sum`, which macOS lacks, so run them in a Linux container there. `tests/test_parity_ssh.py` keeps `parity-ssh.json` (the features that go over SSH and have no REST operation) in step with the code and this README.
+The hand-written API is `krova/client.py`, one module per resource (`cubes.py`, `domains.py`, `previews.py`, `tcp_mappings.py`, `snapshots.py`, `templates.py`, `backups.py`, `imports.py`, `webhooks.py` and `catalog.py`), `krova/webhook_verify.py` (the signature verifier), `krova/webhook_events.py` (the `WebhookEvent` type, written by `scripts/gen_webhook_events.py`; `scripts/generate.sh` runs it), `krova/models.py`, `krova/shell.py`, `krova/processes.py`, `krova/sync.py`, `krova/jobs.py`, `krova/docker.py`, `krova/errors.py` and the `krova/sandbox/` package (the spec reader, hash, secrets, `sandbox_up`, `sandbox_down` and `sandbox_status`, with the shipped schema `krova-spec-v1.json`). `scripts/check_spec_drift.py` compares the schema and `tests/data/node-vectors.json` with krova-node's files; CI runs it and treats exit 2 (could not reach them) as a warning, never as a pass. The tests in `tests/test_live_exec.py`, `tests/test_processes.py`, `tests/test_sync.py` and `tests/test_run_job.py` run real shell commands behind a local SSH server (`tests/exec_server.py`), `tests/test_sandbox_up.py` does the same behind a mock Krova API (`tests/sandbox_fixture.py`), and `tests/test_sshd.py`, `tests/test_files_sshd.py`, `tests/test_sync_sshd.py` and `tests/test_sandbox_sshd.py` use a real OpenSSH `sshd` when one is installed and skip otherwise; `setsid` is Linux only, so the process tests skip on macOS, and the sync tests need `sha256sum`, which macOS lacks, so run them in a Linux container there. `tests/test_parity_ssh.py` keeps `parity-ssh.json` (the features that go over SSH and have no REST operation) in step with the code and this README.
 
 ## Releasing
 
