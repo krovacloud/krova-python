@@ -280,3 +280,76 @@ def test_a_huge_timestamp_is_malformed_and_never_raises():
     assert (request.valid, request.reason) == (False, "malformed_header")
     with pytest.raises(KrovaWebhookError):
         parse_webhook_signature(header)
+
+
+# payload types, tolerance edges and header spacing ----------------------------------------------
+
+
+@pytest.mark.parametrize("wrap", [bytearray, memoryview])
+def test_a_bytearray_or_memoryview_payload_is_signed_as_its_bytes(wrap):
+    raw = BODY.encode()
+
+    result = verify_webhook(
+        payload=wrap(raw), signature=sign(BODY, SECRET, NOW), secret=SECRET, now=NOW
+    )
+
+    assert (result.valid, result.timestamp) == (True, NOW)
+
+
+def test_a_tolerance_of_zero_accepts_only_the_exact_second():
+    header = sign(BODY, SECRET, NOW)
+
+    assert check(header, tolerance_seconds=0).valid is True
+    assert check(header, now=NOW + 1, tolerance_seconds=0).reason == "timestamp_out_of_tolerance"
+    assert check(header, now=NOW - 1, tolerance_seconds=0).reason == "timestamp_out_of_tolerance"
+
+
+def test_spaces_around_the_fields_of_the_header_are_ignored():
+    digest = sign(BODY, SECRET, NOW).split("v1=")[1]
+
+    result = check(f"v1 = {digest} , t = {NOW}")
+
+    assert (result.valid, result.timestamp) == (True, NOW)
+
+
+def test_the_timestamp_is_checked_before_the_signature():
+    """A stale delivery with a wrong signature reports the age, as the Node verifier does."""
+    result = check(f"t={NOW - 1000},v1={'0' * 64}")
+
+    assert (result.valid, result.reason) == (False, "timestamp_out_of_tolerance")
+
+
+def test_an_empty_secret_does_not_verify_a_delivery_signed_with_a_real_one():
+    result = check(sign(BODY, SECRET, NOW), secret="")
+
+    assert (result.valid, result.reason) == (False, "invalid_signature")
+
+
+@pytest.mark.parametrize("header", [None, 5, b"t=1,v1=ab"])
+def test_a_header_that_is_not_text_is_malformed_and_never_raises(header):
+    result = verify_webhook(payload=BODY, signature=header, secret=SECRET, now=NOW)
+
+    assert (result.valid, result.reason) == (False, "malformed_header")
+
+
+def test_verify_request_passes_the_tolerance_through():
+    headers = {"X-Krova-Signature": sign(BODY, SECRET, NOW - 11)}
+
+    refused = verify_webhook_request(
+        payload=BODY, headers=headers, secret=SECRET, now=NOW, tolerance_seconds=10
+    )
+    allowed = verify_webhook_request(
+        payload=BODY, headers=headers, secret=SECRET, now=NOW, tolerance_seconds=11
+    )
+
+    assert refused.reason == "timestamp_out_of_tolerance"
+    assert allowed.valid is True
+
+
+def test_or_raise_reports_the_timestamp_reason_for_a_stale_delivery():
+    with pytest.raises(KrovaWebhookError) as caught:
+        verify_webhook_or_raise(
+            payload=BODY, signature=sign(BODY, SECRET, NOW - 301), secret=SECRET, now=NOW
+        )
+
+    assert caught.value.reason == "timestamp_out_of_tolerance"
