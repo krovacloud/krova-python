@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 import pytest
+from conftest import skip_on_macos_bsd_chmod
 from exec_server import ExecServer
 from sshd_helper import tools_missing
 
@@ -133,6 +134,7 @@ def spec(project: Path, **changes) -> RunJobSpec:
     return RunJobSpec(**{**base, **changes})
 
 
+@skip_on_macos_bsd_chmod
 def test_a_passing_run_syncs_runs_streams_and_deletes_the_cube(client, cubes, project, server):
     out: list[str] = []
     err: list[str] = []
@@ -161,6 +163,7 @@ def test_a_passing_run_syncs_runs_streams_and_deletes_the_cube(client, cubes, pr
     assert any(s.startswith("running: ") for s in steps)
 
 
+@skip_on_macos_bsd_chmod
 def test_the_cube_is_a_sandbox_with_a_delete_deadline_and_a_one_job_key(client, cubes, project):
     run_job(client, spec(project, delete_after_minutes=45, region="us-east", name="t1"), "true")
 
@@ -175,6 +178,7 @@ def test_the_cube_is_a_sandbox_with_a_delete_deadline_and_a_one_job_key(client, 
     assert made["ssh_public_key"] == f"{login.get_name()} {login.get_base64()}"
 
 
+@skip_on_macos_bsd_chmod
 def test_the_default_deadline_is_two_hours_and_the_default_name_says_job(client, cubes, project):
     run_job(client, spec(project), "true")
 
@@ -182,6 +186,7 @@ def test_the_default_deadline_is_two_hours_and_the_default_name_says_job(client,
     assert cubes.created[0]["name"].startswith("job-")
 
 
+@skip_on_macos_bsd_chmod
 def test_a_snapshot_creates_the_cube_from_it_and_leaves_the_disk_to_the_snapshot(
     client, cubes, project
 ):
@@ -191,6 +196,7 @@ def test_a_snapshot_creates_the_cube_from_it_and_leaves_the_disk_to_the_snapshot
     assert made["snapshot_id"] == "snap-9" and made["image"] is None and made["disk_gb"] is None
 
 
+@skip_on_macos_bsd_chmod
 def test_the_exit_code_of_a_failing_command_passes_through_and_the_cube_is_still_deleted(
     client, cubes, project
 ):
@@ -200,12 +206,14 @@ def test_the_exit_code_of_a_failing_command_passes_through_and_the_cube_is_still
     assert result.deleted is True and cubes.deleted == ["cube-1"]
 
 
+@skip_on_macos_bsd_chmod
 def test_a_list_command_is_one_command_with_quoted_arguments(client, project):
     result = run_job(client, spec(project), ["echo", "a b", "$(id)", "x; id"])
 
     assert result.stdout == "a b $(id) x; id\n"
 
 
+@skip_on_macos_bsd_chmod
 def test_env_and_cwd_reach_the_command(client, project, server):
     result = run_job(
         client,
@@ -217,6 +225,7 @@ def test_env_and_cwd_reach_the_command(client, project, server):
     assert result.stdout == f"{server.home}/work/app\nhi there\n"
 
 
+@skip_on_macos_bsd_chmod
 def test_pull_copies_result_files_back_even_when_the_command_fails(client, project):
     result = run_job(
         client,
@@ -230,6 +239,7 @@ def test_pull_copies_result_files_back_even_when_the_command_fails(client, proje
     assert (project / "out" / "results.xml").read_text() == "<r/>\n"
 
 
+@skip_on_macos_bsd_chmod
 def test_a_pull_that_fails_is_reported_and_never_changes_the_exit_code(client, cubes, project):
     result = run_job(client, spec(project), "exit 0", pull=["not/there"])
 
@@ -238,6 +248,7 @@ def test_a_pull_that_fails_is_reported_and_never_changes_the_exit_code(client, c
     assert result.deleted is True
 
 
+@skip_on_macos_bsd_chmod
 def test_keep_leaves_the_cube_and_reports_its_deadline(client, cubes, project):
     steps: list[str] = []
 
@@ -248,6 +259,7 @@ def test_keep_leaves_the_cube_and_reports_its_deadline(client, cubes, project):
     assert cubes.deleted == [] and "deleting Cube" not in steps
 
 
+@skip_on_macos_bsd_chmod
 def test_a_cube_that_already_exists_is_used_and_never_deleted(client, cubes, project):
     key = load_key_text()
 
@@ -288,6 +300,7 @@ def test_a_cube_that_never_runs_is_deleted(client, cubes, project):
     assert cubes.deleted == ["cube-1"]
 
 
+@skip_on_macos_bsd_chmod
 def test_a_command_timeout_deletes_the_cube_and_keeps_the_partial_output(client, cubes, project):
     with pytest.raises(RunJobError) as caught:
         run_job(client, spec(project), "echo started; sleep 30", timeout=1)
@@ -306,6 +319,7 @@ def test_ctrl_c_deletes_the_cube_and_then_lets_the_interrupt_through(client, cub
     assert cubes.deleted == ["cube-1"]
 
 
+@skip_on_macos_bsd_chmod
 def test_the_connection_is_closed_before_the_cube_is_deleted(client, cubes, project):
     run_job(client, spec(project), "true")
 
@@ -314,6 +328,7 @@ def test_the_connection_is_closed_before_the_cube_is_deleted(client, cubes, proj
     assert transport is None or not transport.is_active()
 
 
+@skip_on_macos_bsd_chmod
 def test_a_delete_that_fails_is_reported_not_hidden(client, cubes, project):
     cubes.delete_error = KrovaError("api down", status=500)
 
@@ -345,6 +360,7 @@ def test_a_failed_create_raises_the_api_error_itself_because_nothing_exists_to_c
     assert cubes.deleted == []
 
 
+@skip_on_macos_bsd_chmod
 def test_ssh_that_is_not_ready_yet_is_retried(client, cubes, project):
     cubes.ssh_ready_after = 2
     cubes.connect_errors = [OSError("connection refused")]
@@ -413,6 +429,7 @@ def test_a_bad_pull_path_is_refused_before_a_cube_is_created(client, cubes, proj
     assert cubes.created == []
 
 
+@skip_on_macos_bsd_chmod
 def test_the_private_key_is_in_no_result_and_no_message(client, cubes, project):
     result = run_job(client, spec(project), "echo hi")
     private = cubes.connected[0]["private_key"]
@@ -420,6 +437,7 @@ def test_the_private_key_is_in_no_result_and_no_message(client, cubes, project):
     assert private not in repr(result) and "PRIVATE KEY" not in repr(result)
 
 
+@skip_on_macos_bsd_chmod
 def test_the_module_does_not_keep_the_generated_key(client, cubes, project):
     run_job(client, spec(project), "true")
 

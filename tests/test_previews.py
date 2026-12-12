@@ -189,3 +189,29 @@ def test_the_preview_webhook_events_are_accepted_by_webhooks_create():
         "cube.preview.expired",
         "cube.preview.revoked",
     ]
+
+
+REFUSED_PORTS = [22, 2019, 2822, 2823, 2824, 2825]
+
+
+def _refused_ports(text: str) -> list[int]:
+    """Read the ports out of 'ports 22, 2019, ... and N are refused' (line breaks allowed)."""
+    import re
+
+    match = re.search(r"ports\s+([\d,\s]+?\s+and\s+\d+)\s+are\s+refused", text, re.I)
+    assert match, "the refused-port sentence is missing"
+    return [int(n) for n in re.findall(r"\d+", match.group(1))]
+
+
+def test_the_refused_port_list_matches_in_the_docstring_and_the_committed_openapi():
+    import inspect
+    import json
+    from pathlib import Path
+
+    from krova.previews import Previews
+
+    spec = json.loads((Path(__file__).parent.parent / "openapi.json").read_text())
+    description = spec["paths"]["/spaces/{spaceId}/cubes/{cubeId}/previews"]["post"]["description"]
+
+    assert _refused_ports(inspect.getdoc(Previews.create)) == REFUSED_PORTS
+    assert _refused_ports(description) == REFUSED_PORTS

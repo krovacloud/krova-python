@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 
 import pytest
+from conftest import skip_on_macos_bsd_chmod
 from exec_server import ExecServer
 from sshd_helper import tools_missing
 
@@ -284,6 +285,7 @@ def git(folder: Path, *args: str) -> None:
 
 
 @needs_tools
+@skip_on_macos_bsd_chmod
 def test_the_first_push_sends_every_file_and_the_second_sends_none(shell, project, remote):
     folder = project({"a.txt": "A", "src/b.txt": "B", "src/deep/c.txt": "C"})
     dest = remote()
@@ -302,6 +304,7 @@ def test_the_first_push_sends_every_file_and_the_second_sends_none(shell, projec
 
 
 @needs_tools
+@skip_on_macos_bsd_chmod
 def test_only_the_file_whose_content_changed_is_sent_again(shell, project, remote):
     folder = project({"a.txt": "A", "b.txt": "B"})
     dest = remote()
@@ -315,6 +318,7 @@ def test_only_the_file_whose_content_changed_is_sent_again(shell, project, remot
 
 
 @needs_tools
+@skip_on_macos_bsd_chmod
 def test_a_file_touched_without_changing_its_content_is_not_sent(shell, project, remote):
     folder = project({"a.txt": "A"})
     dest = remote()
@@ -325,6 +329,7 @@ def test_a_file_touched_without_changing_its_content_is_not_sent(shell, project,
 
 
 @needs_tools
+@skip_on_macos_bsd_chmod
 def test_a_sent_file_keeps_its_execute_bit_and_leaves_no_temp_file(shell, project, remote):
     folder = project({"run.sh": "#!/bin/sh\necho hi\n", "-dash.txt": "d"})
     (folder / "run.sh").chmod(0o755)
@@ -351,6 +356,7 @@ NASTY_NAMES = [
 
 
 @needs_tools
+@skip_on_macos_bsd_chmod
 def test_file_names_are_data_never_commands(shell, project, remote, server):
     folder = project({name: name for name in NASTY_NAMES})
     dest = Path(remote("my app"))
@@ -367,6 +373,7 @@ def test_file_names_are_data_never_commands(shell, project, remote, server):
 
 
 @needs_tools
+@skip_on_macos_bsd_chmod
 def test_a_local_file_name_with_a_backslash_is_never_sent_and_is_reported_as_skipped(
     shell, project, remote
 ):
@@ -392,6 +399,7 @@ def test_a_remote_path_with_a_backslash_is_refused(shell, project, server):
 
 
 @needs_tools
+@skip_on_macos_bsd_chmod
 def test_a_remote_path_is_data_never_a_command(shell, project, server):
     folder = project({"a.txt": "A"})
     hostile = str(server.home / "x'; touch pwned; echo '")
@@ -404,6 +412,7 @@ def test_a_remote_path_is_data_never_a_command(shell, project, server):
 
 @needs_tools
 @needs_git
+@skip_on_macos_bsd_chmod
 def test_a_git_repo_sends_tracked_and_untracked_but_not_ignored_files(shell, project, remote):
     folder = project(
         {"src/a.ts": "a", ".gitignore": "dist/\n", "dist/out.js": "x", "node_modules/p/i.js": "x"}
@@ -421,6 +430,7 @@ def test_a_git_repo_sends_tracked_and_untracked_but_not_ignored_files(shell, pro
 
 
 @needs_tools
+@skip_on_macos_bsd_chmod
 def test_outside_a_git_repo_a_walk_builds_the_list_and_skips_dot_git_and_node_modules(
     shell, project, remote
 ):
@@ -437,6 +447,7 @@ def test_outside_a_git_repo_a_walk_builds_the_list_and_skips_dot_git_and_node_mo
 
 
 @needs_tools
+@skip_on_macos_bsd_chmod
 def test_exclude_patterns_keep_files_off_the_cube(shell, project, remote):
     folder = project({"a.ts": "a", "x.log": "l", "tmp/t.txt": "t", "src/tmp/u.txt": "u"})
 
@@ -446,6 +457,7 @@ def test_exclude_patterns_keep_files_off_the_cube(shell, project, remote):
 
 
 @needs_tools
+@skip_on_macos_bsd_chmod
 def test_a_symlink_is_skipped_and_reported_not_followed(shell, project, remote):
     folder = project({"real.txt": "r"})
     (folder / "link.txt").symlink_to(folder / "real.txt")
@@ -459,6 +471,7 @@ def test_a_symlink_is_skipped_and_reported_not_followed(shell, project, remote):
 
 
 @needs_tools
+@skip_on_macos_bsd_chmod
 def test_without_delete_extra_files_on_the_cube_stay(shell, project, remote):
     folder = project({"a.txt": "A"})
     dest = Path(remote())
@@ -471,6 +484,7 @@ def test_without_delete_extra_files_on_the_cube_stay(shell, project, remote):
 
 @needs_tools
 @needs_git
+@skip_on_macos_bsd_chmod
 def test_delete_removes_extras_but_keeps_node_modules_dot_git_excluded_and_ignored(
     shell, project, remote
 ):
@@ -503,6 +517,7 @@ def test_delete_removes_extras_but_keeps_node_modules_dot_git_excluded_and_ignor
 
 
 @needs_tools
+@skip_on_macos_bsd_chmod
 def test_a_file_removed_locally_is_removed_on_the_cube_on_the_next_delete_run(
     shell, project, remote
 ):
@@ -531,6 +546,7 @@ def test_delete_refuses_a_dangerous_target_before_any_command_reaches_the_cube(
 
 
 @needs_tools
+@skip_on_macos_bsd_chmod
 def test_delete_refuses_when_no_local_file_would_be_sent_and_removes_nothing(
     shell, project, remote
 ):
@@ -549,6 +565,7 @@ def test_delete_refuses_when_no_local_file_would_be_sent_and_removes_nothing(
 
 
 @needs_tools
+@skip_on_macos_bsd_chmod
 def test_lifting_the_count_limit_does_not_lift_the_empty_list_refusal(shell, project, remote):
     dest = Path(remote())
     shell.files.sync(project({"a.txt": "A"}), str(dest))
@@ -575,6 +592,7 @@ def test_delete_refuses_to_remove_more_than_max_delete_files_and_sends_nothing(
 
 
 @needs_tools
+@skip_on_macos_bsd_chmod
 def test_max_delete_can_be_raised_or_turned_off_with_math_inf(shell, project, remote):
     dest = Path(remote())
     put(dest, {f"old/{i}.txt": "x" for i in range(8)})

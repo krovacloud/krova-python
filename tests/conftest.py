@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import sys
+
 import pytest
 
 from krova import RunResult, RunTimeoutError
@@ -52,3 +54,12 @@ def timeout_error() -> RunTimeoutError:
 def _no_ambient_base_url(monkeypatch: pytest.MonkeyPatch) -> None:
     """A KROVA_BASE_URL in the developer's shell must not redirect the mocked requests."""
     monkeypatch.delenv("KROVA_BASE_URL", raising=False)
+
+
+# krova/sync.py sends each file with `chmod MODE -- TMP` through the shell. That command targets
+# Linux Cubes (GNU chmod); the tests that run it in a local shell fail on macOS, whose BSD chmod
+# rejects `--`. Linux runs are unchanged.
+skip_on_macos_bsd_chmod = pytest.mark.skipif(
+    sys.platform == "darwin",
+    reason="BSD chmod has no --; the command targets Linux Cubes",
+)
