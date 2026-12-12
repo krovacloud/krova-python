@@ -4,12 +4,16 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Only the live spec drift job runs on a schedule: the live API can change with no push here.
+  schedule:
+    - cron: "17 6 * * *"
 
 permissions:
   contents: read
 
 jobs:
   test:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -20,13 +24,14 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - name: Install
-        run: uv sync --python ${{ matrix.python-version }}
+        run: uv sync --locked --python ${{ matrix.python-version }}
       - name: Lint
         run: uv run ruff check .
       - name: Test
         run: uv run pytest
 
   spec:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -41,24 +46,6 @@ jobs:
           # Mark new files so a generated file that was never committed shows up in the diff.
           git add --intent-to-add krova/_generated
           git diff --exit-code krova/_generated
-      # openapi.json is a snapshot of the spec krova.cloud serves. Exit 1 (drift) fails the build.
-      # Exit 2 (could not reach the spec) warns instead, because a krova.cloud outage is not a
-      # contract change and must not block an unrelated merge. The codes differ on purpose, so
-      # this step can never report "could not check" as "checked and fine". The snapshot may be
-      # ahead of the live API only for the pointers listed in openapi-pending.json.
-      - name: Check openapi.json against the live API
-        run: |
-          # Actions runs this with `bash -e`, which would abort on the non-zero exit before the
-          # status could be inspected.
-          set +e
-          python3 scripts/check_openapi_drift.py
-          status=$?
-          set -e
-          if [ "$status" -eq 2 ]; then
-            echo "::warning::Could not reach the live OpenAPI spec - drift was NOT verified on this run."
-            exit 0
-          fi
-          exit "$status"
       # The krova.yaml schema and the shared vectors are copies of krova-node's files. Exit 1
       # (a copy differs) fails the build. Exit 2 (could not read Node's file, including before
       # krova-node PR 116 is on main) warns, and can never be read as a pass.
@@ -74,7 +61,41 @@ jobs:
           fi
           exit "$status"
 
+  # openapi.json is a snapshot of the spec krova.cloud serves. Exit 1 (drift) fails the build.
+  # Exit 2 (could not reach the spec) warns on a push or pull request, because a krova.cloud
+  # outage is not a contract change and must not block an unrelated merge. On the scheduled run
+  # nobody is merging, so exit 2 fails the run: otherwise a spec that stays unreachable would
+  # look green every day. The snapshot may be ahead of the live API only for the pointers
+  # listed in openapi-pending.json.
+  live-spec:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check openapi.json against the live API
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          # Actions runs this with `bash -e`, which would abort on the non-zero exit before the
+          # status could be inspected.
+          set +e
+          python3 scripts/check_openapi_drift.py
+          status=$?
+          set -e
+          if [ "$status" -eq 2 ]; then
+            if [ "$EVENT" = schedule ]; then
+              echo "::error::Could not reach the live OpenAPI spec, so drift was NOT verified on this scheduled run."
+              exit 2
+            fi
+            echo "::warning::Could not reach the live OpenAPI spec - drift was NOT verified on this run."
+            exit 0
+          fi
+          exit "$status"
+
   adapters:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -91,6 +112,6 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - name: Install
-        run: uv sync --python 3.13 --extra ${{ matrix.extra }}
+        run: uv sync --locked --python 3.13 --extra ${{ matrix.extra }}
       - name: Test
         run: uv run pytest tests/test_integrations_core.py ${{ matrix.tests }}
