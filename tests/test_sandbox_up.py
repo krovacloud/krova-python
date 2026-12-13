@@ -113,6 +113,12 @@ def test_creates_a_cube_with_the_specs_body_no_user_data_the_label_and_an_idempo
     assert result.spec_hash is not None and result.spec_hash.startswith("h1-")
 
 
+def test_passes_the_auto_region_to_the_create_unchanged(fx):
+    up(fx, spec_of(region="auto"))
+
+    assert json.loads(posts(fx)[0].body)["region"] == "auto"
+
+
 def test_sends_no_deadline_for_ttl_null_and_no_disk_size_for_a_template_and_skips_setup(fx):
     run = Run()
     up(fx, spec_of(ttl=None, template="snap_9", setup="touch should-not-run"), run)

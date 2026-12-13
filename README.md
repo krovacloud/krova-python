@@ -64,7 +64,7 @@ with Krova() as krova:
 
 `Krova(api_key=None, space_id=None, base_url=None)` falls back to `KROVA_API_KEY` and `KROVA_SPACE_ID`. `base_url` is optional: it falls back to `KROVA_BASE_URL`, then to `https://krova.cloud`, and the resolved value is `krova.base_url`. It must be `https`, or `http` only for a loopback host (`localhost`, `127.0.0.1`, `::1`), because the API key travels in every request; `allow_insecure_base_url=True` permits `http` anywhere for a local test server. `auth_scheme="bearer"` sends the key as `Authorization: Bearer <key>` instead of the default `X-API-KEY` header, for a gateway that expects it.
 
-`image` is an id from the images catalog (`GET /api/v1/images`), for example `ubuntu-24.04` or `ubuntu-24.04-docker`. Pass exactly one of `image` and `snapshot_id`: see [Templates](#templates). `create` also takes `region`, `user_data` (a cloud-init script), `termination_protection`, `idle_timeout_minutes`, the [sandbox options](#sandboxes) and `idempotency_key`.
+`image` is an id from the images catalog (`GET /api/v1/images`), for example `ubuntu-24.04` or `ubuntu-24.04-docker`. Pass exactly one of `image` and `snapshot_id`: see [Templates](#templates). `create` also takes `region` (omit it or pass `auto` to let Krova choose any region with capacity), `user_data` (a cloud-init script), `termination_protection`, `idle_timeout_minutes`, the [sandbox options](#sandboxes) and `idempotency_key`.
 
 ## Cubes
 

@@ -45,7 +45,8 @@ class PostSpacesSpaceIdCubesBody:
             normal create apply, and `Idempotency-Key` works as on a normal create. The new Cube's `sshUser` is the source
             Cube's. Any snapshot can be the source; mark a manual one as a template with PATCH .../snapshots/{snapshotId} to
             find it again with GET /spaces/{spaceId}/templates.
-        region (str | Unset): Region slug from /v1/regions (optional).
+        region (str | Unset): Region slug from /v1/regions. Optional: omit it, or pass `auto`, to let Krova place the
+            Cube in any region with capacity.
         user_data (str | Unset): cloud-init script (max 16 KB, optional). Can't be sent with `snapshotId` (400): a Cube
             created from a snapshot starts from the snapshot's disk and never runs it.
         termination_protection (bool | Unset): Create the Cube with termination protection already on, so it is never

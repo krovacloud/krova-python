@@ -550,7 +550,8 @@ class Cubes:
         before anything is sent.
 
         ``ssh_public_key`` is written to the Cube's login user at boot. ``region`` is a slug from
-        the regions catalog. ``user_data`` is a cloud-init script (16 KB at most).
+        the regions catalog; omit it or pass ``auto`` to let Krova choose any region with capacity.
+        ``user_data`` is a cloud-init script (16 KB at most).
         ``idle_timeout_minutes`` powers the Cube off after that many idle minutes (10 to 10080);
         the disk is kept. Leave it out to keep auto-stop off. An ``idempotency_key`` makes a
         retried create return the original Cube.
