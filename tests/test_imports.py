@@ -73,6 +73,14 @@ def test_initiate_sends_every_option_in_the_api_names():
     }
 
 
+def test_initiate_forwards_the_auto_region_unchanged():
+    client, rec = make_client(json_response(201, initiated_json()))
+
+    client.imports.initiate(name="legacy-box", file_size_bytes=5_000_000, region="auto")
+
+    assert json.loads(rec.requests[0].content)["region"] == "auto"
+
+
 def test_initiate_with_keep_sends_no_key():
     client, rec = make_client(json_response(201, initiated_json()))
 

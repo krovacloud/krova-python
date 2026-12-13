@@ -105,6 +105,22 @@ def test_create_sends_the_documented_body_and_auth_header():
     assert cube.ssh_user == "ubuntu"
 
 
+def test_create_forwards_the_auto_region_unchanged():
+    client, rec = make_client(json_response(201, {"cube": cube_json()}))
+
+    client.cubes.create(
+        name="agent-box",
+        image="ubuntu-24.04",
+        vcpu=2,
+        ram_gb=4,
+        disk_gb=40,
+        ssh_public_key="ssh-ed25519 AAAA test",
+        region="auto",
+    )
+
+    assert json.loads(rec.requests[0].content)["region"] == "auto"
+
+
 def test_get_returns_a_cube_handle():
     client, rec = make_client(json_response(200, {"cube": cube_json("running")}))
 

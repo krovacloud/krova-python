@@ -34,7 +34,8 @@ class PostSpacesSpaceIdCubesImportsBody:
         ssh_public_key (None | str | Unset): Public key to install when `sshKeyMode` is `replace`. Written to the login
             user's `~/.ssh/authorized_keys` — which user that is comes from the imported archive itself, so an image without
             a Krova default user keeps logging in as root. Ignored when `sshKeyMode` is `keep`.
-        region (None | str | Unset):
+        region (None | str | Unset): Region slug from /v1/regions. Optional: omit it, or pass `auto`, to let Krova place
+            the Cube in any region with capacity.
         vcpus_override (int | None | Unset):
         ram_mb_override (int | None | Unset):
         disk_gb_override (int | None | Unset):

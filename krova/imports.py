@@ -180,9 +180,10 @@ class Imports:
         ``file_size_bytes`` is the archive's size (1 MB to 60 GB). ``ssh_key_mode="replace"`` (the
         default) writes ``ssh_public_key`` to the login user and requires it; ``"keep"`` leaves the
         image's own keys untouched, so you must already hold a key it accepts. ``region`` is a slug
-        from the regions catalog. The overrides set the Cube's size; a disk override can only grow
-        the disk. ``expected_config`` is ``{"vcpus": ..., "ram_mb": ..., "disk_limit_gb": ...}``
-        from the archive's manifest, so the plan check at this step uses the Cube's real size.
+        from the regions catalog; omit it or pass ``auto`` to let Krova choose any region with
+        capacity. The overrides set the Cube's size; a disk override can only grow the disk.
+        ``expected_config`` is ``{"vcpus": ..., "ram_mb": ..., "disk_limit_gb": ...}`` from the
+        archive's manifest, so the plan check at this step uses the Cube's real size.
         """
         if not isinstance(ssh_key_mode, Unset):
             ssh_key_mode = PostSpacesSpaceIdCubesImportsBodySshKeyMode(ssh_key_mode).value
