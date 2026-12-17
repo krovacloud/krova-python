@@ -94,6 +94,7 @@ jobs:
           name: release-notes
           path: ${{ runner.temp }}/release-notes/release-notes.md
           if-no-files-found: error
+          retention-days: 3
 
   build:
     needs: plan
@@ -123,6 +124,7 @@ jobs:
           name: dist
           path: dist/
           if-no-files-found: error
+          retention-days: 3
 
   release:
     needs: [plan, build]
