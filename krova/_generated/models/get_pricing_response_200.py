@@ -25,32 +25,32 @@ class GetPricingResponse200:
             [{'minVcpus': 1, 'maxVcpus': 2, 'multiplier': 1, 'label': 'Standard'}, {'minVcpus': 3, 'maxVcpus': 4,
             'multiplier': 0.95, 'label': 'Plus'}, {'minVcpus': 5, 'maxVcpus': 8, 'multiplier': 0.85, 'label': 'Pro'},
             {'minVcpus': 9, 'maxVcpus': None, 'multiplier': 0.8, 'label': 'Enterprise'}], 'plans': [{'slug': 'cube_lite',
-            'name': 'Lite', 'priceUsdPerMonth': 5, 'includedUsageUsdPerMonth': 6, 'limits': {'maxVcpus': 2, 'maxRamMb':
-            4096, 'maxDiskGb': 100, 'autoSnapshotCadenceHours': 24, 'maxManualSnapshotsPerCube': 5}}, {'slug': 'cube_hobby',
-            'name': 'Hobby', 'priceUsdPerMonth': 9, 'includedUsageUsdPerMonth': 11, 'limits': {'maxVcpus': 4, 'maxRamMb':
-            8192, 'maxDiskGb': 100, 'autoSnapshotCadenceHours': 12, 'maxManualSnapshotsPerCube': 15}}, {'slug':
-            'cube_scale', 'name': 'Scale', 'priceUsdPerMonth': 29, 'includedUsageUsdPerMonth': 39, 'limits': {'maxVcpus': 8,
-            'maxRamMb': 16384, 'maxDiskGb': 100, 'autoSnapshotCadenceHours': 6, 'maxManualSnapshotsPerCube': 30}}, {'slug':
-            'cube_fleet', 'name': 'Fleet', 'priceUsdPerMonth': 99, 'includedUsageUsdPerMonth': 138, 'limits': {'maxVcpus':
-            16, 'maxRamMb': 32768, 'maxDiskGb': 100, 'autoSnapshotCadenceHours': 6, 'maxManualSnapshotsPerCube': 100}}],
-            'pool': {'ramGbPerVcpu': 2, 'rates': {'vcpuPerMonth': 1.1, 'ramGbPerMonth': 2.2, 'diskGbPerMonth': 0.05},
-            'bounds': {'vcpu': {'min': 2, 'max': 100}, 'diskGb': {'min': 40, 'max': 400}}, 'perCubeMaxCap': {'vcpu': 16,
-            'ramGb': 32, 'diskGb': 60}, 'menu': [{'vcpu': 2, 'ramGb': 4, 'diskGb': 40, 'monthlyPriceUsd': 13, 'perCubeMax':
-            {'vcpu': 2, 'ramGb': 4, 'diskGb': 40}}, {'vcpu': 4, 'ramGb': 8, 'diskGb': 80, 'monthlyPriceUsd': 26,
-            'perCubeMax': {'vcpu': 4, 'ramGb': 8, 'diskGb': 60}}, {'vcpu': 8, 'ramGb': 16, 'diskGb': 160, 'monthlyPriceUsd':
-            52, 'perCubeMax': {'vcpu': 8, 'ramGb': 16, 'diskGb': 60}}, {'vcpu': 16, 'ramGb': 32, 'diskGb': 320,
-            'monthlyPriceUsd': 104, 'perCubeMax': {'vcpu': 16, 'ramGb': 32, 'diskGb': 60}}, {'vcpu': 32, 'ramGb': 64,
-            'diskGb': 400, 'monthlyPriceUsd': 196, 'perCubeMax': {'vcpu': 16, 'ramGb': 32, 'diskGb': 60}}, {'vcpu': 64,
-            'ramGb': 128, 'diskGb': 400, 'monthlyPriceUsd': 372, 'perCubeMax': {'vcpu': 16, 'ramGb': 32, 'diskGb': 60}}]},
-            'cubeSizes': [{'vcpu': 1, 'ramGb': 1, 'diskGb': 20, 'monthlyPriceUsd': 3}, {'vcpu': 1, 'ramGb': 2, 'diskGb': 40,
-            'monthlyPriceUsd': 6}, {'vcpu': 2, 'ramGb': 4, 'diskGb': 80, 'monthlyPriceUsd': 12}, {'vcpu': 4, 'ramGb': 8,
-            'diskGb': 100, 'monthlyPriceUsd': 21}, {'vcpu': 8, 'ramGb': 16, 'diskGb': 100, 'monthlyPriceUsd': 35}], 'note':
-            "rates and tiers are the hourly prices of Cubes with billing legacy, which exist only in spaces that were
-            already billing by the hour; the tier multiplier is applied to all of them. A Cube with billing pool is a
-            Sandbox Cube: it has no price of its own and draws on the space's Sandbox Pool, which is bought monthly by vCPU
-            and GB of disk, with RAM fixed at the ramGbPerVcpu in pool (see pool.rates and pool.menu). A Cube with billing
-            monthly has a flat monthly price in one of the five sizes in cubeSizes. A plan gives credit and features, never
-            a pool. Every price is in US dollars."}
+            'name': 'Lite', 'priceUsdPerMonth': 5, 'includedUsageUsdPerMonth': 6, 'limits': {'maxVcpus': 16, 'maxRamMb':
+            32768, 'maxDiskGb': 100, 'autoSnapshotCadenceHours': 24, 'maxManualSnapshotsPerCube': 5}}, {'slug':
+            'cube_hobby', 'name': 'Hobby', 'priceUsdPerMonth': 9, 'includedUsageUsdPerMonth': 11, 'limits': {'maxVcpus': 16,
+            'maxRamMb': 32768, 'maxDiskGb': 100, 'autoSnapshotCadenceHours': 12, 'maxManualSnapshotsPerCube': 15}}, {'slug':
+            'cube_scale', 'name': 'Scale', 'priceUsdPerMonth': 29, 'includedUsageUsdPerMonth': 39, 'limits': {'maxVcpus':
+            16, 'maxRamMb': 32768, 'maxDiskGb': 100, 'autoSnapshotCadenceHours': 6, 'maxManualSnapshotsPerCube': 30}},
+            {'slug': 'cube_fleet', 'name': 'Fleet', 'priceUsdPerMonth': 99, 'includedUsageUsdPerMonth': 138, 'limits':
+            {'maxVcpus': 16, 'maxRamMb': 32768, 'maxDiskGb': 100, 'autoSnapshotCadenceHours': 6,
+            'maxManualSnapshotsPerCube': 100}}], 'pool': {'ramGbPerVcpu': 2, 'rates': {'vcpuPerMonth': 1.1, 'ramGbPerMonth':
+            2.2, 'diskGbPerMonth': 0.05}, 'bounds': {'vcpu': {'min': 2, 'max': 100}, 'diskGb': {'min': 40, 'max': 400}},
+            'perCubeMaxCap': {'vcpu': 16, 'ramGb': 32, 'diskGb': 60}, 'menu': [{'vcpu': 2, 'ramGb': 4, 'diskGb': 40,
+            'monthlyPriceUsd': 13, 'perCubeMax': {'vcpu': 2, 'ramGb': 4, 'diskGb': 40}}, {'vcpu': 4, 'ramGb': 8, 'diskGb':
+            80, 'monthlyPriceUsd': 26, 'perCubeMax': {'vcpu': 4, 'ramGb': 8, 'diskGb': 60}}, {'vcpu': 8, 'ramGb': 16,
+            'diskGb': 160, 'monthlyPriceUsd': 52, 'perCubeMax': {'vcpu': 8, 'ramGb': 16, 'diskGb': 60}}, {'vcpu': 16,
+            'ramGb': 32, 'diskGb': 320, 'monthlyPriceUsd': 104, 'perCubeMax': {'vcpu': 16, 'ramGb': 32, 'diskGb': 60}},
+            {'vcpu': 32, 'ramGb': 64, 'diskGb': 400, 'monthlyPriceUsd': 196, 'perCubeMax': {'vcpu': 16, 'ramGb': 32,
+            'diskGb': 60}}, {'vcpu': 64, 'ramGb': 128, 'diskGb': 400, 'monthlyPriceUsd': 372, 'perCubeMax': {'vcpu': 16,
+            'ramGb': 32, 'diskGb': 60}}]}, 'cubeSizes': [{'vcpu': 1, 'ramGb': 1, 'diskGb': 20, 'monthlyPriceUsd': 3},
+            {'vcpu': 1, 'ramGb': 2, 'diskGb': 40, 'monthlyPriceUsd': 6}, {'vcpu': 2, 'ramGb': 4, 'diskGb': 80,
+            'monthlyPriceUsd': 12}, {'vcpu': 4, 'ramGb': 8, 'diskGb': 100, 'monthlyPriceUsd': 21}, {'vcpu': 8, 'ramGb': 16,
+            'diskGb': 100, 'monthlyPriceUsd': 35}], 'note': "rates and tiers are the hourly prices of Cubes with billing
+            legacy, which exist only in spaces that were already billing by the hour; the tier multiplier is applied to all
+            of them. A Cube with billing pool is a Sandbox Cube: it has no price of its own and draws on the space's Sandbox
+            Pool, which is bought monthly by vCPU and GB of disk, with RAM fixed at the ramGbPerVcpu in pool (see pool.rates
+            and pool.menu). A Cube with billing monthly has a flat monthly price in one of the five sizes in cubeSizes. A
+            plan gives credit and features, never a pool. Every price is in US dollars."}
 
     Attributes:
         currency (str):
@@ -58,12 +58,13 @@ class GetPricingResponse200:
         tiers (list[PricingTier]):
         plans (list[PricingPlan]): The paid plans: Lite, Hobby, Scale and Fleet. A plan gives credit and features
             (snapshots and kept backups of deleted Cubes), never a pool and never a disk, and a space needs one to create or
-            buy anything. The credit resets each month and unused credit is lost. Maximum disk is 100 GB per Cube on every
-            plan; ask support to raise it for a space. Empty until the plans are available. The `tiers` above are the hourly
-            volume tiers of `legacy` Cubes.
-        pool (None | PricingPool): What a Sandbox Pool costs and how big it can be. Null until the pool is available.
+            buy anything. The credit resets each month and unused credit is lost. A plan has no Cube size of its own: a
+            Sandbox Cube is limited by the Sandbox Pool (see `pool.perCubeMaxCap`) and a Cube with a monthly price is one of
+            `cubeSizes`. `limits.maxVcpus` and `limits.maxRamMb` are the largest Cube any plan can run and are the same on
+            every plan; no plan caps lower. The `tiers` above are the hourly volume tiers of `legacy` Cubes.
+        pool (None | PricingPool): What a Sandbox Pool costs and how big it can be.
         cube_sizes (list[CubeSizeClass]): The five sizes a Cube with `billing: monthly` comes in, with the flat monthly
-            price of each. Empty until Cubes are sold this way.
+            price of each.
         note (str):
     """
 

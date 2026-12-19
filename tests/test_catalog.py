@@ -12,7 +12,7 @@ API = "/api/v1"
 SPACE = {
     "id": "spc_1",
     "name": "Agents",
-    "tier": "free",
+    "tier": None,
     "createdAt": "2026-11-01T09:00:00.000Z",
     "plan": None,
     "apiKey": {"name": "ci", "expiresAt": None},
@@ -135,7 +135,7 @@ def test_get_space_returns_the_space_of_the_key():
     space = client.get_space()
 
     assert (rec.requests[0].method, rec.requests[0].url.path) == ("GET", f"{API}/space")
-    assert (space.id, space.name, space.tier) == ("spc_1", "Agents", "free")
+    assert (space.id, space.name, space.tier) == ("spc_1", "Agents", None)
     assert space.api_key.name == "ci"
 
 

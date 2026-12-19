@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import datetime
 import time
+import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -688,7 +689,9 @@ class Cubes:
         ``user_data`` is a cloud-init script (16 KB at most).
         ``idle_timeout_minutes`` powers the Cube off after that many idle minutes (10 to 10080);
         the disk is kept. Leave it out to keep auto-stop off. An ``idempotency_key`` makes a
-        retried create return the original Cube.
+        retried create return the original Cube. Without one the SDK sends a fresh key of its own,
+        so its automatic retry after a 429 or a 503 can never make a second Cube or charge twice;
+        pass your own key to make your own retries safe too.
 
         The sandbox options make a disposable Cube; each one you leave out takes the API's default.
         ``sandbox=True`` is the shortcut: the Cube deletes itself after 24 hours, with automatic
@@ -713,14 +716,14 @@ class Cubes:
         price, charged now: its size must be one of the five sizes in
         ``client.catalog.pricing().cube_sizes`` (any other size is a 422 with code
         ``invalid_cube_size`` that lists them), and the key needs ``billing.manage`` as well as
-        ``cube.create``. The auto-delete options are for Sandbox Cubes only. Leave it out and the
-        Space decides: a Space that already billed by the hour keeps creating ``"legacy"`` Cubes,
-        a Space with an active pool creates ``"pool"`` Cubes, a paid plan with no pool raises
-        ``NoPoolError`` and no paid plan raises ``NoPlanError``. Until Krova launches the pools the
-        API answers 400 to a ``billing`` value, so leave it out until then. A refusal raises a
+        ``cube.create``. Leave it out and the Space decides: a Space that already billed by the
+        hour keeps creating ``"legacy"`` Cubes, a Space with an active pool creates ``"pool"``
+        Cubes, a paid plan with no pool raises ``NoPoolError`` and no paid plan raises
+        ``NoPlanError``. A refusal raises a
         ``BillingRefusedError`` subclass: ``PoolFullError`` (the pool has no room, and says which
         resource is short and what adding it costs), ``CapacityFullError``, ``NoPoolError``,
-        ``NoPlanError`` or ``InsufficientFundsError``; match on ``code``.
+        ``NoPlanError`` or ``InsufficientFundsError`` (a monthly Cube whose first charge was
+        refused after the funds check; nothing was created or charged); match on ``code``.
         """
         if (image is None) == (snapshot_id is None):
             raise ValueError("Pass exactly one of image or snapshot_id")
@@ -751,11 +754,15 @@ class Cubes:
             labels=UNSET if labels is None else _create_labels(labels),
             billing=UNSET if billing is None else PostSpacesSpaceIdCubesBodyBilling(billing),
         )
+        # A create is the one call that does the same thing again if it is sent twice: a second
+        # Cube, and for ``billing="monthly"`` a second charge. The SDK sends it again after a 429
+        # or a 503, and a 503 that something in front of the API sent may come after the work was
+        # done, so with no key of the caller's own the create gets one for its retries.
         response = self._transport.call(
             _create_cube,
             self._space_id,
             body=body,
-            idempotency_key=UNSET if idempotency_key is None else idempotency_key,
+            idempotency_key=str(uuid.uuid4()) if idempotency_key is None else idempotency_key,
         )
         parsed = PostSpacesSpaceIdCubesResponse201.from_dict(response.json())
         if parsed.cube is UNSET:
@@ -957,12 +964,16 @@ class Cubes:
         """Queue a resize and return what was queued. Send only the sizes you want to change.
 
         A background job applies it, so the Cube keeps its current size until ``refresh()`` shows
-        the new one. Disk can only grow. The Cube must be ``running`` or ``stopped``. The API
-        answers 400 for an out-of-range size, a size above your plan's limit, a host without
-        room or no change at all, and 409 while a resize is already queued. A resize up of a Cube
-        billed monthly after its paid cycle ended raises ``CycleEndedError`` until the renewal
-        runs (a resize down is still accepted), and the billing refusals of ``create`` (a
-        ``BillingRefusedError`` subclass) can come back too.
+        the new one. Disk can only grow. The Cube must be ``running`` or ``stopped``. The size
+        limit that applies depends on the Cube: a Sandbox Cube must fit in the Sandbox Pool and
+        stay within the largest Sandbox Cube, and a monthly Cube moves between its five sizes. The
+        API answers 400 for an out-of-range size, a size above that limit, a host without room or
+        no change at all, and 409 while a resize is already queued. A resize up of a Cube billed
+        monthly charges the price difference at once, so it needs ``billing.manage`` as well (a
+        key limited to one Cube is refused), and it raises ``CycleEndedError`` after its paid
+        cycle ended until the renewal runs (a resize down is still accepted). The billing
+        refusals of ``create`` (a ``BillingRefusedError`` subclass, ``CapacityFullError`` among
+        them: nothing is charged) can come back too.
         """
         body = PostSpacesSpaceIdCubesCubeIdResizeBody(
             resources=PostSpacesSpaceIdCubesCubeIdResizeBodyResources(
@@ -1146,6 +1157,10 @@ class Cubes:
     ) -> None:
         """Queue a power off of a running Cube. The disk is kept.
 
+        A monthly Cube keeps its flat monthly price when it is powered off. A Space may hold only
+        so many stopped or paused Sandbox Cubes: past that limit the stop is refused with
+        ``StoppedLimitError`` (``client.pool.usage()`` shows the count and the limit).
+
         By default the guest is asked to shut down and has about 30 seconds to unmount its disk
         before the process is killed. ``force=True`` kills the process at once: the guest gets no
         chance to unmount, so the next start may run a filesystem check. A forced power off while
@@ -1182,8 +1197,11 @@ class Cubes:
         """Queue a pause of a running Cube with its memory, and return at once.
 
         The memory and device state go to the server's disk and the process ends, so the Cube
-        frees its CPU and RAM and is billed for storage only (its disk, plus the memory file at
-        the same per-GB rate). ``resume`` loads the memory again and the Cube carries on where it
+        frees its CPU and RAM. A paused Sandbox Cube gives its vCPU and RAM back to the Sandbox
+        Pool, while its disk and the memory file (rounded up to a whole GB) still count against
+        it; a monthly Cube keeps its monthly price. A pause counts as a stopped Sandbox Cube, so
+        past the Space's limit of stopped or paused Sandbox Cubes it raises ``StoppedLimitError``.
+        ``resume`` loads the memory again and the Cube carries on where it
         left off; open network connections do not survive. A background job does the work: the
         Cube reads ``stopping`` while it runs and ``paused`` once it is done, and the
         ``cube.paused`` webhook follows. While it is ``paused`` you can still power it off, delete
@@ -1191,7 +1209,8 @@ class Cubes:
         ``set_ssh_port`` are refused with 409 and code ``cube_paused``.
 
         Limits: a Cube with more than 32 GB of RAM cannot be paused (422 ``pause_ram_too_large``),
-        the Free plan cannot pause (403 ``pause_free_plan``), a pause lasts at most 7 days (the
+        a Space with no plan cannot pause (403 ``pause_free_plan``, the code the API keeps), a
+        pause lasts at most 7 days (the
         Cube is powered off then, with a ``cube.pause_expiring`` webhook about 24 hours before),
         and a Cube that is not running or already paused answers 409, as does a server that
         cannot pause (code ``pause_not_available``). A server holding as much paused memory as
@@ -1210,8 +1229,12 @@ class Cubes:
 
         The Cube moves to ``booting`` and ends ``running``, so wait for it with
         ``cube.wait_until_running()``; the ``cube.resumed`` and ``cube.running`` webhooks follow.
-        It is billed like a start (60-second minimum) and checks your Running Cubes limit and
-        credit balance. A Cube that is not paused answers 409 (code ``not_paused``). A server
+        A resume is checked as a start is: a Sandbox Cube needs room in the Sandbox Pool, and a
+        Space with no plan or no pool is refused with 409 and a billing ``code`` (a
+        ``BillingRefusedError`` subclass). A Cube on a Space that already ran hourly Cubes is also
+        held to its plan's Running Cubes limit and its credit balance, and resuming bills the
+        60-second start minimum. A Cube that is not paused answers 409 (code ``not_paused``). A
+        server
         with no CPU and RAM room answers 503 with code ``host_full`` and ``Retry-After``: the Cube
         stays paused with its memory kept, so try again. If the memory cannot be loaded, the Cube
         ends ``stopped`` with its disk intact: wake it to boot it fresh.

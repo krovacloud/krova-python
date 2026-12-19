@@ -17,7 +17,8 @@ class SpacePlanType0:
 
     Attributes:
         slug (str): The plan's slug.
-        current_period_end (datetime.datetime | None): When the paid period ends. Null on Free, which has none.
+        current_period_end (datetime.datetime | None): When the paid period ends. Null when the plan has no paid period
+            running.
         included_usage_usd (float): USD of Cube usage the plan includes each month. It resets each month and does not
             roll over.
         included_usage_remaining_usd (float | None): USD of included usage left to use now. Usage draws on it before the

@@ -98,17 +98,19 @@ def sync_detailed(
     """Resume a paused Cube
 
      Queues a resume: the Cube's memory is loaded back on the server that paused it and the Cube carries
-    on where it left off. The plan's Running Cubes limit and the credit balance are checked as for a
-    start, and the server must have room for the Cube's CPU and RAM: if it has none, the answer is a
-    retryable 503 `host_full` with a `Retry-After` header, and the Cube stays paused with its memory
-    kept. Resuming bills the 60-second start minimum. If the memory cannot be loaded (its files are
-    gone, or the server's hardware or the disk changed), the Cube ends `stopped` with its disk intact
-    and an Activity line saying so; start it to boot it fresh. The response carries `success: true` and
-    the Cube, in the same format as `GET` returns it. The change is applied by a background job, so
-    `cube.state` is the state at the moment of the response: a power-off still reads `running` and a
-    start still reads `stopped` until the job begins. Poll `GET` or use the Cube webhooks to follow it
-    to the end. `operation` reads `resuming` until the Cube is running again; the `cube.resumed` and
-    `cube.running` webhooks follow.
+    on where it left off. A resume is checked as a start is: a Sandbox Cube needs room in the Sandbox
+    Pool and a Space with no plan or no pool is refused with 409 and a billing `code`, and a Space that
+    already ran hourly Cubes is also held to its plan's Running Cubes limit and its credit balance. The
+    server must have room for the Cube's CPU and RAM: if it has none, the answer is a retryable 503
+    `host_full` with a `Retry-After` header, and the Cube stays paused with its memory kept. Resuming
+    bills the 60-second start minimum. If the memory cannot be loaded (its files are gone, or the
+    server's hardware or the disk changed), the Cube ends `stopped` with its disk intact and an Activity
+    line saying so; start it to boot it fresh. The response carries `success: true` and the Cube, in the
+    same format as `GET` returns it. The change is applied by a background job, so `cube.state` is the
+    state at the moment of the response: a power-off still reads `running` and a start still reads
+    `stopped` until the job begins. Poll `GET` or use the Cube webhooks to follow it to the end.
+    `operation` reads `resuming` until the Cube is running again; the `cube.resumed` and `cube.running`
+    webhooks follow.
 
     Args:
         space_id (str):
@@ -146,17 +148,19 @@ def sync(
     """Resume a paused Cube
 
      Queues a resume: the Cube's memory is loaded back on the server that paused it and the Cube carries
-    on where it left off. The plan's Running Cubes limit and the credit balance are checked as for a
-    start, and the server must have room for the Cube's CPU and RAM: if it has none, the answer is a
-    retryable 503 `host_full` with a `Retry-After` header, and the Cube stays paused with its memory
-    kept. Resuming bills the 60-second start minimum. If the memory cannot be loaded (its files are
-    gone, or the server's hardware or the disk changed), the Cube ends `stopped` with its disk intact
-    and an Activity line saying so; start it to boot it fresh. The response carries `success: true` and
-    the Cube, in the same format as `GET` returns it. The change is applied by a background job, so
-    `cube.state` is the state at the moment of the response: a power-off still reads `running` and a
-    start still reads `stopped` until the job begins. Poll `GET` or use the Cube webhooks to follow it
-    to the end. `operation` reads `resuming` until the Cube is running again; the `cube.resumed` and
-    `cube.running` webhooks follow.
+    on where it left off. A resume is checked as a start is: a Sandbox Cube needs room in the Sandbox
+    Pool and a Space with no plan or no pool is refused with 409 and a billing `code`, and a Space that
+    already ran hourly Cubes is also held to its plan's Running Cubes limit and its credit balance. The
+    server must have room for the Cube's CPU and RAM: if it has none, the answer is a retryable 503
+    `host_full` with a `Retry-After` header, and the Cube stays paused with its memory kept. Resuming
+    bills the 60-second start minimum. If the memory cannot be loaded (its files are gone, or the
+    server's hardware or the disk changed), the Cube ends `stopped` with its disk intact and an Activity
+    line saying so; start it to boot it fresh. The response carries `success: true` and the Cube, in the
+    same format as `GET` returns it. The change is applied by a background job, so `cube.state` is the
+    state at the moment of the response: a power-off still reads `running` and a start still reads
+    `stopped` until the job begins. Poll `GET` or use the Cube webhooks to follow it to the end.
+    `operation` reads `resuming` until the Cube is running again; the `cube.resumed` and `cube.running`
+    webhooks follow.
 
     Args:
         space_id (str):
@@ -189,17 +193,19 @@ async def asyncio_detailed(
     """Resume a paused Cube
 
      Queues a resume: the Cube's memory is loaded back on the server that paused it and the Cube carries
-    on where it left off. The plan's Running Cubes limit and the credit balance are checked as for a
-    start, and the server must have room for the Cube's CPU and RAM: if it has none, the answer is a
-    retryable 503 `host_full` with a `Retry-After` header, and the Cube stays paused with its memory
-    kept. Resuming bills the 60-second start minimum. If the memory cannot be loaded (its files are
-    gone, or the server's hardware or the disk changed), the Cube ends `stopped` with its disk intact
-    and an Activity line saying so; start it to boot it fresh. The response carries `success: true` and
-    the Cube, in the same format as `GET` returns it. The change is applied by a background job, so
-    `cube.state` is the state at the moment of the response: a power-off still reads `running` and a
-    start still reads `stopped` until the job begins. Poll `GET` or use the Cube webhooks to follow it
-    to the end. `operation` reads `resuming` until the Cube is running again; the `cube.resumed` and
-    `cube.running` webhooks follow.
+    on where it left off. A resume is checked as a start is: a Sandbox Cube needs room in the Sandbox
+    Pool and a Space with no plan or no pool is refused with 409 and a billing `code`, and a Space that
+    already ran hourly Cubes is also held to its plan's Running Cubes limit and its credit balance. The
+    server must have room for the Cube's CPU and RAM: if it has none, the answer is a retryable 503
+    `host_full` with a `Retry-After` header, and the Cube stays paused with its memory kept. Resuming
+    bills the 60-second start minimum. If the memory cannot be loaded (its files are gone, or the
+    server's hardware or the disk changed), the Cube ends `stopped` with its disk intact and an Activity
+    line saying so; start it to boot it fresh. The response carries `success: true` and the Cube, in the
+    same format as `GET` returns it. The change is applied by a background job, so `cube.state` is the
+    state at the moment of the response: a power-off still reads `running` and a start still reads
+    `stopped` until the job begins. Poll `GET` or use the Cube webhooks to follow it to the end.
+    `operation` reads `resuming` until the Cube is running again; the `cube.resumed` and `cube.running`
+    webhooks follow.
 
     Args:
         space_id (str):
@@ -235,17 +241,19 @@ async def asyncio(
     """Resume a paused Cube
 
      Queues a resume: the Cube's memory is loaded back on the server that paused it and the Cube carries
-    on where it left off. The plan's Running Cubes limit and the credit balance are checked as for a
-    start, and the server must have room for the Cube's CPU and RAM: if it has none, the answer is a
-    retryable 503 `host_full` with a `Retry-After` header, and the Cube stays paused with its memory
-    kept. Resuming bills the 60-second start minimum. If the memory cannot be loaded (its files are
-    gone, or the server's hardware or the disk changed), the Cube ends `stopped` with its disk intact
-    and an Activity line saying so; start it to boot it fresh. The response carries `success: true` and
-    the Cube, in the same format as `GET` returns it. The change is applied by a background job, so
-    `cube.state` is the state at the moment of the response: a power-off still reads `running` and a
-    start still reads `stopped` until the job begins. Poll `GET` or use the Cube webhooks to follow it
-    to the end. `operation` reads `resuming` until the Cube is running again; the `cube.resumed` and
-    `cube.running` webhooks follow.
+    on where it left off. A resume is checked as a start is: a Sandbox Cube needs room in the Sandbox
+    Pool and a Space with no plan or no pool is refused with 409 and a billing `code`, and a Space that
+    already ran hourly Cubes is also held to its plan's Running Cubes limit and its credit balance. The
+    server must have room for the Cube's CPU and RAM: if it has none, the answer is a retryable 503
+    `host_full` with a `Retry-After` header, and the Cube stays paused with its memory kept. Resuming
+    bills the 60-second start minimum. If the memory cannot be loaded (its files are gone, or the
+    server's hardware or the disk changed), the Cube ends `stopped` with its disk intact and an Activity
+    line saying so; start it to boot it fresh. The response carries `success: true` and the Cube, in the
+    same format as `GET` returns it. The change is applied by a background job, so `cube.state` is the
+    state at the moment of the response: a power-off still reads `running` and a start still reads
+    `stopped` until the job begins. Poll `GET` or use the Cube webhooks to follow it to the end.
+    `operation` reads `resuming` until the Cube is running again; the `cube.resumed` and `cube.running`
+    webhooks follow.
 
     Args:
         space_id (str):

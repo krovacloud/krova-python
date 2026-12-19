@@ -21,6 +21,7 @@ from types import FrameType
 from typing import Any
 
 from ..errors import (
+    BillingRefusedError,
     HostKeyMismatchError,
     KrovaError,
     PortWaitTimeout,
@@ -897,6 +898,10 @@ def sandbox_up(
             if template is not None and template.outcome != "uncached":
                 try:
                     cube, mine = make(replace(spec, template=template.snapshot_id), "")
+                except BillingRefusedError:
+                    # The Space's billing refused the create (no pool room, no plan). The same
+                    # request from the image is refused the same way, so say so at once.
+                    raise
                 except KrovaError as error:
                     # The template could not be used (deleted since the lookup, a plan or
                     # permission refusal). Nothing was made, so make the Cube from the image.

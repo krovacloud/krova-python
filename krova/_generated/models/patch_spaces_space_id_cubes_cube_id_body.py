@@ -54,8 +54,7 @@ class PatchSpacesSpaceIdCubesCubeIdBody:
             idleTimeoutMinutes: "stop" (the default) powers it off, "delete" deletes it, "pause" pauses it with its memory
             so it can carry on where it left off (see POST .../pause for what a pause is and its limits; if the pause fails
             three times the Cube is powered off instead). "delete" needs idleTimeoutMinutes to be set on the Cube, and is
-            not allowed on a Cube with termination protection. "pause" needs idleTimeoutMinutes too, and is not available on
-            the Free plan.
+            not allowed on a Cube with termination protection. "pause" needs idleTimeoutMinutes too.
         auto_snapshots (bool | Unset): Take automatic snapshots of the Cube on your plan's schedule. Defaults to true.
         backup_on_delete (bool | Unset): Keep a backup of the Cube when Krova deletes it for you (deleteAfter,
             deleteWhenStopped or idle delete). Defaults to true. Backups are billed by stored size.

@@ -168,8 +168,8 @@ def test_usage_reads_used_against_total_and_the_stopped_cap():
     assert result.per_cube_max.disk_gb == 40
 
 
-def test_before_the_launch_every_pool_call_is_a_plain_404_with_its_code():
-    body = {"error": "Sandbox Pools are not available yet.", "code": "pool_not_available"}
+def test_on_a_server_with_the_pools_off_every_pool_call_is_a_plain_404_with_its_code():
+    body = {"error": "Sandbox Pools are not available.", "code": "pool_not_available"}
     client, _ = make_client(json_response(404, body))
 
     with pytest.raises(KrovaError) as caught:

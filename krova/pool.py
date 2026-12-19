@@ -35,10 +35,11 @@ class SandboxPool:
 
     A Sandbox Pool is the vCPU, RAM and disk that a Space's Sandbox Cubes (``billing="pool"``)
     share. It is bought monthly by vCPU and GB of disk, both whole numbers, and RAM follows at
-    exactly 2 GB per vCPU. A plan never includes a pool. Until Krova launches the pools, every
-    call here answers 404 with code ``pool_not_available``. Reading needs ``billing.view``,
-    changing the pool needs ``billing.manage``, and an API key limited to one Cube is refused with
-    ``ForbiddenCubeScopedKeyError``. Prices are in US dollars.
+    exactly 2 GB per vCPU. A plan never includes a pool, and a Space needs a paid plan to buy one.
+    Reading needs ``billing.view``, changing the pool needs ``billing.manage``, and an API key
+    limited to one Cube is refused with ``ForbiddenCubeScopedKeyError``. A deployment where the
+    pools are not switched on (a local or test server) answers 404 with code
+    ``pool_not_available``. Prices are in US dollars.
     """
 
     def __init__(self, transport: Transport, space_id: str) -> None:
