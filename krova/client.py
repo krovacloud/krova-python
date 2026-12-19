@@ -159,7 +159,7 @@ class Krova:
 
     def get_space(self) -> Space:
         """The Space this API key is scoped to: its id, name and plan (``tier`` is ``None`` for a
-        Space with no plan once the Sandbox Pool has launched), its Sandbox Pool (``pool``, or
+        Space with no plan), its Sandbox Pool (``pool``, or
         ``None`` when it has none; left out for a key limited to one Cube), plus the key's own
         name and expiry. The API resolves it from the key alone, so it needs no ``space_id``."""
         response = self._transport.call(_get_space)

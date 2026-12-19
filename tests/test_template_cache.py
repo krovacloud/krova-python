@@ -8,7 +8,7 @@ import pytest
 from sandbox_fixture import SandboxFixture, start_sandbox_fixture
 from sshd_helper import tools_missing
 
-from krova import KrovaError, sandbox_up
+from krova import KrovaError, NoPoolError, sandbox_up
 from krova.sandbox import (
     BUILDER_ID_LABEL,
     BUILDER_LABEL,
@@ -188,6 +188,29 @@ def test_a_template_create_that_fails_falls_back_to_the_image(fx, monkeypatch):
     body = json.loads(fx.method_requests("POST", "/cubes")[-1].body)
     assert body["image"] == "ubuntu-24.04" and "snapshotId" not in body
     assert read(fx, "ran") == "ran\n"
+
+
+def test_a_billing_refusal_of_the_template_create_is_raised_and_not_tried_again_from_the_image(
+    fx, monkeypatch
+):
+    real_create = fx.client.cubes.create
+    refused: list[dict] = []
+    from_image: list[dict] = []
+
+    def create(**kwargs):
+        if "snapshot_id" in kwargs:
+            refused.append(kwargs)
+            raise NoPoolError("no pool", status=409, code="no_pool")
+        if kwargs["name"] == "demo":
+            from_image.append(kwargs)
+        return real_create(**kwargs)
+
+    monkeypatch.setattr(fx.client.cubes, "create", create)
+
+    with pytest.raises(NoPoolError):
+        up(fx, spec_of(setup="echo ran > $HOME/ran"))
+
+    assert len(refused) == 1 and from_image == []
 
 
 def test_prune_removes_expired_over_keep_and_template_less_builders_and_keeps_newest(fx):

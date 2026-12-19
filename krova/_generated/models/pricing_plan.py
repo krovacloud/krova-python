@@ -23,8 +23,10 @@ class PricingPlan:
         included_usage_usd_per_month (float): The monthly credit the plan includes, in USD. It resets each month, unused
             credit is lost, and it is spent before the balance. A plan gives credit and features, never a Sandbox Pool and
             never a disk.
-        limits (PricingPlanLimits): What the plan allows a space. `maxVcpus`, `maxRamMb` and `maxDiskGb` are the max
-            size per Cube. A null limit has no cap.
+        limits (PricingPlanLimits): What the plan gives a space: the snapshot features. A plan sets no limit on how many
+            Cubes run and no Cube size of its own: a Sandbox Cube is sized by the Sandbox Pool (see `pool.perCubeMaxCap`)
+            and a Cube with a monthly price is one of `cubeSizes`. `maxVcpus` and `maxRamMb` are the largest Cube any plan
+            can run, the same on every plan. A null limit has no cap.
     """
 
     slug: str

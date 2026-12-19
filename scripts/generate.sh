@@ -25,4 +25,6 @@ rm -rf "$root/krova/_generated"
 rm -rf "$tmp/_generated/.ruff_cache"
 cp -R "$tmp/_generated" "$root/krova/_generated"
 echo "Generated krova/_generated with openapi-python-client ${GENERATOR_VERSION}"
+# Response enums accept a value the SDK does not list yet (see krova/_open_enums.py).
+python3 "$root/scripts/open_enums.py"
 python3 "$root/scripts/gen_webhook_events.py"

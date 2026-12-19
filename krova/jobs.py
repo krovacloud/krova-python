@@ -176,7 +176,7 @@ def run_job(
     the plain error. Everything that can be checked is checked before the Cube is created,
     because a Cube bills.
     """
-    # -- Check everything that can be checked before a Cube exists. --
+    # Check everything that can be checked before a Cube exists.
     empty = command.strip() == "" if isinstance(command, str) else len(command) == 0
     if empty:
         raise ValueError("The command is empty.")
@@ -309,7 +309,7 @@ def run_job(
     except BaseException as error:  # noqa: BLE001 - cleanup must run for Ctrl-C too
         failure = error
 
-    # -- Clean up, whatever happened. --
+    # Clean up, whatever happened.
     if shell is not None:
         try:
             shell.close()

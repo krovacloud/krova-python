@@ -30,8 +30,9 @@ class Catalog:
         return GetImagesResponse200.from_dict(response.json()).images
 
     def pricing(self) -> GetPricingResponse200:
-        """The hourly rates and vCPU volume tiers (which price only ``legacy`` Cubes), the paid
-        plans, the Sandbox Pool prices and bounds (``pool``, ``None`` until the pools launch) and
-        the five monthly Cube sizes with their prices (``cube_sizes``, empty until then)."""
+        """The hourly rates and vCPU volume tiers (which price only ``legacy`` Cubes, in Spaces
+        that already billed by the hour), the paid plans, the Sandbox Pool prices and bounds
+        (``pool``) and the five monthly Cube sizes with their prices (``cube_sizes``). A server
+        that has not launched the pools sends ``pool`` as ``None`` and ``cube_sizes`` empty."""
         response = self._transport.call(_get_pricing)
         return GetPricingResponse200.from_dict(response.json())

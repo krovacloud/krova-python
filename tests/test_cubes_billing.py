@@ -66,7 +66,8 @@ def test_a_sandbox_cube_has_no_price_and_no_cycle():
 
 
 def test_a_cube_still_reads_when_the_api_sends_the_dropped_cost_per_hour_beside_the_new_fields():
-    """Before the launch the API still sends ``costPerHour``; the SDK no longer models it."""
+    """A server that still sends ``costPerHour`` is read: the SDK no longer models it, so it is
+    kept in ``additional_properties`` like any other field the SDK does not know."""
     client, _ = make_client(
         json_response(200, {"cube": {**cube_json("running"), "costPerHour": 0.05}})
     )

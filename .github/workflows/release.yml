@@ -22,7 +22,7 @@ on:
 permissions:
   contents: read
 
-# One release run at a time, never cancelled, so two merges cannot both pick the same version: the next run plans only after the previous run has created its tag. The group covers the whole run and not just the release job because the plan job has to see the previous tag. A pending run is replaced by a newer pending run, which is safe here: the newer run releases everything since the last tag. Runs the plan job will skip (failed CI, pull requests whose branch is called main, forks) get a group of their own, so they cannot push a pending release out. Keep the condition in step with the plan job's `if`. `queue: max` would keep every pending run, but actionlint rejects it as of this change.
+# One release run at a time, never canceled, so two merges cannot both pick the same version: the next run plans only after the previous run has created its tag. The group covers the whole run and not just the release job because the plan job has to see the previous tag. A pending run is replaced by a newer pending run, which is safe here: the newer run releases everything since the last tag. Runs the plan job will skip (failed CI, pull requests whose branch is called main, forks) get a group of their own, so they cannot push a pending release out. Keep the condition in step with the plan job's `if`. `queue: max` would keep every pending run, but actionlint rejects it as of this change.
 concurrency:
   group: >-
     ${{

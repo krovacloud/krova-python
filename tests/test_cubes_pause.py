@@ -14,7 +14,7 @@ PAUSE_CODES = [
     (409, "cube_paused", "Cube is paused."),
     (409, "already_paused", "Cube is already paused."),
     (422, "pause_ram_too_large", "Too much RAM."),
-    (403, "pause_free_plan", "The Free plan cannot pause."),
+    (403, "pause_free_plan", "This Space has no plan, so it cannot pause."),
     (503, "pause_host_full", "The host is full."),
 ]
 
