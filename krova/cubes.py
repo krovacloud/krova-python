@@ -1,5 +1,6 @@
-"""Cubes: create, read, list, update, resize, idle auto-stop, sandbox options, delete, power off,
-wake, pause, resume, restart, restore, SSH port and info, connect.
+"""Cubes: create, read, list, update, resize, idle auto-stop, sandbox options, delete, cancel and
+undo cancel (monthly Cubes), promote, demote, convert and migrate (billing), power off, wake,
+pause, resume, restart, restore, SSH port and info, connect.
 
 Running commands and moving files live in ``shell.py``; ``connect`` here opens that connection.
 """
@@ -18,6 +19,9 @@ from ._generated.api.cubes import (
     delete_spaces_space_id_cubes_cube_id as _delete_cube,
 )
 from ._generated.api.cubes import (
+    delete_spaces_space_id_cubes_cube_id_demote as _undo_demote,
+)
+from ._generated.api.cubes import (
     get_spaces_space_id_cubes as _list_cubes,
 )
 from ._generated.api.cubes import (
@@ -33,10 +37,25 @@ from ._generated.api.cubes import (
     post_spaces_space_id_cubes as _create_cube,
 )
 from ._generated.api.cubes import (
+    post_spaces_space_id_cubes_cube_id_cancel as _cancel,
+)
+from ._generated.api.cubes import (
+    post_spaces_space_id_cubes_cube_id_convert as _convert,
+)
+from ._generated.api.cubes import (
+    post_spaces_space_id_cubes_cube_id_demote as _demote,
+)
+from ._generated.api.cubes import (
+    post_spaces_space_id_cubes_cube_id_migrate as _migrate,
+)
+from ._generated.api.cubes import (
     post_spaces_space_id_cubes_cube_id_pause as _pause,
 )
 from ._generated.api.cubes import (
     post_spaces_space_id_cubes_cube_id_power_off as _power_off,
+)
+from ._generated.api.cubes import (
+    post_spaces_space_id_cubes_cube_id_promote as _promote,
 )
 from ._generated.api.cubes import (
     post_spaces_space_id_cubes_cube_id_resize as _resize_cube,
@@ -46,6 +65,9 @@ from ._generated.api.cubes import (
 )
 from ._generated.api.cubes import (
     post_spaces_space_id_cubes_cube_id_resume as _resume,
+)
+from ._generated.api.cubes import (
+    post_spaces_space_id_cubes_cube_id_undo_cancel as _undo_cancel,
 )
 from ._generated.api.cubes import (
     post_spaces_space_id_cubes_cube_id_wake as _wake,
@@ -59,6 +81,9 @@ from ._generated.api.snapshots import (
 from ._generated.models.cube import Cube as CubeData
 from ._generated.models.cube_ssh_info import CubeSshInfo
 from ._generated.models.cube_state import CubeState
+from ._generated.models.delete_spaces_space_id_cubes_cube_id_demote_response_200 import (
+    DeleteSpacesSpaceIdCubesCubeIdDemoteResponse200,
+)
 from ._generated.models.get_spaces_space_id_cubes_cube_id_response_200 import (
     GetSpacesSpaceIdCubesCubeIdResponse200,
 )
@@ -78,6 +103,9 @@ from ._generated.models.patch_spaces_space_id_cubes_cube_id_response_200 import 
     PatchSpacesSpaceIdCubesCubeIdResponse200,
 )
 from ._generated.models.post_spaces_space_id_cubes_body import PostSpacesSpaceIdCubesBody
+from ._generated.models.post_spaces_space_id_cubes_body_billing import (
+    PostSpacesSpaceIdCubesBodyBilling,
+)
 from ._generated.models.post_spaces_space_id_cubes_body_idle_action import (
     PostSpacesSpaceIdCubesBodyIdleAction,
 )
@@ -87,8 +115,26 @@ from ._generated.models.post_spaces_space_id_cubes_body_labels import (
 from ._generated.models.post_spaces_space_id_cubes_body_resources import (
     PostSpacesSpaceIdCubesBodyResources,
 )
+from ._generated.models.post_spaces_space_id_cubes_cube_id_cancel_body import (
+    PostSpacesSpaceIdCubesCubeIdCancelBody,
+)
+from ._generated.models.post_spaces_space_id_cubes_cube_id_cancel_response_200 import (
+    PostSpacesSpaceIdCubesCubeIdCancelResponse200,
+)
+from ._generated.models.post_spaces_space_id_cubes_cube_id_convert_response_200 import (
+    PostSpacesSpaceIdCubesCubeIdConvertResponse200,
+)
+from ._generated.models.post_spaces_space_id_cubes_cube_id_demote_response_200 import (
+    PostSpacesSpaceIdCubesCubeIdDemoteResponse200,
+)
+from ._generated.models.post_spaces_space_id_cubes_cube_id_migrate_response_200 import (
+    PostSpacesSpaceIdCubesCubeIdMigrateResponse200,
+)
 from ._generated.models.post_spaces_space_id_cubes_cube_id_power_off_body import (
     PostSpacesSpaceIdCubesCubeIdPowerOffBody,
+)
+from ._generated.models.post_spaces_space_id_cubes_cube_id_promote_response_200 import (
+    PostSpacesSpaceIdCubesCubeIdPromoteResponse200,
 )
 from ._generated.models.post_spaces_space_id_cubes_cube_id_resize_body import (
     PostSpacesSpaceIdCubesCubeIdResizeBody,
@@ -104,6 +150,9 @@ from ._generated.models.post_spaces_space_id_cubes_cube_id_restart_response_200 
 )
 from ._generated.models.post_spaces_space_id_cubes_cube_id_restore_body import (
     PostSpacesSpaceIdCubesCubeIdRestoreBody,
+)
+from ._generated.models.post_spaces_space_id_cubes_cube_id_undo_cancel_response_200 import (
+    PostSpacesSpaceIdCubesCubeIdUndoCancelResponse200,
 )
 from ._generated.models.post_spaces_space_id_cubes_response_201 import (
     PostSpacesSpaceIdCubesResponse201,
@@ -290,6 +339,35 @@ class Cube:
         return self.data.ssh_user
 
     @property
+    def billing(self) -> str:
+        """Which rail pays for the Cube: ``"pool"`` (a Sandbox Cube, drawn from the Space's Sandbox
+        Pool), ``"monthly"`` (a flat monthly price, charged on the Cube's own monthly anniversary)
+        or ``"legacy"`` (the per-second hourly Cube that only Spaces already billing by the hour
+        still create). It is not ``sandbox``, which means the Cube deletes itself, and it has
+        nothing to do with the warm-Cube pool."""
+        return self.data.billing.value
+
+    @property
+    def monthly_price_usd(self) -> float | None:
+        """The flat monthly price in US dollars of a ``"monthly"`` Cube; ``None`` for the other
+        two."""
+        return self.data.monthly_price_usd
+
+    @property
+    def paid_through(self) -> datetime.datetime | None:
+        """When the cycle a ``"monthly"`` Cube has paid for ends, which is also when its next full
+        price is charged, or when it is deleted if ``cancel_at_cycle_end``. ``None`` unless the
+        Cube is billed monthly."""
+        return self.data.paid_through
+
+    @property
+    def cancel_at_cycle_end(self) -> bool:
+        """``True`` when a cancel was requested: the Cube runs to ``paid_through`` with no refund
+        and is then deleted. ``undo_cancel`` takes it back. Always ``False`` unless the Cube is
+        billed monthly."""
+        return self.data.cancel_at_cycle_end
+
+    @property
     def idle_timeout_minutes(self) -> int | None:
         """Minutes without activity after which Krova powers the Cube off; ``None`` means off."""
         return self.data.idle_timeout_minutes
@@ -469,6 +547,61 @@ class Cube:
         """Queue this Cube for deletion. See ``Cubes.delete``."""
         self._cubes.delete(self.id, idempotency_key=idempotency_key)
 
+    def cancel(
+        self, *, keep_backup: bool = False, idempotency_key: str | None = None
+    ) -> PostSpacesSpaceIdCubesCubeIdCancelResponse200:
+        """Cancel this monthly Cube at the end of its paid cycle. See ``Cubes.cancel``. This
+        handle takes the Cube from the response when the API sent it."""
+        result = self._cubes.cancel(
+            self.id, keep_backup=keep_backup, idempotency_key=idempotency_key
+        )
+        if result.cube is not None:
+            self.data = result.cube
+        return result
+
+    def undo_cancel(
+        self, *, idempotency_key: str | None = None
+    ) -> PostSpacesSpaceIdCubesCubeIdUndoCancelResponse200:
+        """Take back a scheduled cancel. See ``Cubes.undo_cancel``. This handle takes the Cube
+        from the response when the API sent it."""
+        result = self._cubes.undo_cancel(self.id, idempotency_key=idempotency_key)
+        if result.cube is not None:
+            self.data = result.cube
+        return result
+
+    def promote(
+        self, *, idempotency_key: str | None = None
+    ) -> PostSpacesSpaceIdCubesCubeIdPromoteResponse200:
+        """Move this Sandbox Cube out of the pool to monthly billing. See ``Cubes.promote``. Call
+        ``refresh()`` afterwards to see the new ``billing``."""
+        return self._cubes.promote(self.id, idempotency_key=idempotency_key)
+
+    def demote(
+        self, *, idempotency_key: str | None = None
+    ) -> PostSpacesSpaceIdCubesCubeIdDemoteResponse200:
+        """Move this monthly Cube into the pool when its paid cycle ends. See ``Cubes.demote``."""
+        return self._cubes.demote(self.id, idempotency_key=idempotency_key)
+
+    def undo_demote(
+        self, *, idempotency_key: str | None = None
+    ) -> DeleteSpacesSpaceIdCubesCubeIdDemoteResponse200:
+        """Clear a scheduled demote. See ``Cubes.undo_demote``."""
+        return self._cubes.undo_demote(self.id, idempotency_key=idempotency_key)
+
+    def convert(
+        self, *, idempotency_key: str | None = None
+    ) -> PostSpacesSpaceIdCubesCubeIdConvertResponse200:
+        """Move this legacy Cube into the Sandbox Pool. See ``Cubes.convert``. Call ``refresh()``
+        afterwards to see the new ``billing``."""
+        return self._cubes.convert(self.id, idempotency_key=idempotency_key)
+
+    def migrate(
+        self, *, idempotency_key: str | None = None
+    ) -> PostSpacesSpaceIdCubesCubeIdMigrateResponse200:
+        """Move this legacy Cube to monthly billing. See ``Cubes.migrate``. Call ``refresh()``
+        afterwards to see the new ``billing``."""
+        return self._cubes.migrate(self.id, idempotency_key=idempotency_key)
+
     def wait_until_running(
         self,
         timeout: float = 300.0,
@@ -537,6 +670,7 @@ class Cubes:
         auto_snapshots: bool | None = None,
         backup_on_delete: bool | None = None,
         labels: Mapping[str, str] | None = None,
+        billing: Literal["pool", "monthly"] | None = None,
         idempotency_key: str | None = None,
     ) -> Cube:
         """Create a Cube. It starts out ``pending``; use ``cube.wait_until_running()``.
@@ -573,6 +707,20 @@ class Cubes:
         - ``labels``: key/value pairs, up to 32 per Cube.
 
         A Cube with ``termination_protection`` cannot have an auto-delete: the API answers 400.
+
+        ``billing`` picks the rail that pays for the Cube. ``"pool"`` creates a Sandbox Cube in the
+        Space's Sandbox Pool (``client.pool``). ``"monthly"`` creates a Cube with a flat monthly
+        price, charged now: its size must be one of the five sizes in
+        ``client.catalog.pricing().cube_sizes`` (any other size is a 422 with code
+        ``invalid_cube_size`` that lists them), and the key needs ``billing.manage`` as well as
+        ``cube.create``. The auto-delete options are for Sandbox Cubes only. Leave it out and the
+        Space decides: a Space that already billed by the hour keeps creating ``"legacy"`` Cubes,
+        a Space with an active pool creates ``"pool"`` Cubes, a paid plan with no pool raises
+        ``NoPoolError`` and no paid plan raises ``NoPlanError``. Until Krova launches the pools the
+        API answers 400 to a ``billing`` value, so leave it out until then. A refusal raises a
+        ``BillingRefusedError`` subclass: ``PoolFullError`` (the pool has no room, and says which
+        resource is short and what adding it costs), ``CapacityFullError``, ``NoPoolError``,
+        ``NoPlanError`` or ``InsufficientFundsError``; match on ``code``.
         """
         if (image is None) == (snapshot_id is None):
             raise ValueError("Pass exactly one of image or snapshot_id")
@@ -601,6 +749,7 @@ class Cubes:
             auto_snapshots=UNSET if auto_snapshots is None else auto_snapshots,
             backup_on_delete=UNSET if backup_on_delete is None else backup_on_delete,
             labels=UNSET if labels is None else _create_labels(labels),
+            billing=UNSET if billing is None else PostSpacesSpaceIdCubesBodyBilling(billing),
         )
         response = self._transport.call(
             _create_cube,
@@ -810,7 +959,10 @@ class Cubes:
         A background job applies it, so the Cube keeps its current size until ``refresh()`` shows
         the new one. Disk can only grow. The Cube must be ``running`` or ``stopped``. The API
         answers 400 for an out-of-range size, a size above your plan's limit, a host without
-        room or no change at all, and 409 while a resize is already queued.
+        room or no change at all, and 409 while a resize is already queued. A resize up of a Cube
+        billed monthly after its paid cycle ended raises ``CycleEndedError`` until the renewal
+        runs (a resize down is still accepted), and the billing refusals of ``create`` (a
+        ``BillingRefusedError`` subclass) can come back too.
         """
         body = PostSpacesSpaceIdCubesCubeIdResizeBody(
             resources=PostSpacesSpaceIdCubesCubeIdResizeBodyResources(
@@ -835,6 +987,10 @@ class Cubes:
         ``TerminationProtectedError`` (a ``KrovaError`` with status 409 and code
         ``termination_protected``) with the Cube id and when and by whom the flag was last changed.
 
+        A Cube billed monthly cannot be deleted: it raises ``MonthlyCubeNoDeleteError`` (status 409,
+        code ``monthly_cube_no_delete``, with ``cycle_ends_at``). Use ``cancel``, which deletes it
+        when its paid cycle ends. A Sandbox Cube (``billing="pool"``) can be deleted at any time.
+
         With an ``idempotency_key`` a retry returns the first answer. The API looks the Cube up
         before the key, so a retry sent after the deletion has finished is a 404 and not a replay:
         treat that 404 as the delete having completed.
@@ -851,6 +1007,139 @@ class Cubes:
             if protected is None:
                 raise
             raise protected from None
+
+    def cancel(
+        self, cube_id: str, *, keep_backup: bool = False, idempotency_key: str | None = None
+    ) -> PostSpacesSpaceIdCubesCubeIdCancelResponse200:
+        """Cancel a monthly Cube at the end of the month it already paid for.
+
+        Nothing is charged or refunded: the Cube keeps running to ``cancel_at``, is deleted then,
+        and does not renew. ``keep_backup=True`` keeps a backup of its disk at deletion (422
+        ``backup_not_available`` when the plan keeps no backups of deleted Cubes). Take it back
+        with ``undo_cancel`` before the cycle ends. The result has ``cancel_at``, ``keep_backup``
+        and ``cube`` (the Cube as ``get`` returns it, as the generated model, or ``None`` if it
+        could not be read back; the cancel is not undone then). Needs ``billing.manage`` and writes
+        an audit-log entry; a key limited to one Cube raises ``ForbiddenCubeScopedKeyError``.
+
+        Refusals (409 unless noted; match on ``code``): ``already_cancelled``, ``already_deleting``
+        and ``termination_protected`` (turn the protection off first), and 422 ``not_monthly``.
+        """
+        body = PostSpacesSpaceIdCubesCubeIdCancelBody(keep_backup=keep_backup)
+        response = self._transport.call(
+            _cancel,
+            self._space_id,
+            cube_id,
+            body=body,
+            idempotency_key=UNSET if idempotency_key is None else idempotency_key,
+        )
+        return PostSpacesSpaceIdCubesCubeIdCancelResponse200.from_dict(response.json())
+
+    def undo_cancel(
+        self, cube_id: str, *, idempotency_key: str | None = None
+    ) -> PostSpacesSpaceIdCubesCubeIdUndoCancelResponse200:
+        """Take back a scheduled cancel, so the monthly Cube renews at ``renews_at``.
+
+        Possible until the Cube is claimed for deletion at the cycle end. The result has
+        ``renews_at`` and ``cube``. Needs ``billing.manage``. Refusals (409 unless noted; match on
+        ``code``): ``not_cancelled``, ``already_deleting``, ``cube_in_error``
+        (``CubeInErrorStateError``) and ``cycle_ended`` (``CycleEndedError``), and 422
+        ``not_monthly``.
+        """
+        response = self._transport.call(
+            _undo_cancel,
+            self._space_id,
+            cube_id,
+            idempotency_key=UNSET if idempotency_key is None else idempotency_key,
+        )
+        return PostSpacesSpaceIdCubesCubeIdUndoCancelResponse200.from_dict(response.json())
+
+    def promote(
+        self, cube_id: str, *, idempotency_key: str | None = None
+    ) -> PostSpacesSpaceIdCubesCubeIdPromoteResponse200:
+        """Move a Sandbox Cube (``billing="pool"``) out of the pool to ``"monthly"``.
+
+        It leaves the pool at once, the full monthly price of its size is charged now (plan credit
+        first, then the balance, then the saved card) and a new cycle starts. The result has
+        ``monthly_price_usd`` (a decimal string such as ``"12.0000"``), ``cycle_started_at`` and
+        ``cycle_ends_at``. It is refused while the Cube has an auto-delete option set (the message
+        names it). Needs ``cube.manage`` and ``billing.manage``. A refusal is a 409
+        ``BillingRefusedError`` (``no_plan``, ``no_pool``, ``pool_full``, ``capacity_full`` or
+        ``insufficient_funds``) or has one of the conversion codes ``not_a_sandbox_cube``,
+        ``cube_not_settled``, ``cube_busy``, ``auto_delete_set``, ``over_sandbox_cube_max``,
+        ``cancel_pending`` or ``not_available``.
+        """
+        response = self._transport.call(
+            _promote,
+            self._space_id,
+            cube_id,
+            idempotency_key=UNSET if idempotency_key is None else idempotency_key,
+        )
+        return PostSpacesSpaceIdCubesCubeIdPromoteResponse200.from_dict(response.json())
+
+    def demote(
+        self, cube_id: str, *, idempotency_key: str | None = None
+    ) -> PostSpacesSpaceIdCubesCubeIdDemoteResponse200:
+        """Ask for a monthly Cube to move into the pool when its paid cycle ends, with no refund.
+
+        The result's ``demote_at`` is that moment. It is refused now if the Cube is over the largest
+        Sandbox Cube or the pool has no room (the message names the dimension), and it is checked
+        again at the cycle end: if the pool has no room then, the Cube stays a monthly Cube and
+        renews. A Cube set to cancel raises ``CancelPendingError``. Take it back with
+        ``undo_demote``. Needs ``cube.manage`` and ``billing.manage``. The other refusals are as for
+        ``promote``.
+        """
+        response = self._transport.call(
+            _demote,
+            self._space_id,
+            cube_id,
+            idempotency_key=UNSET if idempotency_key is None else idempotency_key,
+        )
+        return PostSpacesSpaceIdCubesCubeIdDemoteResponse200.from_dict(response.json())
+
+    def undo_demote(
+        self, cube_id: str, *, idempotency_key: str | None = None
+    ) -> DeleteSpacesSpaceIdCubesCubeIdDemoteResponse200:
+        """Clear a demote asked for earlier, any time before the cycle ends. With none pending
+        nothing changes and the result's ``cleared`` is ``False``. Needs ``cube.manage`` and
+        ``billing.manage``."""
+        response = self._transport.call(
+            _undo_demote,
+            self._space_id,
+            cube_id,
+            idempotency_key=UNSET if idempotency_key is None else idempotency_key,
+        )
+        return DeleteSpacesSpaceIdCubesCubeIdDemoteResponse200.from_dict(response.json())
+
+    def convert(
+        self, cube_id: str, *, idempotency_key: str | None = None
+    ) -> PostSpacesSpaceIdCubesCubeIdConvertResponse200:
+        """Move a legacy (hourly) Cube into the Sandbox Pool: one final hourly charge to the
+        second, then no further charge. It is refused if the Cube is over the largest Sandbox Cube
+        or the pool has no room (the message names the dimension). The result is the Cube id and
+        its new ``billing``; ``refresh()`` the handle to read the rest. Needs ``cube.manage`` and
+        ``billing.manage``. The refusals are as for ``promote``."""
+        response = self._transport.call(
+            _convert,
+            self._space_id,
+            cube_id,
+            idempotency_key=UNSET if idempotency_key is None else idempotency_key,
+        )
+        return PostSpacesSpaceIdCubesCubeIdConvertResponse200.from_dict(response.json())
+
+    def migrate(
+        self, cube_id: str, *, idempotency_key: str | None = None
+    ) -> PostSpacesSpaceIdCubesCubeIdMigrateResponse200:
+        """Move a legacy (hourly) Cube to monthly billing at its exact size: one final hourly
+        charge to the second, then a flat monthly price charged now, so an always-on Cube costs the
+        same or less. The result has the same fields as ``promote``'s. Needs ``cube.manage`` and
+        ``billing.manage``. The refusals are as for ``promote``."""
+        response = self._transport.call(
+            _migrate,
+            self._space_id,
+            cube_id,
+            idempotency_key=UNSET if idempotency_key is None else idempotency_key,
+        )
+        return PostSpacesSpaceIdCubesCubeIdMigrateResponse200.from_dict(response.json())
 
     def power_off(
         self, cube_id: str, *, force: bool = False, idempotency_key: str | None = None
@@ -874,7 +1163,14 @@ class Cubes:
         )
 
     def wake(self, cube_id: str, *, idempotency_key: str | None = None) -> None:
-        """Queue the start of a stopped Cube. Use ``cube.wait_until_running()`` to wait for it."""
+        """Queue the start of a stopped Cube. Use ``cube.wait_until_running()`` to wait for it.
+
+        A start that would put the Space over its Sandbox Pool or the fleet raises a
+        ``BillingRefusedError`` subclass (``PoolFullError``, ``CapacityFullError``, ``NoPoolError``,
+        ``NoPlanError`` or ``StoppedLimitError``). A monthly Cube stopped for an unpaid renewal is
+        not started by hand (409, code ``monthly_cube_unpaid``): it starts again when the missed
+        month is paid.
+        """
         self._transport.call(
             _wake,
             self._space_id,

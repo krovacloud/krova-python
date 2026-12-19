@@ -55,6 +55,8 @@ def test_pricing_returns_rates_tiers_and_plans():
         "rates": {"vcpuPerHour": 0.01, "ramGbPerHour": 0.002, "diskGbPerHour": 0.0002},
         "tiers": [{"minVcpus": 1, "maxVcpus": None, "multiplier": 1.0, "label": "All sizes"}],
         "plans": [],
+        "pool": None,
+        "cubeSizes": [],
         "note": "Hourly",
     }
     client, rec = make_client(json_response(200, body))
@@ -65,6 +67,57 @@ def test_pricing_returns_rates_tiers_and_plans():
     assert pricing.currency == "USD"
     assert pricing.rates.vcpu_per_hour == 0.01
     assert [t.label for t in pricing.tiers] == ["All sizes"]
+    assert (pricing.pool, pricing.cube_sizes) == (None, [])
+
+
+def test_pricing_after_the_launch_has_the_pool_prices_the_cube_sizes_and_plans_without_a_cap():
+    plan = {
+        "slug": "cube_lite",
+        "name": "Lite",
+        "priceUsdPerMonth": 5,
+        "includedUsageUsdPerMonth": 6,
+        "limits": {
+            "maxVcpus": 2,
+            "maxRamMb": 4096,
+            "maxDiskGb": 100,
+            "autoSnapshotCadenceHours": 24,
+            "maxManualSnapshotsPerCube": 5,
+        },
+    }
+    pool = {
+        "ramGbPerVcpu": 2,
+        "rates": {"vcpuPerMonth": 1.1, "ramGbPerMonth": 2.2, "diskGbPerMonth": 0.05},
+        "bounds": {"vcpu": {"min": 2, "max": 100}, "diskGb": {"min": 40, "max": 400}},
+        "perCubeMaxCap": {"vcpu": 16, "ramGb": 32, "diskGb": 60},
+        "menu": [
+            {
+                "vcpu": 2,
+                "ramGb": 4,
+                "diskGb": 40,
+                "monthlyPriceUsd": 13,
+                "perCubeMax": {"vcpu": 2, "ramGb": 4, "diskGb": 40},
+            }
+        ],
+    }
+    body = {
+        "currency": "USD",
+        "rates": {"vcpuPerHour": 0.01, "ramGbPerHour": 0.002, "diskGbPerHour": 0.0002},
+        "tiers": [],
+        "plans": [plan],
+        "pool": pool,
+        "cubeSizes": [{"vcpu": 1, "ramGb": 1, "diskGb": 20, "monthlyPriceUsd": 3}],
+        "note": "Pool",
+    }
+    client, _ = make_client(json_response(200, body))
+
+    pricing = client.catalog.pricing()
+
+    assert pricing.pool.rates.vcpu_per_month == 1.1
+    assert (pricing.pool.bounds.vcpu.min_, pricing.pool.bounds.disk_gb.max_) == (2, 400)
+    assert [(m.vcpu, m.monthly_price_usd) for m in pricing.pool.menu] == [(2, 13)]
+    assert [(s.vcpu, s.monthly_price_usd) for s in pricing.cube_sizes] == [(1, 3)]
+    assert pricing.plans[0].slug == "cube_lite"
+    assert not hasattr(pricing.plans[0].limits, "max_concurrent_cubes")
 
 
 def test_a_catalog_error_raises_the_api_error():
@@ -84,6 +137,37 @@ def test_get_space_returns_the_space_of_the_key():
     assert (rec.requests[0].method, rec.requests[0].url.path) == ("GET", f"{API}/space")
     assert (space.id, space.name, space.tier) == ("spc_1", "Agents", "free")
     assert space.api_key.name == "ci"
+
+
+def test_get_space_with_no_plan_has_a_null_tier_and_reads_its_pool():
+    pool = {
+        "vcpu": 2,
+        "ramGb": 4,
+        "diskGb": 40,
+        "used": {"vcpu": 1, "ramGb": 2, "diskGb": 20},
+        "perCubeMax": {"vcpu": 2, "ramGb": 4, "diskGb": 40},
+        "currentPeriodStart": "2026-01-15T00:00:00Z",
+        "currentPeriodEnd": "2026-02-15T00:00:00Z",
+        "pendingChange": None,
+        "monthlyPriceUsd": 13,
+    }
+    client, _ = make_client(
+        json_response(200, {**SPACE, "tier": None, "pool": pool}),
+        json_response(200, {**SPACE, "tier": "cube_lite", "pool": None}),
+        json_response(200, {**SPACE, "tier": "cube_lite"}),
+    )
+
+    no_plan, no_pool, scoped_key = client.get_space(), client.get_space(), client.get_space()
+
+    assert no_plan.tier is None
+    assert (no_plan.pool.vcpu, no_plan.pool.used.disk_gb, no_plan.pool.monthly_price_usd) == (
+        2,
+        20,
+        13,
+    )
+    assert (no_pool.tier, no_pool.pool) == ("cube_lite", None)
+    # A key limited to one Cube gets no `pool` field at all.
+    assert type(scoped_key.pool).__name__ == "Unset"
 
 
 def test_get_space_error_raises_the_api_error():

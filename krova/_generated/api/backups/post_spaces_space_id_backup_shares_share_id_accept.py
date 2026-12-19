@@ -60,7 +60,8 @@ def _parse_response(
         return response_409
 
     if response.status_code == 422:
-        response_422 = cast(Any, None)
+        response_422 = Error.from_dict(response.json())
+
         return response_422
 
     if response.status_code == 429:
@@ -101,11 +102,13 @@ def sync_detailed(
     | PostSpacesSpaceIdBackupSharesShareIdAcceptResponse200
     | PostSpacesSpaceIdBackupSharesShareIdAcceptResponse403
 ]:
-    """Accept a backup share offered to this space
+    r"""Accept a backup share offered to this space
 
      Requires an API key of this space's owner, or of a member with `backup.manage`. Creates this space's
     own copy of the backup, billed for storage from now. Refused with 422 when the space cannot take it
-    (no card, unverified owner, open abuse notice or no credit).
+    (no card, unverified owner, open abuse notice, no credit, or, for a space with a Sandbox Pool,
+    `code: \"destination_pool_full\"`: the copy would not fit in the pool's disk, so free disk or raise
+    the pool first). A kept backup counts against the pool's disk.
 
     Args:
         space_id (str):
@@ -143,11 +146,13 @@ def sync(
     | PostSpacesSpaceIdBackupSharesShareIdAcceptResponse403
     | None
 ):
-    """Accept a backup share offered to this space
+    r"""Accept a backup share offered to this space
 
      Requires an API key of this space's owner, or of a member with `backup.manage`. Creates this space's
     own copy of the backup, billed for storage from now. Refused with 422 when the space cannot take it
-    (no card, unverified owner, open abuse notice or no credit).
+    (no card, unverified owner, open abuse notice, no credit, or, for a space with a Sandbox Pool,
+    `code: \"destination_pool_full\"`: the copy would not fit in the pool's disk, so free disk or raise
+    the pool first). A kept backup counts against the pool's disk.
 
     Args:
         space_id (str):
@@ -179,11 +184,13 @@ async def asyncio_detailed(
     | PostSpacesSpaceIdBackupSharesShareIdAcceptResponse200
     | PostSpacesSpaceIdBackupSharesShareIdAcceptResponse403
 ]:
-    """Accept a backup share offered to this space
+    r"""Accept a backup share offered to this space
 
      Requires an API key of this space's owner, or of a member with `backup.manage`. Creates this space's
     own copy of the backup, billed for storage from now. Refused with 422 when the space cannot take it
-    (no card, unverified owner, open abuse notice or no credit).
+    (no card, unverified owner, open abuse notice, no credit, or, for a space with a Sandbox Pool,
+    `code: \"destination_pool_full\"`: the copy would not fit in the pool's disk, so free disk or raise
+    the pool first). A kept backup counts against the pool's disk.
 
     Args:
         space_id (str):
@@ -219,11 +226,13 @@ async def asyncio(
     | PostSpacesSpaceIdBackupSharesShareIdAcceptResponse403
     | None
 ):
-    """Accept a backup share offered to this space
+    r"""Accept a backup share offered to this space
 
      Requires an API key of this space's owner, or of a member with `backup.manage`. Creates this space's
     own copy of the backup, billed for storage from now. Refused with 422 when the space cannot take it
-    (no card, unverified owner, open abuse notice or no credit).
+    (no card, unverified owner, open abuse notice, no credit, or, for a space with a Sandbox Pool,
+    `code: \"destination_pool_full\"`: the copy would not fit in the pool's disk, so free disk or raise
+    the pool first). A kept backup counts against the pool's disk.
 
     Args:
         space_id (str):

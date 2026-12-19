@@ -19,6 +19,7 @@ from .catalog import Catalog
 from .cubes import Cubes
 from .domains import Domains
 from .imports import Imports
+from .pool import SandboxPool
 from .previews import Previews
 from .snapshots import Snapshots
 from .tcp_mappings import TcpMappings
@@ -93,7 +94,7 @@ class Krova:
     is how the key is presented: ``"x-api-key"`` (the default) sends ``X-API-KEY: <key>`` and
     ``"bearer"`` sends ``Authorization: Bearer <key>``, for a gateway that expects it.
 
-    Resources hang off the client: ``cubes``, ``domains``, ``previews``, ``tcp_mappings``,
+    Resources hang off the client: ``cubes``, ``pool``, ``domains``, ``previews``, ``tcp_mappings``,
     ``snapshots``, ``templates``, ``backups``, ``backup_shares``, ``imports``, ``webhooks`` and
     ``catalog``, plus ``get_space()``. The Cube-level ones take the Cube's id. Commands and
     files run through a Cube's SSH connection: ``client.cubes.connect(...)`` returns a
@@ -101,6 +102,7 @@ class Krova:
     """
 
     cubes: Cubes
+    pool: SandboxPool
     domains: Domains
     previews: Previews
     tcp_mappings: TcpMappings
@@ -143,6 +145,7 @@ class Krova:
             auth_scheme=auth_scheme,
         )
         self.cubes = Cubes(self._transport, resolved_space)
+        self.pool = SandboxPool(self._transport, resolved_space)
         self.domains = Domains(self._transport, resolved_space)
         self.previews = Previews(self._transport, resolved_space)
         self.tcp_mappings = TcpMappings(self._transport, resolved_space)
@@ -155,7 +158,9 @@ class Krova:
         self.catalog = Catalog(self._transport)
 
     def get_space(self) -> Space:
-        """The Space this API key is scoped to: its id, name and plan tier, plus the key's own
+        """The Space this API key is scoped to: its id, name and plan (``tier`` is ``None`` for a
+        Space with no plan once the Sandbox Pool has launched), its Sandbox Pool (``pool``, or
+        ``None`` when it has none; left out for a key limited to one Cube), plus the key's own
         name and expiry. The API resolves it from the key alone, so it needs no ``space_id``."""
         response = self._transport.call(_get_space)
         return Space.from_dict(response.json())

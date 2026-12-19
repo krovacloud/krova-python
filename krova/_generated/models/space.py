@@ -11,6 +11,7 @@ from dateutil.parser import isoparse
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
+    from ..models.pool import Pool
     from ..models.space_api_key_type_0 import SpaceApiKeyType0
     from ..models.space_plan_type_0 import SpacePlanType0
 
@@ -22,29 +23,34 @@ T = TypeVar("T", bound="Space")
 class Space:
     """
     Example:
-        {'id': 'ck9w3p0n5h2rj8t4yq6dbxe7', 'name': 'Personal', 'tier': 'cube_free', 'createdAt': '2026-01-01T00:00:00Z',
-            'plan': None, 'apiKey': {'name': 'ci', 'expiresAt': None}}
+        {'id': 'ck9w3p0n5h2rj8t4yq6dbxe7', 'name': 'Personal', 'tier': 'cube_lite', 'createdAt': '2026-01-01T00:00:00Z',
+            'plan': None, 'pool': None, 'apiKey': {'name': 'ci', 'expiresAt': None}}
 
     Attributes:
         id (str):
         name (str):
-        tier (str):
+        tier (None | str): The plan slug. Null for a space with no plan once the Sandbox Pool has launched.
         created_at (datetime.datetime):
         plan (None | SpacePlanType0 | Unset): The space's Cube plan, or null when it is not on one. `tier` is unchanged
             and still the plan slug.
+        pool (None | Pool | Unset): The space's Sandbox Pool, or null when it has none. It is separate from `plan`: a
+            plan gives credit and features, never a pool and never a disk. Left out for an API key limited to one Cube,
+            which sees only the plan's identity.
         api_key (None | SpaceApiKeyType0 | Unset): The API key this request authenticated with, or null when an OAuth
             access token did.
     """
 
     id: str
     name: str
-    tier: str
+    tier: None | str
     created_at: datetime.datetime
     plan: None | SpacePlanType0 | Unset = UNSET
+    pool: None | Pool | Unset = UNSET
     api_key: None | SpaceApiKeyType0 | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.pool import Pool
         from ..models.space_api_key_type_0 import SpaceApiKeyType0
         from ..models.space_plan_type_0 import SpacePlanType0
 
@@ -52,6 +58,7 @@ class Space:
 
         name = self.name
 
+        tier: None | str
         tier = self.tier
 
         created_at = self.created_at.isoformat()
@@ -63,6 +70,14 @@ class Space:
             plan = self.plan.to_dict()
         else:
             plan = self.plan
+
+        pool: dict[str, Any] | None | Unset
+        if isinstance(self.pool, Unset):
+            pool = UNSET
+        elif isinstance(self.pool, Pool):
+            pool = self.pool.to_dict()
+        else:
+            pool = self.pool
 
         api_key: dict[str, Any] | None | Unset
         if isinstance(self.api_key, Unset):
@@ -84,6 +99,8 @@ class Space:
         )
         if plan is not UNSET:
             field_dict["plan"] = plan
+        if pool is not UNSET:
+            field_dict["pool"] = pool
         if api_key is not UNSET:
             field_dict["apiKey"] = api_key
 
@@ -91,6 +108,7 @@ class Space:
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
+        from ..models.pool import Pool
         from ..models.space_api_key_type_0 import SpaceApiKeyType0
         from ..models.space_plan_type_0 import SpacePlanType0
 
@@ -99,7 +117,12 @@ class Space:
 
         name = d.pop("name")
 
-        tier = d.pop("tier")
+        def _parse_tier(data: object) -> None | str:
+            if data is None:
+                return data
+            return cast(None | str, data)
+
+        tier = _parse_tier(d.pop("tier"))
 
         created_at = isoparse(d.pop("createdAt"))
 
@@ -119,6 +142,23 @@ class Space:
             return cast(None | SpacePlanType0 | Unset, data)
 
         plan = _parse_plan(d.pop("plan", UNSET))
+
+        def _parse_pool(data: object) -> None | Pool | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                pool_type_1 = Pool.from_dict(data)
+
+                return pool_type_1
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | Pool | Unset, data)
+
+        pool = _parse_pool(d.pop("pool", UNSET))
 
         def _parse_api_key(data: object) -> None | SpaceApiKeyType0 | Unset:
             if data is None:
@@ -143,6 +183,7 @@ class Space:
             tier=tier,
             created_at=created_at,
             plan=plan,
+            pool=pool,
             api_key=api_key,
         )
 

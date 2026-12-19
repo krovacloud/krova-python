@@ -20,8 +20,9 @@ class PricingPlan:
         slug (str):
         name (str):
         price_usd_per_month (float):
-        included_usage_usd_per_month (float): The monthly usage credit in USD. 0 on Free, which has a one-time welcome
-            credit instead. It does not roll over.
+        included_usage_usd_per_month (float): The monthly credit the plan includes, in USD. It resets each month, unused
+            credit is lost, and it is spent before the balance. A plan gives credit and features, never a Sandbox Pool and
+            never a disk.
         limits (PricingPlanLimits): What the plan allows a space. `maxVcpus`, `maxRamMb` and `maxDiskGb` are the max
             size per Cube. A null limit has no cap.
     """
