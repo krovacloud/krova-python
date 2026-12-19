@@ -9,13 +9,27 @@ import httpx
 import pytest
 
 from krova import (
+    BillingRefusedError,
+    CancelPendingError,
+    CapacityFullError,
+    CubeInErrorStateError,
+    CycleEndedError,
     ExtendRefusedError,
+    ForbiddenCubeScopedKeyError,
+    InsufficientFundsError,
     KrovaError,
+    MonthlyCubeNoDeleteError,
+    NoPlanError,
+    NoPoolError,
+    PeriodEndedError,
+    PoolFullError,
     PortWaitTimeout,
     ProcessError,
+    RefusalError,
     RunJobError,
     RunTimeoutError,
     SshError,
+    StoppedLimitError,
 )
 from krova.errors import (
     OutputLimitError,
@@ -172,6 +186,147 @@ def test_the_typed_error_defaults_to_the_409_it_stands_for():
 
     assert (typed.status, typed.code) == (409, "termination_protected")
     assert isinstance(typed, KrovaError)
+
+
+# the typed refusals of the Sandbox Pool and monthly Cube billing ---------------------------------
+
+REFUSALS = [
+    (409, "no_plan", NoPlanError, BillingRefusedError),
+    (409, "no_pool", NoPoolError, BillingRefusedError),
+    (409, "pool_full", PoolFullError, BillingRefusedError),
+    (409, "capacity_full", CapacityFullError, BillingRefusedError),
+    (409, "stopped_limit", StoppedLimitError, BillingRefusedError),
+    (409, "insufficient_funds", InsufficientFundsError, BillingRefusedError),
+    (409, "period_ended", PeriodEndedError, RefusalError),
+    (409, "cycle_ended", CycleEndedError, RefusalError),
+    (409, "cancel_pending", CancelPendingError, RefusalError),
+    (409, "cube_in_error", CubeInErrorStateError, RefusalError),
+    (409, "monthly_cube_no_delete", MonthlyCubeNoDeleteError, RefusalError),
+    (403, "forbidden_cube_scoped_key", ForbiddenCubeScopedKeyError, RefusalError),
+]
+
+
+@pytest.mark.parametrize(("status", "code", "kind", "base"), REFUSALS)
+def test_a_flat_refusal_becomes_its_typed_error(status, code, kind, base):
+    response = httpx.Response(
+        status, json={"error": "Refused.", "code": code}, headers={"x-request-id": "req_9"}
+    )
+
+    error = error_from_response(response)
+
+    assert type(error) is kind
+    assert isinstance(error, base) and isinstance(error, KrovaError)
+    assert (error.status, error.code, error.message, error.request_id) == (
+        status,
+        code,
+        "Refused.",
+        "req_9",
+    )
+
+
+@pytest.mark.parametrize(("status", "code", "kind", "base"), REFUSALS)
+def test_a_refusal_code_with_another_status_is_a_plain_error(status, code, kind, base):
+    error = error_from_response(httpx.Response(418, json={"error": "No.", "code": code}))
+
+    assert type(error) is KrovaError
+    assert error.code == code
+
+
+def test_the_refusal_type_is_chosen_by_the_error_code_header_too():
+    response = httpx.Response(
+        409, json={"error": "Full."}, headers={"x-error-code": "pool_full"}
+    )
+
+    assert type(error_from_response(response)) is PoolFullError
+
+
+def test_details_are_every_field_beside_error_and_code():
+    body = {"error": "Full.", "code": "capacity_full", "dimension": "disk", "extra": [1]}
+
+    error = error_from_response(httpx.Response(409, json=body))
+
+    assert error.details == {"dimension": "disk", "extra": [1]}
+    assert error.dimension == "disk"
+
+
+def test_details_are_empty_when_the_body_is_not_an_object():
+    error = RefusalError("x", status=409, code="no_plan", body=["x"])
+
+    assert error.details == {}
+
+
+def test_a_pool_full_error_reads_the_resource_and_what_to_buy():
+    body = {
+        "error": "Pool full.",
+        "code": "pool_full",
+        "resource": "disk",
+        "short": {"vcpus": 0, "ramGb": 0, "diskGb": 20},
+        "pool": {"vcpus": 2, "ramGb": 4, "diskGb": 40},
+        "used": {"vcpus": 1, "ramGb": 2, "diskGb": 40},
+        "upsell": {"addDiskGb": 20, "monthlyCents": 100},
+    }
+
+    error = error_from_response(httpx.Response(409, json=body))
+
+    assert error.resource == "disk"
+    assert error.short == {"vcpus": 0, "ramGb": 0, "diskGb": 20}
+    assert error.pool == {"vcpus": 2, "ramGb": 4, "diskGb": 40}
+    assert error.used == {"vcpus": 1, "ramGb": 2, "diskGb": 40}
+    assert error.upsell == {"addDiskGb": 20, "monthlyCents": 100}
+
+
+def test_a_pool_full_error_at_the_largest_size_has_no_upsell_and_missing_fields_read_as_none():
+    error = error_from_response(
+        httpx.Response(409, json={"error": "Full.", "code": "pool_full", "upsell": None})
+    )
+
+    assert (error.resource, error.short, error.pool, error.used, error.upsell) == (None,) * 5
+
+
+def test_a_stopped_limit_error_reads_the_limit_and_the_count():
+    body = {"error": "Cap.", "code": "stopped_limit", "limit": 5, "current": 6}
+
+    error = error_from_response(httpx.Response(409, json=body))
+
+    assert (error.limit, error.current) == (5, 6)
+
+
+def test_an_insufficient_funds_error_reads_the_price_and_the_shortfall():
+    body = {"error": "No.", "code": "insufficient_funds", "priceUsd": 12, "shortfallUsd": 3.5}
+
+    error = error_from_response(httpx.Response(409, json=body))
+
+    assert (error.price_usd, error.shortfall_usd) == (12.0, 3.5)
+
+
+def test_typed_fields_that_are_not_the_right_type_read_as_none():
+    stopped = error_from_response(
+        httpx.Response(409, json={"error": "x", "code": "stopped_limit", "limit": "5",
+                                  "current": True})  # fmt: skip
+    )
+    funds = error_from_response(
+        httpx.Response(409, json={"error": "x", "code": "insufficient_funds", "priceUsd": "12",
+                                  "shortfallUsd": None})  # fmt: skip
+    )
+    capacity = error_from_response(
+        httpx.Response(409, json={"error": "x", "code": "capacity_full", "dimension": 3})
+    )
+
+    assert (stopped.limit, stopped.current) == (None, None)
+    assert (funds.price_usd, funds.shortfall_usd) == (None, None)
+    assert capacity.dimension is None
+
+
+def test_a_monthly_cube_no_delete_error_reads_the_cycle_end():
+    body = {"error": "Cancel.", "code": "monthly_cube_no_delete", "cycleEndsAt": None}
+
+    assert error_from_response(httpx.Response(409, json=body)).cycle_ends_at is None
+
+
+def test_a_typed_refusal_prints_like_any_krova_error():
+    error = error_from_response(httpx.Response(409, json={"error": "Full.", "code": "pool_full"}))
+
+    assert str(error) == "Full. (status=409, code=pool_full)"
 
 
 # the SDK's own errors ---------------------------------------------------------------------------

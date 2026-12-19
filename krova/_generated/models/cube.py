@@ -8,6 +8,7 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 from dateutil.parser import isoparse
 
+from ..models.cube_billing import CubeBilling
 from ..models.cube_idle_action import CubeIdleAction
 from ..models.cube_operation_type_0 import CubeOperationType0
 from ..models.cube_state import CubeState
@@ -28,11 +29,11 @@ class Cube:
     Example:
         {'id': 'tz4a98xxat96iws9zmbrgj3a', 'name': 'my-cube', 'state': 'running', 'operation': None, 'lastError': None,
             'publicIpv4': None, 'resources': {'vcpu': 1, 'ramGb': 1, 'diskGb': 5}, 'image': 'ubuntu-24.04', 'sshUser':
-            'ubuntu', 'costPerHour': 0.0041, 'terminationProtection': False, 'terminationProtectionChangedAt': None,
-            'terminationProtectionChangedBy': None, 'idleTimeoutMinutes': None, 'lastActiveAt': '2026-01-01T00:05:00Z',
-            'deleteAfter': None, 'deleteAt': None, 'deleteWhenStopped': False, 'idleAction': 'stop', 'autoSnapshots': True,
-            'backupOnDelete': True, 'labels': {}, 'sandbox': False, 'createdAt': '2026-01-01T00:00:00Z', 'updatedAt':
-            '2026-01-01T00:05:00Z'}
+            'ubuntu', 'billing': 'pool', 'monthlyPriceUsd': None, 'paidThrough': None, 'cancelAtCycleEnd': False,
+            'terminationProtection': False, 'terminationProtectionChangedAt': None, 'terminationProtectionChangedBy': None,
+            'idleTimeoutMinutes': None, 'lastActiveAt': '2026-01-01T00:05:00Z', 'deleteAfter': None, 'deleteAt': None,
+            'deleteWhenStopped': False, 'idleAction': 'stop', 'autoSnapshots': True, 'backupOnDelete': True, 'labels': {},
+            'sandbox': False, 'createdAt': '2026-01-01T00:00:00Z', 'updatedAt': '2026-01-01T00:05:00Z'}
 
     Attributes:
         id (str):
@@ -59,7 +60,17 @@ class Cube:
             user, `root` on Cubes created before that change or imported from an archive that has none. The same value on
             create, GET and GET .../ssh (`user`). Recorded while the Cube provisions; the create response reports the
             image's default user, which is what the recorded value will be.
-        cost_per_hour (float):
+        billing (CubeBilling): Which rail pays for the Cube. "pool" is a Sandbox Cube: it has no price of its own and
+            draws on the space's Sandbox Pool. "monthly" is a Cube with a flat monthly price, charged on its own monthly
+            anniversary. "legacy" is the per-second hourly Cube that only spaces already billing by the hour can still
+            create. It is not the `sandbox` field, which means the Cube deletes itself, and it has nothing to do with the
+            warm-Cube pool.
+        monthly_price_usd (float | None): The flat monthly price in US dollars of a Cube with billing monthly. Null for
+            the other two kinds.
+        paid_through (datetime.datetime | None): When the cycle the Cube has paid for ends, which is also when its next
+            full price is charged (or when it is deleted, with cancelAtCycleEnd). Null unless billing is monthly.
+        cancel_at_cycle_end (bool): True when a cancel was requested: the Cube runs to paidThrough with no refund, then
+            is deleted. It can be undone before then. Always false unless billing is monthly.
         termination_protection (bool): Per-cube opt-in flag. When true, customer-initiated destroy paths return 409 with
             `error.code = "termination_protected"`. Power-off, wake, restart, restore, network-reset, and snapshot ops are
             NOT termination and remain allowed. Default false.
@@ -116,7 +127,10 @@ class Cube:
     resources: CubeResources
     image: str
     ssh_user: str
-    cost_per_hour: float
+    billing: CubeBilling
+    monthly_price_usd: float | None
+    paid_through: datetime.datetime | None
+    cancel_at_cycle_end: bool
     termination_protection: bool
     termination_protection_changed_at: datetime.datetime | None
     termination_protection_changed_by: None | str
@@ -165,7 +179,18 @@ class Cube:
 
         ssh_user = self.ssh_user
 
-        cost_per_hour = self.cost_per_hour
+        billing = self.billing.value
+
+        monthly_price_usd: float | None
+        monthly_price_usd = self.monthly_price_usd
+
+        paid_through: None | str
+        if isinstance(self.paid_through, datetime.datetime):
+            paid_through = self.paid_through.isoformat()
+        else:
+            paid_through = self.paid_through
+
+        cancel_at_cycle_end = self.cancel_at_cycle_end
 
         termination_protection = self.termination_protection
 
@@ -233,7 +258,10 @@ class Cube:
                 "resources": resources,
                 "image": image,
                 "sshUser": ssh_user,
-                "costPerHour": cost_per_hour,
+                "billing": billing,
+                "monthlyPriceUsd": monthly_price_usd,
+                "paidThrough": paid_through,
+                "cancelAtCycleEnd": cancel_at_cycle_end,
                 "terminationProtection": termination_protection,
                 "terminationProtectionChangedAt": termination_protection_changed_at,
                 "terminationProtectionChangedBy": termination_protection_changed_by,
@@ -312,7 +340,31 @@ class Cube:
 
         ssh_user = d.pop("sshUser")
 
-        cost_per_hour = d.pop("costPerHour")
+        billing = CubeBilling(d.pop("billing"))
+
+        def _parse_monthly_price_usd(data: object) -> float | None:
+            if data is None:
+                return data
+            return cast(float | None, data)
+
+        monthly_price_usd = _parse_monthly_price_usd(d.pop("monthlyPriceUsd"))
+
+        def _parse_paid_through(data: object) -> datetime.datetime | None:
+            if data is None:
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                paid_through_type_0 = isoparse(data)
+
+                return paid_through_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None, data)
+
+        paid_through = _parse_paid_through(d.pop("paidThrough"))
+
+        cancel_at_cycle_end = d.pop("cancelAtCycleEnd")
 
         termination_protection = d.pop("terminationProtection")
 
@@ -423,7 +475,10 @@ class Cube:
             resources=resources,
             image=image,
             ssh_user=ssh_user,
-            cost_per_hour=cost_per_hour,
+            billing=billing,
+            monthly_price_usd=monthly_price_usd,
+            paid_through=paid_through,
+            cancel_at_cycle_end=cancel_at_cycle_end,
             termination_protection=termination_protection,
             termination_protection_changed_at=termination_protection_changed_at,
             termination_protection_changed_by=termination_protection_changed_by,

@@ -1,0 +1,158 @@
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any, Self, TypeVar, cast
+
+from attrs import define as _attrs_define
+
+if TYPE_CHECKING:
+    from ..models.get_spaces_space_id_pool_response_200_pool_type_0_pending_change_type_0 import (
+        GetSpacesSpaceIdPoolResponse200PoolType0PendingChangeType0,
+    )
+    from ..models.get_spaces_space_id_pool_response_200_pool_type_0_per_cube_max import (
+        GetSpacesSpaceIdPoolResponse200PoolType0PerCubeMax,
+    )
+
+
+T = TypeVar("T", bound="GetSpacesSpaceIdPoolResponse200PoolType0")
+
+
+@_attrs_define
+class GetSpacesSpaceIdPoolResponse200PoolType0:
+    """
+    Attributes:
+        vcpu (int):  Example: 2.
+        ram_gb (int):  Example: 4.
+        disk_gb (int):  Example: 40.
+        monthly_price_usd (float):  Example: 13.
+        current_period_start (None | str):  Example: 2026-01-15T00:00:00Z.
+        current_period_end (None | str):  Example: 2026-02-15T00:00:00Z.
+        pending_change (GetSpacesSpaceIdPoolResponse200PoolType0PendingChangeType0 | None):
+        per_cube_max (GetSpacesSpaceIdPoolResponse200PoolType0PerCubeMax):
+    """
+
+    vcpu: int
+    ram_gb: int
+    disk_gb: int
+    monthly_price_usd: float
+    current_period_start: None | str
+    current_period_end: None | str
+    pending_change: GetSpacesSpaceIdPoolResponse200PoolType0PendingChangeType0 | None
+    per_cube_max: GetSpacesSpaceIdPoolResponse200PoolType0PerCubeMax
+
+    def to_dict(self) -> dict[str, Any]:
+        from ..models.get_spaces_space_id_pool_response_200_pool_type_0_pending_change_type_0 import (
+            GetSpacesSpaceIdPoolResponse200PoolType0PendingChangeType0,
+        )
+
+        vcpu = self.vcpu
+
+        ram_gb = self.ram_gb
+
+        disk_gb = self.disk_gb
+
+        monthly_price_usd = self.monthly_price_usd
+
+        current_period_start: None | str
+        current_period_start = self.current_period_start
+
+        current_period_end: None | str
+        current_period_end = self.current_period_end
+
+        pending_change: dict[str, Any] | None
+        if isinstance(
+            self.pending_change,
+            GetSpacesSpaceIdPoolResponse200PoolType0PendingChangeType0,
+        ):
+            pending_change = self.pending_change.to_dict()
+        else:
+            pending_change = self.pending_change
+
+        per_cube_max = self.per_cube_max.to_dict()
+
+        field_dict: dict[str, Any] = {}
+
+        field_dict.update(
+            {
+                "vcpu": vcpu,
+                "ramGb": ram_gb,
+                "diskGb": disk_gb,
+                "monthlyPriceUsd": monthly_price_usd,
+                "currentPeriodStart": current_period_start,
+                "currentPeriodEnd": current_period_end,
+                "pendingChange": pending_change,
+                "perCubeMax": per_cube_max,
+            }
+        )
+
+        return field_dict
+
+    @classmethod
+    def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
+        from ..models.get_spaces_space_id_pool_response_200_pool_type_0_pending_change_type_0 import (
+            GetSpacesSpaceIdPoolResponse200PoolType0PendingChangeType0,
+        )
+        from ..models.get_spaces_space_id_pool_response_200_pool_type_0_per_cube_max import (
+            GetSpacesSpaceIdPoolResponse200PoolType0PerCubeMax,
+        )
+
+        d = dict(src_dict)
+        vcpu = d.pop("vcpu")
+
+        ram_gb = d.pop("ramGb")
+
+        disk_gb = d.pop("diskGb")
+
+        monthly_price_usd = d.pop("monthlyPriceUsd")
+
+        def _parse_current_period_start(data: object) -> None | str:
+            if data is None:
+                return data
+            return cast(None | str, data)
+
+        current_period_start = _parse_current_period_start(d.pop("currentPeriodStart"))
+
+        def _parse_current_period_end(data: object) -> None | str:
+            if data is None:
+                return data
+            return cast(None | str, data)
+
+        current_period_end = _parse_current_period_end(d.pop("currentPeriodEnd"))
+
+        def _parse_pending_change(
+            data: object,
+        ) -> GetSpacesSpaceIdPoolResponse200PoolType0PendingChangeType0 | None:
+            if data is None:
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                pending_change_type_0 = GetSpacesSpaceIdPoolResponse200PoolType0PendingChangeType0.from_dict(
+                    data
+                )
+
+                return pending_change_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(
+                GetSpacesSpaceIdPoolResponse200PoolType0PendingChangeType0 | None, data
+            )
+
+        pending_change = _parse_pending_change(d.pop("pendingChange"))
+
+        per_cube_max = GetSpacesSpaceIdPoolResponse200PoolType0PerCubeMax.from_dict(
+            d.pop("perCubeMax")
+        )
+
+        get_spaces_space_id_pool_response_200_pool_type_0 = cls(
+            vcpu=vcpu,
+            ram_gb=ram_gb,
+            disk_gb=disk_gb,
+            monthly_price_usd=monthly_price_usd,
+            current_period_start=current_period_start,
+            current_period_end=current_period_end,
+            pending_change=pending_change,
+            per_cube_max=per_cube_max,
+        )
+
+        return get_spaces_space_id_pool_response_200_pool_type_0

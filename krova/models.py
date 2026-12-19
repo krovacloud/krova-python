@@ -13,6 +13,11 @@ from ._generated.models.backup_share import BackupShare
 from ._generated.models.backup_share_status import BackupShareStatus
 from ._generated.models.backup_status import BackupStatus
 from ._generated.models.cube import Cube as CubeData
+from ._generated.models.cube_billing import CubeBilling
+from ._generated.models.cube_size_class import CubeSizeClass
+from ._generated.models.delete_spaces_space_id_cubes_cube_id_demote_response_200 import (
+    DeleteSpacesSpaceIdCubesCubeIdDemoteResponse200 as UndoDemoteResult,
+)
 from ._generated.models.dns_record import DnsRecord
 from ._generated.models.dns_record_status import DnsRecordStatus
 from ._generated.models.domain import Domain
@@ -29,10 +34,41 @@ from ._generated.models.get_spaces_space_id_cubes_cube_id_domains_mapping_id_rec
 from ._generated.models.get_spaces_space_id_cubes_imports_import_id_response_200_import import (
     GetSpacesSpaceIdCubesImportsImportIdResponse200Import as CubeImport,
 )
+from ._generated.models.get_spaces_space_id_pool_menu_response_200 import (
+    GetSpacesSpaceIdPoolMenuResponse200 as PoolMenu,
+)
+from ._generated.models.get_spaces_space_id_pool_menu_response_200_menu_item import (
+    GetSpacesSpaceIdPoolMenuResponse200MenuItem as PoolMenuItem,
+)
+from ._generated.models.get_spaces_space_id_pool_response_200 import (
+    GetSpacesSpaceIdPoolResponse200 as PoolState,
+)
+from ._generated.models.get_spaces_space_id_pool_usage_response_200 import (
+    GetSpacesSpaceIdPoolUsageResponse200 as PoolUsage,
+)
 from ._generated.models.image import Image
 from ._generated.models.pagination import Pagination
+from ._generated.models.pool import Pool
 from ._generated.models.post_spaces_space_id_backup_shares_share_id_accept_response_200 import (
     PostSpacesSpaceIdBackupSharesShareIdAcceptResponse200 as AcceptedBackupShare,
+)
+from ._generated.models.post_spaces_space_id_cubes_cube_id_cancel_response_200 import (
+    PostSpacesSpaceIdCubesCubeIdCancelResponse200 as CancelResult,
+)
+from ._generated.models.post_spaces_space_id_cubes_cube_id_convert_response_200 import (
+    PostSpacesSpaceIdCubesCubeIdConvertResponse200 as ConvertResult,
+)
+from ._generated.models.post_spaces_space_id_cubes_cube_id_demote_response_200 import (
+    PostSpacesSpaceIdCubesCubeIdDemoteResponse200 as DemoteResult,
+)
+from ._generated.models.post_spaces_space_id_cubes_cube_id_migrate_response_200 import (
+    PostSpacesSpaceIdCubesCubeIdMigrateResponse200 as MigrateResult,
+)
+from ._generated.models.post_spaces_space_id_cubes_cube_id_promote_response_200 import (
+    PostSpacesSpaceIdCubesCubeIdPromoteResponse200 as PromoteResult,
+)
+from ._generated.models.post_spaces_space_id_cubes_cube_id_undo_cancel_response_200 import (
+    PostSpacesSpaceIdCubesCubeIdUndoCancelResponse200 as UndoCancelResult,
 )
 from ._generated.models.post_spaces_space_id_cubes_imports_import_id_complete_response_200 import (
     PostSpacesSpaceIdCubesImportsImportIdCompleteResponse200 as CompletedImport,
@@ -40,9 +76,16 @@ from ._generated.models.post_spaces_space_id_cubes_imports_import_id_complete_re
 from ._generated.models.post_spaces_space_id_cubes_imports_response_201 import (
     PostSpacesSpaceIdCubesImportsResponse201 as InitiatedImport,
 )
+from ._generated.models.post_spaces_space_id_pool_preview_response_200 import (
+    PostSpacesSpaceIdPoolPreviewResponse200 as PoolPreview,
+)
 from ._generated.models.preview import Preview
 from ._generated.models.preview_mode import PreviewMode
 from ._generated.models.preview_status import PreviewStatus
+from ._generated.models.pricing_pool import PricingPool
+from ._generated.models.put_spaces_space_id_pool_response_200 import (
+    PutSpacesSpaceIdPoolResponse200 as PoolChange,
+)
 from ._generated.models.region import Region
 from ._generated.models.snapshot import Snapshot
 from ._generated.models.space import Space
@@ -59,24 +102,41 @@ __all__ = [
     "BackupShareList",
     "BackupShareStatus",
     "BackupStatus",
+    "CancelResult",
     "CompletedImport",
+    "ConvertResult",
+    "CubeBilling",
     "CubeData",
     "CubeImport",
+    "CubeSizeClass",
+    "DemoteResult",
     "DnsRecord",
     "DnsRecordStatus",
     "Domain",
     "DomainRecords",
     "Image",
     "InitiatedImport",
+    "MigrateResult",
     "Pagination",
+    "Pool",
+    "PoolChange",
+    "PoolMenu",
+    "PoolMenuItem",
+    "PoolPreview",
+    "PoolState",
+    "PoolUsage",
     "Pricing",
+    "PricingPool",
     "Preview",
     "PreviewMode",
     "PreviewStatus",
+    "PromoteResult",
     "Region",
     "Snapshot",
     "Space",
     "TcpMapping",
+    "UndoCancelResult",
+    "UndoDemoteResult",
     "Webhook",
     "WebhookDelivery",
 ]

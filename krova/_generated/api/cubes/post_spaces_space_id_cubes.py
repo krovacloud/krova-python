@@ -6,6 +6,8 @@ import httpx
 
 from ... import errors
 from ...client import AuthenticatedClient, Client
+from ...models.billing_error import BillingError
+from ...models.cube_size_error import CubeSizeError
 from ...models.error import Error
 from ...models.post_spaces_space_id_cubes_body import PostSpacesSpaceIdCubesBody
 from ...models.post_spaces_space_id_cubes_response_201 import (
@@ -41,7 +43,7 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Error | PostSpacesSpaceIdCubesResponse201 | None:
+) -> BillingError | CubeSizeError | Error | PostSpacesSpaceIdCubesResponse201 | None:
     if response.status_code == 201:
         response_201 = PostSpacesSpaceIdCubesResponse201.from_dict(response.json())
 
@@ -67,8 +69,29 @@ def _parse_response(
 
         return response_404
 
+    if response.status_code == 409:
+        response_409 = BillingError.from_dict(response.json())
+
+        return response_409
+
     if response.status_code == 422:
-        response_422 = Error.from_dict(response.json())
+
+        def _parse_response_422(data: object) -> CubeSizeError | Error:
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                response_422_type_0 = Error.from_dict(data)
+
+                return response_422_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            if not isinstance(data, dict):
+                raise TypeError()
+            response_422_type_1 = CubeSizeError.from_dict(data)
+
+            return response_422_type_1
+
+        response_422 = _parse_response_422(response.json())
 
         return response_422
 
@@ -85,7 +108,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[Error | PostSpacesSpaceIdCubesResponse201]:
+) -> Response[BillingError | CubeSizeError | Error | PostSpacesSpaceIdCubesResponse201]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -100,7 +123,7 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     body: PostSpacesSpaceIdCubesBody,
     idempotency_key: str | Unset = UNSET,
-) -> Response[Error | PostSpacesSpaceIdCubesResponse201]:
+) -> Response[BillingError | CubeSizeError | Error | PostSpacesSpaceIdCubesResponse201]:
     """Create a Cube
 
      Creates a Cube from an image, or from a snapshot when you send `snapshotId` (then send no `image`).
@@ -118,7 +141,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | PostSpacesSpaceIdCubesResponse201]
+        Response[BillingError | CubeSizeError | Error | Error | PostSpacesSpaceIdCubesResponse201]
     """
 
     kwargs = _get_kwargs(
@@ -140,7 +163,7 @@ def sync(
     client: AuthenticatedClient | Client,
     body: PostSpacesSpaceIdCubesBody,
     idempotency_key: str | Unset = UNSET,
-) -> Error | PostSpacesSpaceIdCubesResponse201 | None:
+) -> BillingError | CubeSizeError | Error | PostSpacesSpaceIdCubesResponse201 | None:
     """Create a Cube
 
      Creates a Cube from an image, or from a snapshot when you send `snapshotId` (then send no `image`).
@@ -158,7 +181,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | PostSpacesSpaceIdCubesResponse201
+        BillingError | CubeSizeError | Error | Error | PostSpacesSpaceIdCubesResponse201
     """
 
     return sync_detailed(
@@ -175,7 +198,7 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     body: PostSpacesSpaceIdCubesBody,
     idempotency_key: str | Unset = UNSET,
-) -> Response[Error | PostSpacesSpaceIdCubesResponse201]:
+) -> Response[BillingError | CubeSizeError | Error | PostSpacesSpaceIdCubesResponse201]:
     """Create a Cube
 
      Creates a Cube from an image, or from a snapshot when you send `snapshotId` (then send no `image`).
@@ -193,7 +216,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | PostSpacesSpaceIdCubesResponse201]
+        Response[BillingError | CubeSizeError | Error | Error | PostSpacesSpaceIdCubesResponse201]
     """
 
     kwargs = _get_kwargs(
@@ -213,7 +236,7 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     body: PostSpacesSpaceIdCubesBody,
     idempotency_key: str | Unset = UNSET,
-) -> Error | PostSpacesSpaceIdCubesResponse201 | None:
+) -> BillingError | CubeSizeError | Error | PostSpacesSpaceIdCubesResponse201 | None:
     """Create a Cube
 
      Creates a Cube from an image, or from a snapshot when you send `snapshotId` (then send no `image`).
@@ -231,7 +254,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | PostSpacesSpaceIdCubesResponse201
+        BillingError | CubeSizeError | Error | Error | PostSpacesSpaceIdCubesResponse201
     """
 
     return (

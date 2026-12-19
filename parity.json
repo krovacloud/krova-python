@@ -29,7 +29,8 @@
       "idleAction": "idle_action",
       "autoSnapshots": "auto_snapshots",
       "backupOnDelete": "backup_on_delete",
-      "labels": "labels"
+      "labels": "labels",
+      "billing": "billing"
     }
   },
   "GET /spaces/{spaceId}/cubes/{cubeId}": { "method": "cubes.get" },
@@ -78,6 +79,47 @@
     "headers": { "Idempotency-Key": "idempotency_key" },
     "body": { "resources": ["vcpu", "ram_gb", "disk_gb"] }
   },
+  "POST /spaces/{spaceId}/cubes/{cubeId}/cancel": {
+    "method": "cubes.cancel",
+    "headers": { "Idempotency-Key": "idempotency_key" },
+    "body": { "keepBackup": "keep_backup" }
+  },
+  "POST /spaces/{spaceId}/cubes/{cubeId}/undo-cancel": {
+    "method": "cubes.undo_cancel",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "POST /spaces/{spaceId}/cubes/{cubeId}/promote": {
+    "method": "cubes.promote",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "POST /spaces/{spaceId}/cubes/{cubeId}/demote": {
+    "method": "cubes.demote",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "DELETE /spaces/{spaceId}/cubes/{cubeId}/demote": {
+    "method": "cubes.undo_demote",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "POST /spaces/{spaceId}/cubes/{cubeId}/convert": {
+    "method": "cubes.convert",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "POST /spaces/{spaceId}/cubes/{cubeId}/migrate": {
+    "method": "cubes.migrate",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "GET /spaces/{spaceId}/pool": { "method": "pool.get" },
+  "PUT /spaces/{spaceId}/pool": {
+    "method": "pool.set",
+    "headers": { "Idempotency-Key": "idempotency_key" },
+    "body": { "vcpu": "vcpu", "diskGb": "disk_gb", "requestId": "request_id" }
+  },
+  "GET /spaces/{spaceId}/pool/menu": { "method": "pool.menu" },
+  "POST /spaces/{spaceId}/pool/preview": {
+    "method": "pool.preview",
+    "body": { "vcpu": "vcpu", "diskGb": "disk_gb" }
+  },
+  "GET /spaces/{spaceId}/pool/usage": { "method": "pool.usage" },
   "PUT /spaces/{spaceId}/cubes/{cubeId}/ssh-port": {
     "method": "cubes.set_ssh_port",
     "body": { "cubePort": "cube_port" }

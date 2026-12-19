@@ -48,7 +48,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
 ) -> Response[GetPricingResponse200]:
-    """Per-resource hourly rates and volume pricing tiers
+    """Hourly rates and volume tiers, the plans, the Sandbox Pool prices and the Cube sizes
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -71,7 +71,7 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
 ) -> GetPricingResponse200 | None:
-    """Per-resource hourly rates and volume pricing tiers
+    """Hourly rates and volume tiers, the plans, the Sandbox Pool prices and the Cube sizes
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -90,7 +90,7 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
 ) -> Response[GetPricingResponse200]:
-    """Per-resource hourly rates and volume pricing tiers
+    """Hourly rates and volume tiers, the plans, the Sandbox Pool prices and the Cube sizes
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -111,7 +111,7 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
 ) -> GetPricingResponse200 | None:
-    """Per-resource hourly rates and volume pricing tiers
+    """Hourly rates and volume tiers, the plans, the Sandbox Pool prices and the Cube sizes
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

@@ -1,14 +1,16 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, Self, TypeVar
+from typing import TYPE_CHECKING, Any, Self, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 if TYPE_CHECKING:
+    from ..models.cube_size_class import CubeSizeClass
     from ..models.get_pricing_response_200_rates import GetPricingResponse200Rates
     from ..models.pricing_plan import PricingPlan
+    from ..models.pricing_pool import PricingPool
     from ..models.pricing_tier import PricingTier
 
 
@@ -22,32 +24,46 @@ class GetPricingResponse200:
         {'currency': 'USD', 'rates': {'vcpuPerHour': 0.0012, 'ramGbPerHour': 0.0026, 'diskGbPerHour': 6e-05}, 'tiers':
             [{'minVcpus': 1, 'maxVcpus': 2, 'multiplier': 1, 'label': 'Standard'}, {'minVcpus': 3, 'maxVcpus': 4,
             'multiplier': 0.95, 'label': 'Plus'}, {'minVcpus': 5, 'maxVcpus': 8, 'multiplier': 0.85, 'label': 'Pro'},
-            {'minVcpus': 9, 'maxVcpus': None, 'multiplier': 0.8, 'label': 'Enterprise'}], 'plans': [{'slug': 'cube_free',
-            'name': 'Free', 'priceUsdPerMonth': 0, 'includedUsageUsdPerMonth': 0, 'limits': {'maxConcurrentCubes': 2,
-            'maxVcpus': 1, 'maxRamMb': 2048, 'maxDiskGb': 100, 'autoSnapshotCadenceHours': None,
-            'maxManualSnapshotsPerCube': 0}}, {'slug': 'cube_lite', 'name': 'Lite', 'priceUsdPerMonth': 5,
-            'includedUsageUsdPerMonth': 6, 'limits': {'maxConcurrentCubes': 5, 'maxVcpus': 2, 'maxRamMb': 4096, 'maxDiskGb':
-            100, 'autoSnapshotCadenceHours': 24, 'maxManualSnapshotsPerCube': 5}}, {'slug': 'cube_hobby', 'name': 'Hobby',
-            'priceUsdPerMonth': 9, 'includedUsageUsdPerMonth': 11, 'limits': {'maxConcurrentCubes': 30, 'maxVcpus': 4,
-            'maxRamMb': 8192, 'maxDiskGb': 100, 'autoSnapshotCadenceHours': 12, 'maxManualSnapshotsPerCube': 15}}, {'slug':
-            'cube_scale', 'name': 'Scale', 'priceUsdPerMonth': 29, 'includedUsageUsdPerMonth': 39, 'limits':
-            {'maxConcurrentCubes': 150, 'maxVcpus': 8, 'maxRamMb': 16384, 'maxDiskGb': 100, 'autoSnapshotCadenceHours': 6,
-            'maxManualSnapshotsPerCube': 30}}, {'slug': 'cube_fleet', 'name': 'Fleet', 'priceUsdPerMonth': 99,
-            'includedUsageUsdPerMonth': 138, 'limits': {'maxConcurrentCubes': 500, 'maxVcpus': 16, 'maxRamMb': 32768,
-            'maxDiskGb': 100, 'autoSnapshotCadenceHours': 6, 'maxManualSnapshotsPerCube': 100}}], 'note': 'Tier multiplier
-            is applied to all rates. Running Cubes pay vCPU + RAM + disk per hour; stopped Cubes pay only diskGbPerHour ×
-            diskLimitGb × tierMultiplier per hour (vCPU + RAM are not charged while stopped). Every allocated GB of RAM and
-            disk is billed — Krova Cloud sells 1:1 with host resources and does not oversell RAM or disk.'}
+            {'minVcpus': 9, 'maxVcpus': None, 'multiplier': 0.8, 'label': 'Enterprise'}], 'plans': [{'slug': 'cube_lite',
+            'name': 'Lite', 'priceUsdPerMonth': 5, 'includedUsageUsdPerMonth': 6, 'limits': {'maxVcpus': 2, 'maxRamMb':
+            4096, 'maxDiskGb': 100, 'autoSnapshotCadenceHours': 24, 'maxManualSnapshotsPerCube': 5}}, {'slug': 'cube_hobby',
+            'name': 'Hobby', 'priceUsdPerMonth': 9, 'includedUsageUsdPerMonth': 11, 'limits': {'maxVcpus': 4, 'maxRamMb':
+            8192, 'maxDiskGb': 100, 'autoSnapshotCadenceHours': 12, 'maxManualSnapshotsPerCube': 15}}, {'slug':
+            'cube_scale', 'name': 'Scale', 'priceUsdPerMonth': 29, 'includedUsageUsdPerMonth': 39, 'limits': {'maxVcpus': 8,
+            'maxRamMb': 16384, 'maxDiskGb': 100, 'autoSnapshotCadenceHours': 6, 'maxManualSnapshotsPerCube': 30}}, {'slug':
+            'cube_fleet', 'name': 'Fleet', 'priceUsdPerMonth': 99, 'includedUsageUsdPerMonth': 138, 'limits': {'maxVcpus':
+            16, 'maxRamMb': 32768, 'maxDiskGb': 100, 'autoSnapshotCadenceHours': 6, 'maxManualSnapshotsPerCube': 100}}],
+            'pool': {'ramGbPerVcpu': 2, 'rates': {'vcpuPerMonth': 1.1, 'ramGbPerMonth': 2.2, 'diskGbPerMonth': 0.05},
+            'bounds': {'vcpu': {'min': 2, 'max': 100}, 'diskGb': {'min': 40, 'max': 400}}, 'perCubeMaxCap': {'vcpu': 16,
+            'ramGb': 32, 'diskGb': 60}, 'menu': [{'vcpu': 2, 'ramGb': 4, 'diskGb': 40, 'monthlyPriceUsd': 13, 'perCubeMax':
+            {'vcpu': 2, 'ramGb': 4, 'diskGb': 40}}, {'vcpu': 4, 'ramGb': 8, 'diskGb': 80, 'monthlyPriceUsd': 26,
+            'perCubeMax': {'vcpu': 4, 'ramGb': 8, 'diskGb': 60}}, {'vcpu': 8, 'ramGb': 16, 'diskGb': 160, 'monthlyPriceUsd':
+            52, 'perCubeMax': {'vcpu': 8, 'ramGb': 16, 'diskGb': 60}}, {'vcpu': 16, 'ramGb': 32, 'diskGb': 320,
+            'monthlyPriceUsd': 104, 'perCubeMax': {'vcpu': 16, 'ramGb': 32, 'diskGb': 60}}, {'vcpu': 32, 'ramGb': 64,
+            'diskGb': 400, 'monthlyPriceUsd': 196, 'perCubeMax': {'vcpu': 16, 'ramGb': 32, 'diskGb': 60}}, {'vcpu': 64,
+            'ramGb': 128, 'diskGb': 400, 'monthlyPriceUsd': 372, 'perCubeMax': {'vcpu': 16, 'ramGb': 32, 'diskGb': 60}}]},
+            'cubeSizes': [{'vcpu': 1, 'ramGb': 1, 'diskGb': 20, 'monthlyPriceUsd': 3}, {'vcpu': 1, 'ramGb': 2, 'diskGb': 40,
+            'monthlyPriceUsd': 6}, {'vcpu': 2, 'ramGb': 4, 'diskGb': 80, 'monthlyPriceUsd': 12}, {'vcpu': 4, 'ramGb': 8,
+            'diskGb': 100, 'monthlyPriceUsd': 21}, {'vcpu': 8, 'ramGb': 16, 'diskGb': 100, 'monthlyPriceUsd': 35}], 'note':
+            "rates and tiers are the hourly prices of Cubes with billing legacy, which exist only in spaces that were
+            already billing by the hour; the tier multiplier is applied to all of them. A Cube with billing pool is a
+            Sandbox Cube: it has no price of its own and draws on the space's Sandbox Pool, which is bought monthly by vCPU
+            and GB of disk, with RAM fixed at the ramGbPerVcpu in pool (see pool.rates and pool.menu). A Cube with billing
+            monthly has a flat monthly price in one of the five sizes in cubeSizes. A plan gives credit and features, never
+            a pool. Every price is in US dollars."}
 
     Attributes:
         currency (str):
         rates (GetPricingResponse200Rates):
         tiers (list[PricingTier]):
-        plans (list[PricingPlan]): The Cube plans. A plan sets limits and a usage credit, and doesn't include any
-            servers. Free has no plan fee and a one-time $5 welcome credit. Lite, Hobby, Scale and Fleet add a usage credit
-            each month. Maximum disk is 100 GB per Cube on every plan; ask support to raise it for a space. The Free plan
-            has no snapshots and doesn't keep backups of deleted Cubes. Cubes are billed by the second, with a 60-second
-            minimum each time a Cube starts. Empty until the plans are available. The `tiers` above are unchanged.
+        plans (list[PricingPlan]): The paid plans: Lite, Hobby, Scale and Fleet. A plan gives credit and features
+            (snapshots and kept backups of deleted Cubes), never a pool and never a disk, and a space needs one to create or
+            buy anything. The credit resets each month and unused credit is lost. Maximum disk is 100 GB per Cube on every
+            plan; ask support to raise it for a space. Empty until the plans are available. The `tiers` above are the hourly
+            volume tiers of `legacy` Cubes.
+        pool (None | PricingPool): What a Sandbox Pool costs and how big it can be. Null until the pool is available.
+        cube_sizes (list[CubeSizeClass]): The five sizes a Cube with `billing: monthly` comes in, with the flat monthly
+            price of each. Empty until Cubes are sold this way.
         note (str):
     """
 
@@ -55,10 +71,14 @@ class GetPricingResponse200:
     rates: GetPricingResponse200Rates
     tiers: list[PricingTier]
     plans: list[PricingPlan]
+    pool: None | PricingPool
+    cube_sizes: list[CubeSizeClass]
     note: str
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.pricing_pool import PricingPool
+
         currency = self.currency
 
         rates = self.rates.to_dict()
@@ -73,6 +93,17 @@ class GetPricingResponse200:
             plans_item = plans_item_data.to_dict()
             plans.append(plans_item)
 
+        pool: dict[str, Any] | None
+        if isinstance(self.pool, PricingPool):
+            pool = self.pool.to_dict()
+        else:
+            pool = self.pool
+
+        cube_sizes = []
+        for cube_sizes_item_data in self.cube_sizes:
+            cube_sizes_item = cube_sizes_item_data.to_dict()
+            cube_sizes.append(cube_sizes_item)
+
         note = self.note
 
         field_dict: dict[str, Any] = {}
@@ -83,6 +114,8 @@ class GetPricingResponse200:
                 "rates": rates,
                 "tiers": tiers,
                 "plans": plans,
+                "pool": pool,
+                "cubeSizes": cube_sizes,
                 "note": note,
             }
         )
@@ -91,8 +124,10 @@ class GetPricingResponse200:
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
+        from ..models.cube_size_class import CubeSizeClass
         from ..models.get_pricing_response_200_rates import GetPricingResponse200Rates
         from ..models.pricing_plan import PricingPlan
+        from ..models.pricing_pool import PricingPool
         from ..models.pricing_tier import PricingTier
 
         d = dict(src_dict)
@@ -114,6 +149,28 @@ class GetPricingResponse200:
 
             plans.append(plans_item)
 
+        def _parse_pool(data: object) -> None | PricingPool:
+            if data is None:
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                pool_type_1 = PricingPool.from_dict(data)
+
+                return pool_type_1
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | PricingPool, data)
+
+        pool = _parse_pool(d.pop("pool"))
+
+        cube_sizes = []
+        _cube_sizes = d.pop("cubeSizes")
+        for cube_sizes_item_data in _cube_sizes:
+            cube_sizes_item = CubeSizeClass.from_dict(cube_sizes_item_data)
+
+            cube_sizes.append(cube_sizes_item)
+
         note = d.pop("note")
 
         get_pricing_response_200 = cls(
@@ -121,6 +178,8 @@ class GetPricingResponse200:
             rates=rates,
             tiers=tiers,
             plans=plans,
+            pool=pool,
+            cube_sizes=cube_sizes,
             note=note,
         )
 

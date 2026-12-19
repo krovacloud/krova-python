@@ -2,8 +2,9 @@
 
 The Python SDK for [Krova Cloud](https://krova.cloud). Create and manage Cubes, run commands in them and move files, from your own code or from an AI agent.
 
-- Every public REST operation and option except the CLI device login and one deprecated alias: Cubes, domains, preview links, TCP mappings, snapshots, backups and backup shares, webhooks, Cube imports, the catalog and your Space. A test keeps it that way.
-- Cubes: create, get, list, update, rename, resize, set idle auto-stop, delete, power off, wake, pause, resume, restart, restore, set the SSH port, read SSH details and wait until running.
+- Every public REST operation and option except the CLI device login and one deprecated alias: Cubes, the Sandbox Pool, domains, preview links, TCP mappings, snapshots, backups and backup shares, webhooks, Cube imports, the catalog and your Space. A test keeps it that way.
+- Cubes: create, get, list, update, rename, resize, set idle auto-stop, delete, cancel and undo the cancel of a monthly Cube, move a Cube between billing kinds, power off, wake, pause, resume, restart, restore, set the SSH port, read SSH details and wait until running.
+- The Sandbox Pool and monthly Cubes: read, buy and resize the pool, see its fixed sizes and a price preview, read its usage, and create a Cube with `billing="pool"` or `billing="monthly"`.
 - Sandboxes: Cubes that delete themselves after a deadline, when stopped or when idle, with labels to find them again.
 - A sandbox from a `krova.yaml` spec: `Sandbox.create`, `sandbox_up`, `sandbox_down` and `sandbox_status` bring up a ready Cube with env vars and secrets, the same file format as the Node SDK.
 - Templates: keep a snapshot as a template and create new Cubes from it.
@@ -15,7 +16,7 @@ Also in Node: [`@krovacloud/sdk`](https://www.npmjs.com/package/@krovacloud/sdk)
 
 ## Install
 
-Python 3.11 or newer. Every merge that changes the package publishes a new release, so this README names no version: the [latest release](https://github.com/krovacloud/krova-python/releases/latest) is the one to install, and its notes list what changed. In the commands below, replace `<version>` with that release's number, without the `v`. Since 0.7.0, `wait_until_running` raises `CubeFailedError` at once for a paused Cube instead of polling until the timeout.
+Python 3.11 or newer. Every merge that changes the package publishes a new release, so this README names no version: the [latest release](https://github.com/krovacloud/krova-python/releases/latest) is the one to install, and its notes list what changed. In the commands below, replace `<version>` with that release's number, without the `v`. Since 0.7.0, `wait_until_running` raises `CubeFailedError` at once for a paused Cube instead of polling until the timeout. Since 1.0.0 the Cube model has no `cost_per_hour` and the plan limits model has no `max_concurrent_cubes`, because the API drops both once the Sandbox Pool launches (see [Billing](#billing-the-sandbox-pool-and-monthly-cubes)); until then the API still sends them, and they stay readable in `cube.data.additional_properties["costPerHour"]` and `limits.additional_properties["maxConcurrentCubes"]`.
 
 Install the wheel attached to the release. It reports the release's own version:
 
@@ -64,7 +65,7 @@ with Krova() as krova:
 
 `Krova(api_key=None, space_id=None, base_url=None)` falls back to `KROVA_API_KEY` and `KROVA_SPACE_ID`. `base_url` is optional: it falls back to `KROVA_BASE_URL`, then to `https://krova.cloud`, and the resolved value is `krova.base_url`. It must be `https`, or `http` only for a loopback host (`localhost`, `127.0.0.1`, `::1`), because the API key travels in every request; `allow_insecure_base_url=True` permits `http` anywhere for a local test server. `auth_scheme="bearer"` sends the key as `Authorization: Bearer <key>` instead of the default `X-API-KEY` header, for a gateway that expects it.
 
-`image` is an id from the images catalog (`GET /api/v1/images`), for example `ubuntu-24.04` or `ubuntu-24.04-docker`. Pass exactly one of `image` and `snapshot_id`: see [Templates](#templates). `create` also takes `region` (omit it or pass `auto` to let Krova choose any region with capacity), `user_data` (a cloud-init script), `termination_protection`, `idle_timeout_minutes`, the [sandbox options](#sandboxes) and `idempotency_key`.
+`image` is an id from the images catalog (`GET /api/v1/images`), for example `ubuntu-24.04` or `ubuntu-24.04-docker`. Pass exactly one of `image` and `snapshot_id`: see [Templates](#templates). `create` also takes `region` (omit it or pass `auto` to let Krova choose any region with capacity), `user_data` (a cloud-init script), `termination_protection`, `idle_timeout_minutes`, the [sandbox options](#sandboxes), `billing` (see [Billing](#billing-the-sandbox-pool-and-monthly-cubes)) and `idempotency_key`. Which billing kind the Cube gets, and so whether `cube.delete()` at the end of the quickstart works on it, depends on your Space: a monthly Cube cannot be deleted, only canceled.
 
 ## Cubes
 
@@ -92,14 +93,22 @@ with Krova() as krova:
 | `krova.cubes.resume(id)` | Resume a paused Cube where it left off. Returns at once; the Cube reads `booting` and then `running`, so follow it with `cube.wait_until_running()`. |
 | `krova.cubes.restart(id)` | Cold-restart a running Cube, which also picks up the host's current kernel. Returns the job id. |
 | `krova.cubes.restore(id, snapshot_id)` | Restore the Cube from one of its snapshots. |
-| `krova.cubes.delete(id)` | Delete the Cube. |
+| `krova.cubes.delete(id)` | Delete the Cube. A monthly Cube raises `MonthlyCubeNoDeleteError`: cancel it instead. |
+| `krova.cubes.cancel(id, keep_backup=False)` | Cancel a monthly Cube at the end of its paid month. |
+| `krova.cubes.undo_cancel(id)` | Take back a scheduled cancel. |
+| `krova.cubes.promote(id)` | Move a Sandbox Cube out of the pool to monthly billing, charged now. |
+| `krova.cubes.demote(id)` | Move a monthly Cube into the pool when its paid cycle ends. |
+| `krova.cubes.undo_demote(id)` | Clear a scheduled demote. |
+| `krova.cubes.convert(id)` | Move a legacy (hourly) Cube into the pool. |
+| `krova.cubes.migrate(id)` | Move a legacy (hourly) Cube to monthly billing. |
 
-A `Cube` has `id`, `name`, `state`, `public_ipv4`, `ssh_user`, `idle_timeout_minutes`, `last_active_at` and the sandbox fields `sandbox`, `delete_after`, `delete_at`, `delete_when_stopped`, `idle_action`, `auto_snapshots`, `backup_on_delete` and `labels`, and the same actions as methods: `cube.refresh()`, `cube.update(...)`, `cube.rename(name)`, `cube.resize(...)`, `cube.set_idle_timeout(minutes)`, `cube.set_delete_after(minutes)`, `cube.extend_delete_after(minutes)`, `cube.set_sandbox(on)`, `cube.set_labels(labels)`, `cube.set_termination_protection(on)`, `cube.ssh()`, `cube.set_ssh_port(port)`, `cube.connect(...)`, `cube.power_off()`, `cube.wake()`, `cube.pause()`, `cube.resume()`, `cube.restart()`, `cube.restore(snapshot_id)`, `cube.delete()` and `cube.wait_until_running(timeout=300)`.
+A `Cube` has `id`, `name`, `state`, `public_ipv4`, `ssh_user`, the billing fields `billing`, `monthly_price_usd`, `paid_through` and `cancel_at_cycle_end`, `idle_timeout_minutes`, `last_active_at` and the sandbox fields `sandbox`, `delete_after`, `delete_at`, `delete_when_stopped`, `idle_action`, `auto_snapshots`, `backup_on_delete` and `labels`, and the same actions as methods: `cube.refresh()`, `cube.update(...)`, `cube.rename(name)`, `cube.resize(...)`, `cube.set_idle_timeout(minutes)`, `cube.set_delete_after(minutes)`, `cube.extend_delete_after(minutes)`, `cube.set_sandbox(on)`, `cube.set_labels(labels)`, `cube.set_termination_protection(on)`, `cube.ssh()`, `cube.set_ssh_port(port)`, `cube.connect(...)`, `cube.power_off()`, `cube.wake()`, `cube.pause()`, `cube.resume()`, `cube.restart()`, `cube.restore(snapshot_id)`, `cube.delete()`, `cube.cancel()`, `cube.undo_cancel()`, `cube.promote()`, `cube.demote()`, `cube.undo_demote()`, `cube.convert()`, `cube.migrate()` and `cube.wait_until_running(timeout=300)`.
 
 The SDK covers every public operation of the [REST API](https://krova.cloud/docs/api), with every option as a keyword argument, and the SSH session into Cubes and the agent tools built on it. `tests/test_parity.py` checks `openapi.json` against `parity.json`, which maps each operation and each field to a Python method and keyword, so a new API option cannot ship without one. The SDK leaves out two things: the device login flow behind `krova login`, because you already hold an API key, and `whitelistIps`, a deprecated alias of `whitelisted_ips` that the API keeps for old clients. `parity.json` records both as skips with their reasons. The models the calls return are importable from `krova.models`.
 
 | Resource | Calls |
 | --- | --- |
+| `krova.pool` | `get`, `set`, `menu`, `preview`, `usage` |
 | `krova.domains` | `list`, `create`, `update`, `records`, `delete` |
 | `krova.previews` | `list`, `create`, `get`, `delete` |
 | `krova.tcp_mappings` | `list`, `create`, `delete` |
@@ -115,11 +124,46 @@ The SDK covers every public operation of the [REST API](https://krova.cloud/docs
 
 `krova.request` is the escape hatch, like `raw` in the Node SDK. `path` is relative to `/api/v1` and starts with `/` (`krova.request("GET", "/spaces/spc_1/cubes", params={"limit": 5})`); a full URL or a path with a `.` or `..` segment raises `ValueError`, so the key cannot be sent to another host or outside `/api/v1`. It adds the key, the base URL and the retries on 429 and 503, and it never raises on an error status: check `response.is_success`, or build the SDK's error with `krova.errors.error_from_response(response)`.
 
-Every call that creates or changes something takes an `idempotency_key` where the API supports one (create, resize, delete, power off, wake, pause, resume, restart and restore of a Cube, preview links, domains, TCP mappings, snapshots and backup shares), so a retry returns the original instead of doing it a second time. `krova.cubes.power_off(id, force=True)` skips the graceful shutdown and kills the Cube's process at once, so the next start may run a filesystem check; it is refused with status 409 and code `power_off_in_progress` while another power off is queued or running. A `delete` retried after the deletion finished answers 404 and not a replay: treat it as done.
+Every call that creates or changes something takes an `idempotency_key` where the API supports one (create, resize, delete, power off, wake, pause, resume, restart, restore, cancel, undo cancel, promote, demote, convert and migrate of a Cube, setting the Sandbox Pool, preview links, domains, TCP mappings, snapshots and backup shares), so a retry returns the original instead of doing it a second time. `krova.cubes.power_off(id, force=True)` skips the graceful shutdown and kills the Cube's process at once, so the next start may run a filesystem check; it is refused with status 409 and code `power_off_in_progress` while another power off is queued or running. A `delete` retried after the deletion finished answers 404 and not a replay: treat it as done.
 
 Idle auto-stop acts after the number of idle minutes you set: it powers the Cube off and keeps its disk, or pauses it with `idle_action="pause"`, or deletes it with `idle_action="delete"`. Set it when you create the Cube (`idle_timeout_minutes=30`) or any time after with `set_idle_timeout`. A resize only changes the sizes you pass; the Cube keeps its current size until the queued job finishes, and disk can only grow.
 
 A paused Cube keeps its memory on its server's disk, so its processes and in-memory state are intact after `resume`; open network connections are reset. A Cube with more than 32 GB of RAM cannot be paused, the Free plan cannot pause, and a pause lasts at most 7 days (the Cube is then powered off, with a `cube.pause_expiring` webhook about 24 hours before). While a Cube is `paused` you can still power it off, delete it, snapshot it, rename it and change its labels; `wake`, `restart`, `resize`, `restore` and `set_ssh_port` raise `KrovaError` with status 409 and code `cube_paused`. A resume that finds no room on the Cube's server raises status 503 with code `host_full` and leaves the Cube paused: try again. `idle_action="pause"` (with `idle_timeout_minutes`) makes idle auto-stop pause the Cube instead of powering it off. A `pause` raises status 409 with code `pause_not_available` when this Cube's server cannot pause. `wait_until_running()` raises `CubeFailedError` for a Cube that is `paused`, because it will not start by itself. The error `code` is read from the `X-Error-Code` header, from `error.code` in the body or from `code` beside `error`.
+
+## Billing: the Sandbox Pool and monthly Cubes
+
+Three kinds of Cube exist, and `cube.billing` says which one you have. `"pool"` is a Sandbox Cube: it has no price of its own and draws on the Space's Sandbox Pool, the vCPU, RAM and disk you buy each month. `"monthly"` is a Cube with a flat monthly price in one of five sizes, charged on its own monthly anniversary. `"legacy"` is the per-second hourly Cube that only Spaces already billing by the hour can still create. None of the three is the `sandbox` field, which means the Cube deletes itself, and none has anything to do with the warm-Cube pool. A plan gives credit and features, never a pool.
+
+The pool is bought by whole vCPU and whole GB of disk, and RAM follows at exactly 2 GB per vCPU. Prices are in US dollars. Reading needs `billing.view`, changing the pool or a Cube's billing needs `billing.manage`, and an API key limited to one Cube is refused with `ForbiddenCubeScopedKeyError` even on its own Cube. Until Krova launches the pools every `krova.pool` call answers 404 with code `pool_not_available`, and the API answers 400 to a `billing` value on create, so leave `billing` out until then.
+
+| Call | What it does |
+| --- | --- |
+| `krova.pool.get()` | The Space's billing `state` (`exempt`, `no_plan`, `no_pool` or `active`) and its `pool` (`None` when it has none). |
+| `krova.pool.set(vcpu=, disk_gb=, request_id=None)` | Buy the first pool or resize it. An increase is charged now for the difference, prorated to the day; a decrease takes effect at the end of the period and is refused while the Space uses more than the new size; `vcpu=0, disk_gb=0` cancels the pool at the end of the period. |
+| `krova.pool.menu()` | The fixed sizes with their monthly price and the largest Sandbox Cube each allows, and the bounds a custom size must stay within. |
+| `krova.pool.preview(vcpu=, disk_gb=)` | Price a size and change nothing: the kind of change, what it charges now, and the next renewal. |
+| `krova.pool.usage()` | What the Space's Sandbox Cubes use of the pool, the stopped or paused count against its limit, and the largest single Sandbox Cube. |
+
+```python
+preview = krova.pool.preview(vcpu=4, disk_gb=80)
+print(preview.kind.value, preview.charge_now_usd, preview.next_renewal_usd)
+krova.pool.set(vcpu=4, disk_gb=80)
+
+sandbox = krova.cubes.create(
+    name="scratch", image="ubuntu-24.04", vcpu=1, ram_gb=2, disk_gb=20,
+    ssh_public_key=pubkey, billing="pool",
+)
+monthly = krova.cubes.create(
+    name="db", image="ubuntu-24.04", vcpu=2, ram_gb=4, disk_gb=80,
+    ssh_public_key=pubkey, billing="monthly",
+)
+print(monthly.monthly_price_usd, monthly.paid_through)
+monthly.cancel(keep_backup=True)  # deleted when the paid month ends; undo_cancel() takes it back
+```
+
+A `billing="monthly"` size must be one of the five in `krova.catalog.pricing().cube_sizes` (any other size is a 422 with code `invalid_cube_size`, and the body lists them in `classes`), and the key needs `billing.manage` as well as `cube.create` because the create charges the Space. Leave `billing` out and the Space decides: a Space that already billed by the hour keeps creating `"legacy"` Cubes, a Space with an active pool creates `"pool"` Cubes, a paid plan with no pool is `no_pool` and no paid plan is `no_plan`. A monthly Cube is never deleted early: `cancel` ends it at the end of the month it paid for with no refund, `keep_backup=True` keeps a backup of its disk, and `undo_cancel` is possible until then. `promote` moves a Sandbox Cube to monthly billing (charged now, new cycle), `demote` moves a monthly Cube into the pool when its cycle ends, `convert` moves a legacy Cube into the pool and `migrate` moves a legacy Cube to monthly billing. `promote`, `migrate` and `convert` return the new billing, so `refresh()` the handle to read the rest.
+
+The API refuses these with a flat body, `{"error": "...", "code": "...", ...}`, and the SDK raises a typed error for each code. All are `KrovaError` subclasses, so `except KrovaError` still catches them; match on `code` and never on the message. `BillingRefusedError` is the base of the six 409 billing refusals: `NoPlanError` (`no_plan`), `NoPoolError` (`no_pool`), `PoolFullError` (`pool_full`, with `resource`, `short`, `pool`, `used` and `upsell` saying what is short and what adding it costs), `CapacityFullError` (`capacity_full`, the fleet has no room and nothing was charged), `StoppedLimitError` (`stopped_limit`, with `limit` and `current`) and `InsufficientFundsError` (`insufficient_funds`, with `price_usd` and `shortfall_usd`). The rest derive from `RefusalError`: `PeriodEndedError` (`period_ended`, a pool increase while its paid period waits to renew), `CycleEndedError` (`cycle_ended`, a monthly Cube's resize up or undo cancel after its paid cycle ended), `CancelPendingError` (`cancel_pending`, a demote of a Cube set to cancel), `CubeInErrorStateError` (`cube_in_error`, an undo cancel of a Cube in `error`), `MonthlyCubeNoDeleteError` (`monthly_cube_no_delete`, with `cycle_ends_at`) and `ForbiddenCubeScopedKeyError` (`forbidden_cube_scoped_key`, status 403). `error.details` holds every field beside `code`, so a field this version does not name is still there. A code with no typed error, such as `pool_in_use`, `already_cancelled` or `auto_delete_set`, raises a plain `KrovaError` with that `code`.
 
 ## Sandboxes
 
@@ -593,7 +637,7 @@ with krova.cubes.connect(cube.id, private_key=key) as shell:
 
 ## Errors
 
-A failed call raises `krova.KrovaError` with `status`, `code`, `message`, `request_id`, `body` (the parsed JSON response, or `None`) and `headers` (the response headers, case-insensitive, empty for an error the SDK raised itself). `code` is set only when the API sends one, in an `X-Error-Code` header, in an `{"error": {"code": ...}}` body or as `code` beside the error text (`{"error": "...", "code": "cube_paused"}`); most errors have no code. `request_id` is read from an `X-Request-Id` response header. The Krova API does not send that header today, so `request_id` is `None`. When you contact [support](https://krova.cloud/contact), give the `message`, `status`, the Cube id and the time of the call. Deleting a Cube with termination protection raises `TerminationProtectedError` (a `KrovaError` with status 409 and code `termination_protected`) with `cube_id` and, when the API says, `changed_at` and `changed_by`. An API key limited to one Cube gets 403 with code `forbidden_cube_scoped_key` on Space-wide calls such as `templates.list` and `snapshots.set_template`, and may still read its Space (`get_space`) and call the hosted MCP.
+A failed call raises `krova.KrovaError` with `status`, `code`, `message`, `request_id`, `body` (the parsed JSON response, or `None`) and `headers` (the response headers, case-insensitive, empty for an error the SDK raised itself). `code` is set only when the API sends one, in an `X-Error-Code` header, in an `{"error": {"code": ...}}` body or as `code` beside the error text (`{"error": "...", "code": "cube_paused"}`); most errors have no code. `request_id` is read from an `X-Request-Id` response header. The Krova API does not send that header today, so `request_id` is `None`. When you contact [support](https://krova.cloud/contact), give the `message`, `status`, the Cube id and the time of the call. Deleting a Cube with termination protection raises `TerminationProtectedError` (a `KrovaError` with status 409 and code `termination_protected`) with `cube_id` and, when the API says, `changed_at` and `changed_by`. The refusals of the Sandbox Pool and monthly Cube billing raise typed errors, listed under [Billing](#billing-the-sandbox-pool-and-monthly-cubes). An API key limited to one Cube gets 403 with code `forbidden_cube_scoped_key` on Space-wide calls such as `templates.list` and `snapshots.set_template`, and may still read its Space (`get_space`) and call the hosted MCP.
 
 Status 429 means you hit a limit. Each API key may make 600 requests per minute. Each Space also has limits set by its plan, counted per Space and not per API key or per address. Starting and stopping Cubes share one per-minute limit of 10, 10, 30, 150 and 500 for the Free, Lite, Hobby, Scale and Fleet plans, and other changes (snapshots, resizing, domains, backups, webhooks and the like) have a separate per-minute limit of the same size. Creating a Cube, including importing, cloning and redeploying one, has a per-minute limit of 5, 10, 60, 300 and 600 for those plans and a per-month limit of 100 on Free, 1,000 on Lite, and no cap on Hobby, Scale and Fleet. Deleted Cubes count toward the create limits, so deleting a Cube does not free a slot.
 
