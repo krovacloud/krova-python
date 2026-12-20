@@ -15,6 +15,7 @@ import re
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
@@ -28,6 +29,11 @@ from krova import Krova
 
 SPACE = "spc_1"
 BASE = f"/api/v1/spaces/{SPACE}"
+
+# When the fixture's Cubes and snapshots were made: one day before the test run starts, the same
+# moment for all of them. It is relative to now because the template cache ignores a template
+# older than its maximum age (14 days by default), so a fixed date would expire with time.
+MADE_AT = (datetime.now(UTC) - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
 
 
 @dataclass
@@ -155,8 +161,8 @@ class SandboxFixture:
             "kind": "manual",
             "isTemplate": False,
             "labels": {},
-            "completedAt": "2026-12-06T00:00:00.000Z",
-            "createdAt": "2026-12-06T00:00:00.000Z",
+            "completedAt": MADE_AT,
+            "createdAt": MADE_AT,
             **patch,
         }
         snapshots.append(snap)
@@ -175,7 +181,7 @@ class SandboxFixture:
 
 def _wire(cube: dict[str, Any]) -> dict[str, Any]:
     wire = {**cube_json(cube["state"], cube["id"]), **cube}
-    wire["createdAt"] = cube.get("createdAt", "2026-12-06T00:00:00.000Z")
+    wire["createdAt"] = cube.get("createdAt", MADE_AT)
     wire["updatedAt"] = wire["createdAt"]
     return wire
 

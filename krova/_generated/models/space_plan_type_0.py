@@ -19,10 +19,11 @@ class SpacePlanType0:
         slug (str): The plan's slug.
         current_period_end (datetime.datetime | None): When the paid period ends. Null when the plan has no paid period
             running.
-        included_usage_usd (float): USD of Cube usage the plan includes each month. It resets each month and does not
-            roll over.
-        included_usage_remaining_usd (float | None): USD of included usage left to use now. Usage draws on it before the
-            balance. Null unless the caller is an owner or holds billing.view, the same as the balance.
+        included_usage_usd (float): USD of plan credit the plan includes each month (the field keeps its older name). It
+            resets each month, unused credit is lost, and it does not roll over.
+        included_usage_remaining_usd (float | None): USD of plan credit left to use now. A Sandbox Pool, a Cube or a
+            backup charge draws on it before the balance (the plan fee does not). Null unless the caller is an owner or
+            holds billing.view, the same as the balance.
     """
 
     slug: str
