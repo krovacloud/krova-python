@@ -158,7 +158,7 @@ class NoPlanError(BillingRefusedError):
 
 
 class NoPoolError(BillingRefusedError):
-    """``no_pool``: the space has a paid plan and no Sandbox Pool, so a Sandbox Cube cannot be
+    """``no_pool``: the space has a paid plan and no Sandbox Pool, so a Sandbox cannot be
     created or started. Create the Cube with ``billing="monthly"``, or buy a pool with
     ``client.pool.set(...)`` first."""
 
@@ -211,7 +211,7 @@ class CapacityFullError(BillingRefusedError):
 
 class StoppedLimitError(BillingRefusedError):
     """``stopped_limit``: a stop or pause you asked for was refused because the space already has
-    the most stopped or paused Sandbox Cubes it may. Start or delete one first. ``limit`` is that
+    the most stopped or paused Sandboxes it may. Start or delete one first. ``limit`` is that
     number and ``current`` is how many there are now (``None`` when the API left one out)."""
 
     @property
