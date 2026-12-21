@@ -33,7 +33,7 @@ from ._http import Transport
 class SandboxPool:
     """``client.pool``: the Space's Sandbox Pool.
 
-    A Sandbox Pool is the vCPU, RAM and disk that a Space's Sandbox Cubes (``billing="pool"``)
+    A Sandbox Pool is the vCPU, RAM and disk that a Space's Sandboxes (``billing="pool"``)
     share. It is bought monthly by vCPU and GB of disk, both whole numbers, and RAM follows at
     exactly 2 GB per vCPU. A plan never includes a pool, and a Space needs a paid plan to buy one.
     Reading needs ``billing.view``, changing the pool needs ``billing.manage``, and an API key
@@ -96,7 +96,7 @@ class SandboxPool:
 
     def menu(self) -> GetSpacesSpaceIdPoolMenuResponse200:
         """The fixed pool sizes offered as a shortcut, each with its monthly price and the largest
-        Sandbox Cube it allows (``menu``), and the bounds a custom size must stay within
+        Sandbox it allows (``menu``), and the bounds a custom size must stay within
         (``bounds``). A custom size costs the same per resource."""
         response = self._transport.call(_get_menu, self._space_id)
         return GetSpacesSpaceIdPoolMenuResponse200.from_dict(response.json())
@@ -111,9 +111,9 @@ class SandboxPool:
         return PostSpacesSpaceIdPoolPreviewResponse200.from_dict(response.json())
 
     def usage(self) -> GetSpacesSpaceIdPoolUsageResponse200:
-        """What the Space's Sandbox Cubes use of the pool: vCPU, RAM and disk against what was
+        """What the Space's Sandboxes use of the pool: vCPU, RAM and disk against what was
         bought (kept backups count against the disk), the running and alive Cube counts, the
         stopped or paused Cubes against the limit a stop you ask for is refused at, and the
-        largest single Sandbox Cube the pool allows."""
+        largest single Sandbox the pool allows."""
         response = self._transport.call(_get_usage, self._space_id)
         return GetSpacesSpaceIdPoolUsageResponse200.from_dict(response.json())

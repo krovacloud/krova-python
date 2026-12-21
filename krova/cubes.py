@@ -341,7 +341,7 @@ class Cube:
 
     @property
     def billing(self) -> str:
-        """Which rail pays for the Cube: ``"pool"`` (a Sandbox Cube, drawn from the Space's Sandbox
+        """Which rail pays for the Cube: ``"pool"`` (a Sandbox, drawn from the Space's Sandbox
         Pool), ``"monthly"`` (a flat monthly price, charged on the Cube's own monthly anniversary)
         or ``"legacy"`` (the per-second hourly Cube that only Spaces already billing by the hour
         still create). It is not ``sandbox``, which means the Cube deletes itself, and it has
@@ -573,7 +573,7 @@ class Cube:
     def promote(
         self, *, idempotency_key: str | None = None
     ) -> PostSpacesSpaceIdCubesCubeIdPromoteResponse200:
-        """Move this Sandbox Cube out of the pool to monthly billing. See ``Cubes.promote``. Call
+        """Move this Sandbox out of the pool to monthly billing. See ``Cubes.promote``. Call
         ``refresh()`` afterwards to see the new ``billing``."""
         return self._cubes.promote(self.id, idempotency_key=idempotency_key)
 
@@ -711,7 +711,7 @@ class Cubes:
 
         A Cube with ``termination_protection`` cannot have an auto-delete: the API answers 400.
 
-        ``billing`` picks the rail that pays for the Cube. ``"pool"`` creates a Sandbox Cube in the
+        ``billing`` picks the rail that pays for the Cube. ``"pool"`` creates a Sandbox in the
         Space's Sandbox Pool (``client.pool``). ``"monthly"`` creates a Cube with a flat monthly
         price, charged now: its size must be one of the five sizes in
         ``client.catalog.pricing().cube_sizes`` (any other size is a 422 with code
@@ -965,8 +965,8 @@ class Cubes:
 
         A background job applies it, so the Cube keeps its current size until ``refresh()`` shows
         the new one. Disk can only grow. The Cube must be ``running`` or ``stopped``. The size
-        limit that applies depends on the Cube: a Sandbox Cube must fit in the Sandbox Pool and
-        stay within the largest Sandbox Cube, and a monthly Cube moves between its five sizes. The
+        limit that applies depends on the Cube: a Sandbox must fit in the Sandbox Pool and
+        stay within the largest Sandbox, and a monthly Cube moves between its five sizes. The
         API answers 400 for an out-of-range size, a size above that limit, a host without room or
         no change at all, and 409 while a resize is already queued. A resize up of a Cube billed
         monthly charges the price difference at once, so it needs ``billing.manage`` as well (a
@@ -1000,7 +1000,7 @@ class Cubes:
 
         A Cube billed monthly cannot be deleted: it raises ``MonthlyCubeNoDeleteError`` (status 409,
         code ``monthly_cube_no_delete``, with ``cycle_ends_at``). Use ``cancel``, which deletes it
-        when its paid cycle ends. A Sandbox Cube (``billing="pool"``) can be deleted at any time.
+        when its paid cycle ends. A Sandbox (``billing="pool"``) can be deleted at any time.
 
         With an ``idempotency_key`` a retry returns the first answer. The API looks the Cube up
         before the key, so a retry sent after the deletion has finished is a 404 and not a replay:
@@ -1067,7 +1067,7 @@ class Cubes:
     def promote(
         self, cube_id: str, *, idempotency_key: str | None = None
     ) -> PostSpacesSpaceIdCubesCubeIdPromoteResponse200:
-        """Move a Sandbox Cube (``billing="pool"``) out of the pool to ``"monthly"``.
+        """Move a Sandbox (``billing="pool"``) out of the pool to ``"monthly"``.
 
         It leaves the pool at once, the full monthly price of its size is charged now (plan credit
         first, then the balance, then the saved card) and a new cycle starts. The result has
@@ -1093,7 +1093,7 @@ class Cubes:
         """Ask for a monthly Cube to move into the pool when its paid cycle ends, with no refund.
 
         The result's ``demote_at`` is that moment. It is refused now if the Cube is over the largest
-        Sandbox Cube or the pool has no room (the message names the dimension), and it is checked
+        Sandbox or the pool has no room (the message names the dimension), and it is checked
         again at the cycle end: if the pool has no room then, the Cube stays a monthly Cube and
         renews. A Cube set to cancel raises ``CancelPendingError``. Take it back with
         ``undo_demote``. Needs ``cube.manage`` and ``billing.manage``. The other refusals are as for
@@ -1125,7 +1125,7 @@ class Cubes:
         self, cube_id: str, *, idempotency_key: str | None = None
     ) -> PostSpacesSpaceIdCubesCubeIdConvertResponse200:
         """Move a legacy (hourly) Cube into the Sandbox Pool: one final hourly charge to the
-        second, then no further charge. It is refused if the Cube is over the largest Sandbox Cube
+        second, then no further charge. It is refused if the Cube is over the largest Sandbox
         or the pool has no room (the message names the dimension). The result is the Cube id and
         its new ``billing``; ``refresh()`` the handle to read the rest. Needs ``cube.manage`` and
         ``billing.manage``. The refusals are as for ``promote``."""
@@ -1158,7 +1158,7 @@ class Cubes:
         """Queue a power off of a running Cube. The disk is kept.
 
         A monthly Cube keeps its flat monthly price when it is powered off. A Space may hold only
-        so many stopped or paused Sandbox Cubes: past that limit the stop is refused with
+        so many stopped or paused Sandboxes: past that limit the stop is refused with
         ``StoppedLimitError`` (``client.pool.usage()`` shows the count and the limit).
 
         By default the guest is asked to shut down and has about 30 seconds to unmount its disk
@@ -1197,10 +1197,10 @@ class Cubes:
         """Queue a pause of a running Cube with its memory, and return at once.
 
         The memory and device state go to the server's disk and the process ends, so the Cube
-        frees its CPU and RAM. A paused Sandbox Cube gives its vCPU and RAM back to the Sandbox
+        frees its CPU and RAM. A paused Sandbox gives its vCPU and RAM back to the Sandbox
         Pool, while its disk and the memory file (rounded up to a whole GB) still count against
-        it; a monthly Cube keeps its monthly price. A pause counts as a stopped Sandbox Cube, so
-        past the Space's limit of stopped or paused Sandbox Cubes it raises ``StoppedLimitError``.
+        it; a monthly Cube keeps its monthly price. A pause counts as a stopped Sandbox, so
+        past the Space's limit of stopped or paused Sandboxes it raises ``StoppedLimitError``.
         ``resume`` loads the memory again and the Cube carries on where it
         left off; open network connections do not survive. A background job does the work: the
         Cube reads ``stopping`` while it runs and ``paused`` once it is done, and the
@@ -1229,7 +1229,7 @@ class Cubes:
 
         The Cube moves to ``booting`` and ends ``running``, so wait for it with
         ``cube.wait_until_running()``; the ``cube.resumed`` and ``cube.running`` webhooks follow.
-        A resume is checked as a start is: a Sandbox Cube needs room in the Sandbox Pool, and a
+        A resume is checked as a start is: a Sandbox needs room in the Sandbox Pool, and a
         Space with no plan or no pool is refused with 409 and a billing ``code`` (a
         ``BillingRefusedError`` subclass). A Cube on a Space that already ran hourly Cubes is also
         held to its plan's Running Cubes limit and its credit balance, and resuming bills the
