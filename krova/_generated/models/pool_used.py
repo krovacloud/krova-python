@@ -11,8 +11,8 @@ T = TypeVar("T", bound="PoolUsed")
 
 @_attrs_define
 class PoolUsed:
-    """What the space's Sandbox Cubes hold now: the vCPU and RAM of running Cubes, and the disk of every alive Cube (a
-    stopped Cube still holds its disk) plus the disk of kept backups.
+    """What the space's Sandboxes hold now: the vCPU and RAM of running Cubes, and the disk of every alive Cube (a stopped
+    Cube still holds its disk) plus the disk of kept backups.
 
         Attributes:
             vcpu (int):

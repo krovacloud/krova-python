@@ -27,7 +27,7 @@ class PoolMenuEntry:
             ram_gb (int): Always 2 GB per vCPU.
             disk_gb (int):
             monthly_price_usd (float):
-            per_cube_max (PoolMenuEntryPerCubeMax): The largest single Sandbox Cube this pool allows.
+            per_cube_max (PoolMenuEntryPerCubeMax): The largest single Sandbox this pool allows.
     """
 
     vcpu: int

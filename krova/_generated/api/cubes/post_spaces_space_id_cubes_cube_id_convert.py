@@ -133,12 +133,12 @@ def sync_detailed(
     | PostSpacesSpaceIdCubesCubeIdConvertResponse409
     | PostSpacesSpaceIdCubesCubeIdConvertResponse422
 ]:
-    """Convert a legacy Cube to a Sandbox Cube
+    """Convert a legacy Cube to a Sandbox
 
      Moves a Cube with `billing: legacy` into the pool: one final hourly charge to the second, then no
-    further charge. It is refused if the Cube is over the largest Sandbox Cube or the pool has no room,
-    and the message names the dimension. Needs both `cube.manage` and `billing.manage`, and writes an
-    audit-log entry. A key limited to one Cube is refused with 403 `forbidden_cube_scoped_key`.
+    further charge. It is refused if the Cube is over the largest Sandbox or the pool has no room, and
+    the message names the dimension. Needs both `cube.manage` and `billing.manage`, and writes an audit-
+    log entry. A key limited to one Cube is refused with 403 `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):
@@ -180,12 +180,12 @@ def sync(
     | PostSpacesSpaceIdCubesCubeIdConvertResponse422
     | None
 ):
-    """Convert a legacy Cube to a Sandbox Cube
+    """Convert a legacy Cube to a Sandbox
 
      Moves a Cube with `billing: legacy` into the pool: one final hourly charge to the second, then no
-    further charge. It is refused if the Cube is over the largest Sandbox Cube or the pool has no room,
-    and the message names the dimension. Needs both `cube.manage` and `billing.manage`, and writes an
-    audit-log entry. A key limited to one Cube is refused with 403 `forbidden_cube_scoped_key`.
+    further charge. It is refused if the Cube is over the largest Sandbox or the pool has no room, and
+    the message names the dimension. Needs both `cube.manage` and `billing.manage`, and writes an audit-
+    log entry. A key limited to one Cube is refused with 403 `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):
@@ -221,12 +221,12 @@ async def asyncio_detailed(
     | PostSpacesSpaceIdCubesCubeIdConvertResponse409
     | PostSpacesSpaceIdCubesCubeIdConvertResponse422
 ]:
-    """Convert a legacy Cube to a Sandbox Cube
+    """Convert a legacy Cube to a Sandbox
 
      Moves a Cube with `billing: legacy` into the pool: one final hourly charge to the second, then no
-    further charge. It is refused if the Cube is over the largest Sandbox Cube or the pool has no room,
-    and the message names the dimension. Needs both `cube.manage` and `billing.manage`, and writes an
-    audit-log entry. A key limited to one Cube is refused with 403 `forbidden_cube_scoped_key`.
+    further charge. It is refused if the Cube is over the largest Sandbox or the pool has no room, and
+    the message names the dimension. Needs both `cube.manage` and `billing.manage`, and writes an audit-
+    log entry. A key limited to one Cube is refused with 403 `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):
@@ -266,12 +266,12 @@ async def asyncio(
     | PostSpacesSpaceIdCubesCubeIdConvertResponse422
     | None
 ):
-    """Convert a legacy Cube to a Sandbox Cube
+    """Convert a legacy Cube to a Sandbox
 
      Moves a Cube with `billing: legacy` into the pool: one final hourly charge to the second, then no
-    further charge. It is refused if the Cube is over the largest Sandbox Cube or the pool has no room,
-    and the message names the dimension. Needs both `cube.manage` and `billing.manage`, and writes an
-    audit-log entry. A key limited to one Cube is refused with 403 `forbidden_cube_scoped_key`.
+    further charge. It is refused if the Cube is over the largest Sandbox or the pool has no room, and
+    the message names the dimension. Needs both `cube.manage` and `billing.manage`, and writes an audit-
+    log entry. A key limited to one Cube is refused with 403 `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):

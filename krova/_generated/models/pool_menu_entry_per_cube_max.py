@@ -11,7 +11,7 @@ T = TypeVar("T", bound="PoolMenuEntryPerCubeMax")
 
 @_attrs_define
 class PoolMenuEntryPerCubeMax:
-    """The largest single Sandbox Cube this pool allows.
+    """The largest single Sandbox this pool allows.
 
     Attributes:
         vcpu (int):

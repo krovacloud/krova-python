@@ -66,12 +66,12 @@ class PostSpacesSpaceIdCubesBody:
             Cube's guest agent, so a Cube running an older agent ignores both. Termination protection does not stop the
             power-off, but a Cube with termination protection can't use idleAction "delete". Optional; an integer from 10 to
             10080 (7 days) or null, anything else is rejected with 400.
-        billing (PostSpacesSpaceIdCubesBodyBilling | Unset): Optional. "pool" creates a Sandbox Cube in the space's
-            Sandbox Pool. "monthly" creates a Cube with a flat monthly price, and its size must be one of the five sizes in
-            GET /pricing cubeSizes (any other size is a 422 that lists them) and needs the `billing.manage` permission as
-            well as `cube.create`, because it charges the space. Left out, the space decides: a space that was already
-            billing by the hour keeps creating "legacy" Cubes, a space with an active pool creates "pool" Cubes, a space
-            with a paid plan and no pool gets 409 no_pool, and a space with no paid plan gets 409 no_plan.
+        billing (PostSpacesSpaceIdCubesBodyBilling | Unset): Optional. "pool" creates a Sandbox in the space's Sandbox
+            Pool. "monthly" creates a Cube with a flat monthly price, and its size must be one of the five sizes in GET
+            /pricing cubeSizes (any other size is a 422 that lists them) and needs the `billing.manage` permission as well
+            as `cube.create`, because it charges the space. Left out, the space decides: a space that was already billing by
+            the hour keeps creating "legacy" Cubes, a space with an active pool creates "pool" Cubes, a space with a paid
+            plan and no pool gets 409 no_pool, and a space with no paid plan gets 409 no_plan.
         sandbox (bool | Unset): Shortcut for a disposable Cube. It deletes itself after 24 hours, and automatic
             snapshots and the backup kept on delete are off. Anything else you send in the same request wins over the
             shortcut, but a sandbox must still delete itself: keep the 24-hour deadline, or send deleteWhenStopped true or

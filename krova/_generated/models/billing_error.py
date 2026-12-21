@@ -16,8 +16,8 @@ class BillingError:
     """A create, start, resize, pool or Cube-billing request that the space's billing state refuses. Match on `code`:
     pool_full (the pool has no room for the request; fields beside `code` name the short resource and what adding it
     costs), capacity_full (the fleet cannot take a pool this size), no_pool (a paid plan and no pool), no_plan (no paid
-    plan, so nothing can be created, started or bought) stopped_limit (a customer-requested stop of a Sandbox Cube while
-    the space already holds the most stopped Sandbox Cubes it may; `limit` and `current` sit beside `code`) and
+    plan, so nothing can be created, started or bought) stopped_limit (a customer-requested stop of a Sandbox while the
+    space already holds the most stopped Sandboxes it may; `limit` and `current` sit beside `code`) and
     insufficient_funds (the first charge of a monthly Cube was refused because another charge on the space took the
     money after the balance check; nothing was created or charged, and priceUsd and shortfallUsd sit beside `code`).
 
