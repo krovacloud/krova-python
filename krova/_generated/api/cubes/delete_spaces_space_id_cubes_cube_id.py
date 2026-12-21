@@ -124,7 +124,7 @@ def sync_detailed(
     begins. Poll `GET` or use the Cube webhooks to follow it to the end. The Cube is looked up before
     the `Idempotency-Key` is, so a retry sent after the job has finished is a 404, not a replay of the
     first 200: treat that 404 as the delete having completed. A Cube with `billing: monthly` can't be
-    deleted: it is canceled with `POST .../cancel` and deleted when its paid cycle ends. A Sandbox Cube
+    deleted: it is canceled with `POST .../cancel` and deleted when its paid cycle ends. A Sandbox
     (`billing: pool`) can be deleted at any time.
 
     Args:
@@ -175,7 +175,7 @@ def sync(
     begins. Poll `GET` or use the Cube webhooks to follow it to the end. The Cube is looked up before
     the `Idempotency-Key` is, so a retry sent after the job has finished is a 404, not a replay of the
     first 200: treat that 404 as the delete having completed. A Cube with `billing: monthly` can't be
-    deleted: it is canceled with `POST .../cancel` and deleted when its paid cycle ends. A Sandbox Cube
+    deleted: it is canceled with `POST .../cancel` and deleted when its paid cycle ends. A Sandbox
     (`billing: pool`) can be deleted at any time.
 
     Args:
@@ -220,7 +220,7 @@ async def asyncio_detailed(
     begins. Poll `GET` or use the Cube webhooks to follow it to the end. The Cube is looked up before
     the `Idempotency-Key` is, so a retry sent after the job has finished is a 404, not a replay of the
     first 200: treat that 404 as the delete having completed. A Cube with `billing: monthly` can't be
-    deleted: it is canceled with `POST .../cancel` and deleted when its paid cycle ends. A Sandbox Cube
+    deleted: it is canceled with `POST .../cancel` and deleted when its paid cycle ends. A Sandbox
     (`billing: pool`) can be deleted at any time.
 
     Args:
@@ -269,7 +269,7 @@ async def asyncio(
     begins. Poll `GET` or use the Cube webhooks to follow it to the end. The Cube is looked up before
     the `Idempotency-Key` is, so a retry sent after the job has finished is a 404, not a replay of the
     first 200: treat that 404 as the delete having completed. A Cube with `billing: monthly` can't be
-    deleted: it is canceled with `POST .../cancel` and deleted when its paid cycle ends. A Sandbox Cube
+    deleted: it is canceled with `POST .../cancel` and deleted when its paid cycle ends. A Sandbox
     (`billing: pool`) can be deleted at any time.
 
     Args:

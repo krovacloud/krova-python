@@ -11,8 +11,8 @@ T = TypeVar("T", bound="PricingPoolPerCubeMaxCap")
 
 @_attrs_define
 class PricingPoolPerCubeMaxCap:
-    """The largest single Sandbox Cube any pool allows, per dimension. A bigger pool raises a pool's own per-Cube maximum
-    until one of these binds.
+    """The largest single Sandbox any pool allows, per dimension. A bigger pool raises a pool's own per-Cube maximum until
+    one of these binds.
 
         Attributes:
             vcpu (int):

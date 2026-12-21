@@ -94,12 +94,11 @@ def sync_detailed(
     | GetSpacesSpaceIdPoolUsageResponse403
     | GetSpacesSpaceIdPoolUsageResponse404
 ]:
-    """Get what the space's Sandbox Cubes use of its pool
+    """Get what the space's Sandboxes use of its pool
 
      Used against bought for vCPU, RAM and disk (kept backups count against the disk), the running and
-    alive Sandbox Cube counts, the stopped or paused Sandbox Cubes against the limit a customer-
-    requested stop is refused at, and the largest single Sandbox Cube the pool allows. Needs
-    `billing.view`.
+    alive Sandbox counts, the stopped or paused Sandboxes against the limit a customer-requested stop is
+    refused at, and the largest single Sandbox the pool allows. Needs `billing.view`.
 
     Args:
         space_id (str):
@@ -134,12 +133,11 @@ def sync(
     | GetSpacesSpaceIdPoolUsageResponse404
     | None
 ):
-    """Get what the space's Sandbox Cubes use of its pool
+    """Get what the space's Sandboxes use of its pool
 
      Used against bought for vCPU, RAM and disk (kept backups count against the disk), the running and
-    alive Sandbox Cube counts, the stopped or paused Sandbox Cubes against the limit a customer-
-    requested stop is refused at, and the largest single Sandbox Cube the pool allows. Needs
-    `billing.view`.
+    alive Sandbox counts, the stopped or paused Sandboxes against the limit a customer-requested stop is
+    refused at, and the largest single Sandbox the pool allows. Needs `billing.view`.
 
     Args:
         space_id (str):
@@ -168,12 +166,11 @@ async def asyncio_detailed(
     | GetSpacesSpaceIdPoolUsageResponse403
     | GetSpacesSpaceIdPoolUsageResponse404
 ]:
-    """Get what the space's Sandbox Cubes use of its pool
+    """Get what the space's Sandboxes use of its pool
 
      Used against bought for vCPU, RAM and disk (kept backups count against the disk), the running and
-    alive Sandbox Cube counts, the stopped or paused Sandbox Cubes against the limit a customer-
-    requested stop is refused at, and the largest single Sandbox Cube the pool allows. Needs
-    `billing.view`.
+    alive Sandbox counts, the stopped or paused Sandboxes against the limit a customer-requested stop is
+    refused at, and the largest single Sandbox the pool allows. Needs `billing.view`.
 
     Args:
         space_id (str):
@@ -206,12 +203,11 @@ async def asyncio(
     | GetSpacesSpaceIdPoolUsageResponse404
     | None
 ):
-    """Get what the space's Sandbox Cubes use of its pool
+    """Get what the space's Sandboxes use of its pool
 
      Used against bought for vCPU, RAM and disk (kept backups count against the disk), the running and
-    alive Sandbox Cube counts, the stopped or paused Sandbox Cubes against the limit a customer-
-    requested stop is refused at, and the largest single Sandbox Cube the pool allows. Needs
-    `billing.view`.
+    alive Sandbox counts, the stopped or paused Sandboxes against the limit a customer-requested stop is
+    refused at, and the largest single Sandbox the pool allows. Needs `billing.view`.
 
     Args:
         space_id (str):

@@ -159,18 +159,18 @@ def sync_detailed(
 
      Changes a Cube's vCPU, RAM and/or disk. Send only the dimensions you want to change; the rest keep
     their current value. It goes through the same checks as the dashboard: the hardware ranges, the size
-    limit that applies to the Cube (a Sandbox Cube must fit in your Sandbox Pool and stay within the
-    largest Sandbox Cube; a Cube with a monthly price moves between its five sizes; a Space that already
-    ran hourly Cubes keeps its plan's per-Cube size limit, including any override on the space) and the
-    free capacity of the host the Cube runs on. Disk can only grow. The Cube must be `running` or
-    `stopped`. The response says whether the resize is `isLive` (RAM or disk growth, and vCPU changes on
-    Cubes that support it, applied with no restart) or `requiresRestart` (a RAM shrink or a vCPU change
-    on a Cube that cannot hotplug: the Cube is restarted to apply it). The change is applied by a
-    background job, so the Cube keeps its current size until `GET` shows the new one. A second request
-    while one is queued for the same Cube is rejected with 409. When the host itself has no room for the
-    requested size the 400 carries `code: \"insufficient_host_capacity\"` and the `dimension` that ran
-    out. A resize of a monthly Cube to a bigger size charges the price difference at once, so it also
-    needs `billing.manage` and is refused with 403 for a key limited to one Cube; it is refused with 409
+    limit that applies to the Cube (a Sandbox must fit in your Sandbox Pool and stay within the largest
+    Sandbox; a Cube with a monthly price moves between its five sizes; a Space that already ran hourly
+    Cubes keeps its plan's per-Cube size limit, including any override on the space) and the free
+    capacity of the host the Cube runs on. Disk can only grow. The Cube must be `running` or `stopped`.
+    The response says whether the resize is `isLive` (RAM or disk growth, and vCPU changes on Cubes that
+    support it, applied with no restart) or `requiresRestart` (a RAM shrink or a vCPU change on a Cube
+    that cannot hotplug: the Cube is restarted to apply it). The change is applied by a background job,
+    so the Cube keeps its current size until `GET` shows the new one. A second request while one is
+    queued for the same Cube is rejected with 409. When the host itself has no room for the requested
+    size the 400 carries `code: \"insufficient_host_capacity\"` and the `dimension` that ran out. A
+    resize of a monthly Cube to a bigger size charges the price difference at once, so it also needs
+    `billing.manage` and is refused with 403 for a key limited to one Cube; it is refused with 409
     `capacity_full` when the fleet has no room to sell the growth, and nothing is charged.
 
     Args:
@@ -221,18 +221,18 @@ def sync(
 
      Changes a Cube's vCPU, RAM and/or disk. Send only the dimensions you want to change; the rest keep
     their current value. It goes through the same checks as the dashboard: the hardware ranges, the size
-    limit that applies to the Cube (a Sandbox Cube must fit in your Sandbox Pool and stay within the
-    largest Sandbox Cube; a Cube with a monthly price moves between its five sizes; a Space that already
-    ran hourly Cubes keeps its plan's per-Cube size limit, including any override on the space) and the
-    free capacity of the host the Cube runs on. Disk can only grow. The Cube must be `running` or
-    `stopped`. The response says whether the resize is `isLive` (RAM or disk growth, and vCPU changes on
-    Cubes that support it, applied with no restart) or `requiresRestart` (a RAM shrink or a vCPU change
-    on a Cube that cannot hotplug: the Cube is restarted to apply it). The change is applied by a
-    background job, so the Cube keeps its current size until `GET` shows the new one. A second request
-    while one is queued for the same Cube is rejected with 409. When the host itself has no room for the
-    requested size the 400 carries `code: \"insufficient_host_capacity\"` and the `dimension` that ran
-    out. A resize of a monthly Cube to a bigger size charges the price difference at once, so it also
-    needs `billing.manage` and is refused with 403 for a key limited to one Cube; it is refused with 409
+    limit that applies to the Cube (a Sandbox must fit in your Sandbox Pool and stay within the largest
+    Sandbox; a Cube with a monthly price moves between its five sizes; a Space that already ran hourly
+    Cubes keeps its plan's per-Cube size limit, including any override on the space) and the free
+    capacity of the host the Cube runs on. Disk can only grow. The Cube must be `running` or `stopped`.
+    The response says whether the resize is `isLive` (RAM or disk growth, and vCPU changes on Cubes that
+    support it, applied with no restart) or `requiresRestart` (a RAM shrink or a vCPU change on a Cube
+    that cannot hotplug: the Cube is restarted to apply it). The change is applied by a background job,
+    so the Cube keeps its current size until `GET` shows the new one. A second request while one is
+    queued for the same Cube is rejected with 409. When the host itself has no room for the requested
+    size the 400 carries `code: \"insufficient_host_capacity\"` and the `dimension` that ran out. A
+    resize of a monthly Cube to a bigger size charges the price difference at once, so it also needs
+    `billing.manage` and is refused with 403 for a key limited to one Cube; it is refused with 409
     `capacity_full` when the fleet has no room to sell the growth, and nothing is charged.
 
     Args:
@@ -277,18 +277,18 @@ async def asyncio_detailed(
 
      Changes a Cube's vCPU, RAM and/or disk. Send only the dimensions you want to change; the rest keep
     their current value. It goes through the same checks as the dashboard: the hardware ranges, the size
-    limit that applies to the Cube (a Sandbox Cube must fit in your Sandbox Pool and stay within the
-    largest Sandbox Cube; a Cube with a monthly price moves between its five sizes; a Space that already
-    ran hourly Cubes keeps its plan's per-Cube size limit, including any override on the space) and the
-    free capacity of the host the Cube runs on. Disk can only grow. The Cube must be `running` or
-    `stopped`. The response says whether the resize is `isLive` (RAM or disk growth, and vCPU changes on
-    Cubes that support it, applied with no restart) or `requiresRestart` (a RAM shrink or a vCPU change
-    on a Cube that cannot hotplug: the Cube is restarted to apply it). The change is applied by a
-    background job, so the Cube keeps its current size until `GET` shows the new one. A second request
-    while one is queued for the same Cube is rejected with 409. When the host itself has no room for the
-    requested size the 400 carries `code: \"insufficient_host_capacity\"` and the `dimension` that ran
-    out. A resize of a monthly Cube to a bigger size charges the price difference at once, so it also
-    needs `billing.manage` and is refused with 403 for a key limited to one Cube; it is refused with 409
+    limit that applies to the Cube (a Sandbox must fit in your Sandbox Pool and stay within the largest
+    Sandbox; a Cube with a monthly price moves between its five sizes; a Space that already ran hourly
+    Cubes keeps its plan's per-Cube size limit, including any override on the space) and the free
+    capacity of the host the Cube runs on. Disk can only grow. The Cube must be `running` or `stopped`.
+    The response says whether the resize is `isLive` (RAM or disk growth, and vCPU changes on Cubes that
+    support it, applied with no restart) or `requiresRestart` (a RAM shrink or a vCPU change on a Cube
+    that cannot hotplug: the Cube is restarted to apply it). The change is applied by a background job,
+    so the Cube keeps its current size until `GET` shows the new one. A second request while one is
+    queued for the same Cube is rejected with 409. When the host itself has no room for the requested
+    size the 400 carries `code: \"insufficient_host_capacity\"` and the `dimension` that ran out. A
+    resize of a monthly Cube to a bigger size charges the price difference at once, so it also needs
+    `billing.manage` and is refused with 403 for a key limited to one Cube; it is refused with 409
     `capacity_full` when the fleet has no room to sell the growth, and nothing is charged.
 
     Args:
@@ -337,18 +337,18 @@ async def asyncio(
 
      Changes a Cube's vCPU, RAM and/or disk. Send only the dimensions you want to change; the rest keep
     their current value. It goes through the same checks as the dashboard: the hardware ranges, the size
-    limit that applies to the Cube (a Sandbox Cube must fit in your Sandbox Pool and stay within the
-    largest Sandbox Cube; a Cube with a monthly price moves between its five sizes; a Space that already
-    ran hourly Cubes keeps its plan's per-Cube size limit, including any override on the space) and the
-    free capacity of the host the Cube runs on. Disk can only grow. The Cube must be `running` or
-    `stopped`. The response says whether the resize is `isLive` (RAM or disk growth, and vCPU changes on
-    Cubes that support it, applied with no restart) or `requiresRestart` (a RAM shrink or a vCPU change
-    on a Cube that cannot hotplug: the Cube is restarted to apply it). The change is applied by a
-    background job, so the Cube keeps its current size until `GET` shows the new one. A second request
-    while one is queued for the same Cube is rejected with 409. When the host itself has no room for the
-    requested size the 400 carries `code: \"insufficient_host_capacity\"` and the `dimension` that ran
-    out. A resize of a monthly Cube to a bigger size charges the price difference at once, so it also
-    needs `billing.manage` and is refused with 403 for a key limited to one Cube; it is refused with 409
+    limit that applies to the Cube (a Sandbox must fit in your Sandbox Pool and stay within the largest
+    Sandbox; a Cube with a monthly price moves between its five sizes; a Space that already ran hourly
+    Cubes keeps its plan's per-Cube size limit, including any override on the space) and the free
+    capacity of the host the Cube runs on. Disk can only grow. The Cube must be `running` or `stopped`.
+    The response says whether the resize is `isLive` (RAM or disk growth, and vCPU changes on Cubes that
+    support it, applied with no restart) or `requiresRestart` (a RAM shrink or a vCPU change on a Cube
+    that cannot hotplug: the Cube is restarted to apply it). The change is applied by a background job,
+    so the Cube keeps its current size until `GET` shows the new one. A second request while one is
+    queued for the same Cube is rejected with 409. When the host itself has no room for the requested
+    size the 400 carries `code: \"insufficient_host_capacity\"` and the `dimension` that ran out. A
+    resize of a monthly Cube to a bigger size charges the price difference at once, so it also needs
+    `billing.manage` and is refused with 403 for a key limited to one Cube; it is refused with 409
     `capacity_full` when the fleet has no room to sell the growth, and nothing is charged.
 
     Args:

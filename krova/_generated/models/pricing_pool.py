@@ -26,8 +26,8 @@ class PricingPool:
             ram_gb_per_vcpu (int):
             rates (PricingPoolRates):
             bounds (PricingPoolBounds):
-            per_cube_max_cap (PricingPoolPerCubeMaxCap): The largest single Sandbox Cube any pool allows, per dimension. A
-                bigger pool raises a pool's own per-Cube maximum until one of these binds.
+            per_cube_max_cap (PricingPoolPerCubeMaxCap): The largest single Sandbox any pool allows, per dimension. A bigger
+                pool raises a pool's own per-Cube maximum until one of these binds.
             menu (list[PoolMenuEntry]):
     """
 

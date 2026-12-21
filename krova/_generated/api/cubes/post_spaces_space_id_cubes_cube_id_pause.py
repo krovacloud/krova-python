@@ -98,11 +98,11 @@ def sync_detailed(
     r"""Pause a running Cube with its memory
 
      Queues a pause: the Cube's memory and device state are written to its server's disk and its process
-    ends, so its CPU and RAM are free. A paused Sandbox Cube gives its vCPU and RAM back to the Sandbox
-    Pool, and its disk plus the memory file (rounded up to a whole GB) still count against the pool. A
-    Cube with a monthly price keeps its monthly price. On a Space that already ran hourly Cubes, a
-    paused Cube is billed for storage only (its disk, plus the memory file at the same per-GB rate). A
-    later `POST .../resume` loads the memory again and the Cube carries on where it left off, with its
+    ends, so its CPU and RAM are free. A paused Sandbox gives its vCPU and RAM back to the Sandbox Pool,
+    and its disk plus the memory file (rounded up to a whole GB) still count against the pool. A Cube
+    with a monthly price keeps its monthly price. On a Space that already ran hourly Cubes, a paused
+    Cube is billed for storage only (its disk, plus the memory file at the same per-GB rate). A later
+    `POST .../resume` loads the memory again and the Cube carries on where it left off, with its
     processes and in-memory state intact. Open network connections do not survive: they reset and
     clients reconnect. While the Cube is `paused` you can still power it off (which discards the memory
     and leaves a stopped Cube), delete it, snapshot it, rename it and change its labels; start, restart,
@@ -152,11 +152,11 @@ def sync(
     r"""Pause a running Cube with its memory
 
      Queues a pause: the Cube's memory and device state are written to its server's disk and its process
-    ends, so its CPU and RAM are free. A paused Sandbox Cube gives its vCPU and RAM back to the Sandbox
-    Pool, and its disk plus the memory file (rounded up to a whole GB) still count against the pool. A
-    Cube with a monthly price keeps its monthly price. On a Space that already ran hourly Cubes, a
-    paused Cube is billed for storage only (its disk, plus the memory file at the same per-GB rate). A
-    later `POST .../resume` loads the memory again and the Cube carries on where it left off, with its
+    ends, so its CPU and RAM are free. A paused Sandbox gives its vCPU and RAM back to the Sandbox Pool,
+    and its disk plus the memory file (rounded up to a whole GB) still count against the pool. A Cube
+    with a monthly price keeps its monthly price. On a Space that already ran hourly Cubes, a paused
+    Cube is billed for storage only (its disk, plus the memory file at the same per-GB rate). A later
+    `POST .../resume` loads the memory again and the Cube carries on where it left off, with its
     processes and in-memory state intact. Open network connections do not survive: they reset and
     clients reconnect. While the Cube is `paused` you can still power it off (which discards the memory
     and leaves a stopped Cube), delete it, snapshot it, rename it and change its labels; start, restart,
@@ -201,11 +201,11 @@ async def asyncio_detailed(
     r"""Pause a running Cube with its memory
 
      Queues a pause: the Cube's memory and device state are written to its server's disk and its process
-    ends, so its CPU and RAM are free. A paused Sandbox Cube gives its vCPU and RAM back to the Sandbox
-    Pool, and its disk plus the memory file (rounded up to a whole GB) still count against the pool. A
-    Cube with a monthly price keeps its monthly price. On a Space that already ran hourly Cubes, a
-    paused Cube is billed for storage only (its disk, plus the memory file at the same per-GB rate). A
-    later `POST .../resume` loads the memory again and the Cube carries on where it left off, with its
+    ends, so its CPU and RAM are free. A paused Sandbox gives its vCPU and RAM back to the Sandbox Pool,
+    and its disk plus the memory file (rounded up to a whole GB) still count against the pool. A Cube
+    with a monthly price keeps its monthly price. On a Space that already ran hourly Cubes, a paused
+    Cube is billed for storage only (its disk, plus the memory file at the same per-GB rate). A later
+    `POST .../resume` loads the memory again and the Cube carries on where it left off, with its
     processes and in-memory state intact. Open network connections do not survive: they reset and
     clients reconnect. While the Cube is `paused` you can still power it off (which discards the memory
     and leaves a stopped Cube), delete it, snapshot it, rename it and change its labels; start, restart,
@@ -253,11 +253,11 @@ async def asyncio(
     r"""Pause a running Cube with its memory
 
      Queues a pause: the Cube's memory and device state are written to its server's disk and its process
-    ends, so its CPU and RAM are free. A paused Sandbox Cube gives its vCPU and RAM back to the Sandbox
-    Pool, and its disk plus the memory file (rounded up to a whole GB) still count against the pool. A
-    Cube with a monthly price keeps its monthly price. On a Space that already ran hourly Cubes, a
-    paused Cube is billed for storage only (its disk, plus the memory file at the same per-GB rate). A
-    later `POST .../resume` loads the memory again and the Cube carries on where it left off, with its
+    ends, so its CPU and RAM are free. A paused Sandbox gives its vCPU and RAM back to the Sandbox Pool,
+    and its disk plus the memory file (rounded up to a whole GB) still count against the pool. A Cube
+    with a monthly price keeps its monthly price. On a Space that already ran hourly Cubes, a paused
+    Cube is billed for storage only (its disk, plus the memory file at the same per-GB rate). A later
+    `POST .../resume` loads the memory again and the Cube carries on where it left off, with its
     processes and in-memory state intact. Open network connections do not survive: they reset and
     clients reconnect. While the Cube is `paused` you can still power it off (which discards the memory
     and leaves a stopped Cube), delete it, snapshot it, rename it and change its labels; start, restart,

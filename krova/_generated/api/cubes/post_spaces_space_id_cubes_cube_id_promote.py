@@ -133,7 +133,7 @@ def sync_detailed(
     | PostSpacesSpaceIdCubesCubeIdPromoteResponse409
     | PostSpacesSpaceIdCubesCubeIdPromoteResponse422
 ]:
-    """Convert a Sandbox Cube to a Cube
+    """Convert a Sandbox to a Cube
 
      Moves a Cube with `billing: pool` out of the pool to `billing: monthly`: it leaves the pool at once,
     the full monthly price of its size is charged now (plan credit first, then the balance, then the
@@ -182,7 +182,7 @@ def sync(
     | PostSpacesSpaceIdCubesCubeIdPromoteResponse422
     | None
 ):
-    """Convert a Sandbox Cube to a Cube
+    """Convert a Sandbox to a Cube
 
      Moves a Cube with `billing: pool` out of the pool to `billing: monthly`: it leaves the pool at once,
     the full monthly price of its size is charged now (plan credit first, then the balance, then the
@@ -225,7 +225,7 @@ async def asyncio_detailed(
     | PostSpacesSpaceIdCubesCubeIdPromoteResponse409
     | PostSpacesSpaceIdCubesCubeIdPromoteResponse422
 ]:
-    """Convert a Sandbox Cube to a Cube
+    """Convert a Sandbox to a Cube
 
      Moves a Cube with `billing: pool` out of the pool to `billing: monthly`: it leaves the pool at once,
     the full monthly price of its size is charged now (plan credit first, then the balance, then the
@@ -272,7 +272,7 @@ async def asyncio(
     | PostSpacesSpaceIdCubesCubeIdPromoteResponse422
     | None
 ):
-    """Convert a Sandbox Cube to a Cube
+    """Convert a Sandbox to a Cube
 
      Moves a Cube with `billing: pool` out of the pool to `billing: monthly`: it leaves the pool at once,
     the full monthly price of its size is charged now (plan credit first, then the balance, then the

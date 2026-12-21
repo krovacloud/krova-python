@@ -11,8 +11,8 @@ T = TypeVar("T", bound="PoolPerCubeMax")
 
 @_attrs_define
 class PoolPerCubeMax:
-    """The largest single Sandbox Cube this pool allows: the pool size capped at 16 vCPU, 32 GB of RAM and 60 GB of disk,
-    per dimension.
+    """The largest single Sandbox this pool allows: the pool size capped at 16 vCPU, 32 GB of RAM and 60 GB of disk, per
+    dimension.
 
         Attributes:
             vcpu (int):

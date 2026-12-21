@@ -98,8 +98,8 @@ def sync_detailed(
     """Resume a paused Cube
 
      Queues a resume: the Cube's memory is loaded back on the server that paused it and the Cube carries
-    on where it left off. A resume is checked as a start is: a Sandbox Cube needs room in the Sandbox
-    Pool and a Space with no plan or no pool is refused with 409 and a billing `code`, and a Space that
+    on where it left off. A resume is checked as a start is: a Sandbox needs room in the Sandbox Pool
+    and a Space with no plan or no pool is refused with 409 and a billing `code`, and a Space that
     already ran hourly Cubes is also held to its plan's Running Cubes limit and its credit balance. The
     server must have room for the Cube's CPU and RAM: if it has none, the answer is a retryable 503
     `host_full` with a `Retry-After` header, and the Cube stays paused with its memory kept. Resuming
@@ -148,8 +148,8 @@ def sync(
     """Resume a paused Cube
 
      Queues a resume: the Cube's memory is loaded back on the server that paused it and the Cube carries
-    on where it left off. A resume is checked as a start is: a Sandbox Cube needs room in the Sandbox
-    Pool and a Space with no plan or no pool is refused with 409 and a billing `code`, and a Space that
+    on where it left off. A resume is checked as a start is: a Sandbox needs room in the Sandbox Pool
+    and a Space with no plan or no pool is refused with 409 and a billing `code`, and a Space that
     already ran hourly Cubes is also held to its plan's Running Cubes limit and its credit balance. The
     server must have room for the Cube's CPU and RAM: if it has none, the answer is a retryable 503
     `host_full` with a `Retry-After` header, and the Cube stays paused with its memory kept. Resuming
@@ -193,8 +193,8 @@ async def asyncio_detailed(
     """Resume a paused Cube
 
      Queues a resume: the Cube's memory is loaded back on the server that paused it and the Cube carries
-    on where it left off. A resume is checked as a start is: a Sandbox Cube needs room in the Sandbox
-    Pool and a Space with no plan or no pool is refused with 409 and a billing `code`, and a Space that
+    on where it left off. A resume is checked as a start is: a Sandbox needs room in the Sandbox Pool
+    and a Space with no plan or no pool is refused with 409 and a billing `code`, and a Space that
     already ran hourly Cubes is also held to its plan's Running Cubes limit and its credit balance. The
     server must have room for the Cube's CPU and RAM: if it has none, the answer is a retryable 503
     `host_full` with a `Retry-After` header, and the Cube stays paused with its memory kept. Resuming
@@ -241,8 +241,8 @@ async def asyncio(
     """Resume a paused Cube
 
      Queues a resume: the Cube's memory is loaded back on the server that paused it and the Cube carries
-    on where it left off. A resume is checked as a start is: a Sandbox Cube needs room in the Sandbox
-    Pool and a Space with no plan or no pool is refused with 409 and a billing `code`, and a Space that
+    on where it left off. A resume is checked as a start is: a Sandbox needs room in the Sandbox Pool
+    and a Space with no plan or no pool is refused with 409 and a billing `code`, and a Space that
     already ran hourly Cubes is also held to its plan's Running Cubes limit and its credit balance. The
     server must have room for the Cube's CPU and RAM: if it has none, the answer is a retryable 503
     `host_full` with a `Retry-After` header, and the Cube stays paused with its memory kept. Resuming

@@ -97,8 +97,8 @@ def sync_detailed(
     """List the fixed Sandbox Pool sizes
 
      The fixed sizes offered as a shortcut, each with its monthly price in US dollars and the largest
-    Sandbox Cube it allows, and the bounds a custom size must stay within. Billing is still per
-    resource: a custom size within the bounds costs the same per resource. Needs `billing.view`.
+    Sandbox it allows, and the bounds a custom size must stay within. Billing is still per resource: a
+    custom size within the bounds costs the same per resource. Needs `billing.view`.
 
     Args:
         space_id (str):
@@ -136,8 +136,8 @@ def sync(
     """List the fixed Sandbox Pool sizes
 
      The fixed sizes offered as a shortcut, each with its monthly price in US dollars and the largest
-    Sandbox Cube it allows, and the bounds a custom size must stay within. Billing is still per
-    resource: a custom size within the bounds costs the same per resource. Needs `billing.view`.
+    Sandbox it allows, and the bounds a custom size must stay within. Billing is still per resource: a
+    custom size within the bounds costs the same per resource. Needs `billing.view`.
 
     Args:
         space_id (str):
@@ -169,8 +169,8 @@ async def asyncio_detailed(
     """List the fixed Sandbox Pool sizes
 
      The fixed sizes offered as a shortcut, each with its monthly price in US dollars and the largest
-    Sandbox Cube it allows, and the bounds a custom size must stay within. Billing is still per
-    resource: a custom size within the bounds costs the same per resource. Needs `billing.view`.
+    Sandbox it allows, and the bounds a custom size must stay within. Billing is still per resource: a
+    custom size within the bounds costs the same per resource. Needs `billing.view`.
 
     Args:
         space_id (str):
@@ -206,8 +206,8 @@ async def asyncio(
     """List the fixed Sandbox Pool sizes
 
      The fixed sizes offered as a shortcut, each with its monthly price in US dollars and the largest
-    Sandbox Cube it allows, and the bounds a custom size must stay within. Billing is still per
-    resource: a custom size within the bounds costs the same per resource. Needs `billing.view`.
+    Sandbox it allows, and the bounds a custom size must stay within. Billing is still per resource: a
+    custom size within the bounds costs the same per resource. Needs `billing.view`.
 
     Args:
         space_id (str):

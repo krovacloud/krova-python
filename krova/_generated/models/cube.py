@@ -60,8 +60,8 @@ class Cube:
             user, `root` on Cubes created before that change or imported from an archive that has none. The same value on
             create, GET and GET .../ssh (`user`). Recorded while the Cube provisions; the create response reports the
             image's default user, which is what the recorded value will be.
-        billing (CubeBilling): Which rail pays for the Cube. "pool" is a Sandbox Cube: it has no price of its own and
-            draws on the space's Sandbox Pool. "monthly" is a Cube with a flat monthly price, charged on its own monthly
+        billing (CubeBilling): Which rail pays for the Cube. "pool" is a Sandbox: it has no price of its own and draws
+            on the space's Sandbox Pool. "monthly" is a Cube with a flat monthly price, charged on its own monthly
             anniversary. "legacy" is the per-second hourly Cube that only spaces already billing by the hour can still
             create. It is not the `sandbox` field, which means the Cube deletes itself, and it has nothing to do with the
             warm-Cube pool.

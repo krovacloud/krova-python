@@ -47,7 +47,7 @@ class GetPricingResponse200:
             'monthlyPriceUsd': 12}, {'vcpu': 4, 'ramGb': 8, 'diskGb': 100, 'monthlyPriceUsd': 21}, {'vcpu': 8, 'ramGb': 16,
             'diskGb': 100, 'monthlyPriceUsd': 35}], 'note': "rates and tiers are the hourly prices of Cubes with billing
             legacy, which exist only in spaces that were already billing by the hour; the tier multiplier is applied to all
-            of them. A Cube with billing pool is a Sandbox Cube: it has no price of its own and draws on the space's Sandbox
+            of them. A Cube with billing pool is a Sandbox: it has no price of its own and draws on the space's Sandbox
             Pool, which is bought monthly by vCPU and GB of disk, with RAM fixed at the ramGbPerVcpu in pool (see pool.rates
             and pool.menu). A Cube with billing monthly has a flat monthly price in one of the five sizes in cubeSizes. A
             plan gives credit and features, never a pool. Every price is in US dollars."}
@@ -59,7 +59,7 @@ class GetPricingResponse200:
         plans (list[PricingPlan]): The paid plans: Lite, Hobby, Scale and Fleet. A plan gives credit and features
             (snapshots and kept backups of deleted Cubes), never a pool and never a disk, and a space needs one to create or
             buy anything. The credit resets each month and unused credit is lost. A plan has no Cube size of its own: a
-            Sandbox Cube is limited by the Sandbox Pool (see `pool.perCubeMaxCap`) and a Cube with a monthly price is one of
+            Sandbox is limited by the Sandbox Pool (see `pool.perCubeMaxCap`) and a Cube with a monthly price is one of
             `cubeSizes`. `limits.maxVcpus` and `limits.maxRamMb` are the largest Cube any plan can run and are the same on
             every plan; no plan caps lower. The `tiers` above are the hourly volume tiers of `legacy` Cubes.
         pool (None | PricingPool): What a Sandbox Pool costs and how big it can be.

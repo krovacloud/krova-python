@@ -133,10 +133,10 @@ def sync_detailed(
     | PostSpacesSpaceIdCubesCubeIdDemoteResponse409
     | PostSpacesSpaceIdCubesCubeIdDemoteResponse422
 ]:
-    """Convert a Cube to a Sandbox Cube at the end of its cycle
+    """Convert a Cube to a Sandbox at the end of its cycle
 
      Asks for a Cube with `billing: monthly` to move into the pool when its paid cycle ends, with no
-    refund. It is refused now if the Cube is over the largest Sandbox Cube (see `perCubeMaxCap` in GET
+    refund. It is refused now if the Cube is over the largest Sandbox (see `perCubeMaxCap` in GET
     /pricing) or the pool has no room, and the message names the dimension. It is checked again at the
     end of the cycle: if the pool has no room then, the Cube stays a Cube and renews. Needs both
     `cube.manage` and `billing.manage`, and writes an audit-log entry. A key limited to one Cube is
@@ -182,10 +182,10 @@ def sync(
     | PostSpacesSpaceIdCubesCubeIdDemoteResponse422
     | None
 ):
-    """Convert a Cube to a Sandbox Cube at the end of its cycle
+    """Convert a Cube to a Sandbox at the end of its cycle
 
      Asks for a Cube with `billing: monthly` to move into the pool when its paid cycle ends, with no
-    refund. It is refused now if the Cube is over the largest Sandbox Cube (see `perCubeMaxCap` in GET
+    refund. It is refused now if the Cube is over the largest Sandbox (see `perCubeMaxCap` in GET
     /pricing) or the pool has no room, and the message names the dimension. It is checked again at the
     end of the cycle: if the pool has no room then, the Cube stays a Cube and renews. Needs both
     `cube.manage` and `billing.manage`, and writes an audit-log entry. A key limited to one Cube is
@@ -225,10 +225,10 @@ async def asyncio_detailed(
     | PostSpacesSpaceIdCubesCubeIdDemoteResponse409
     | PostSpacesSpaceIdCubesCubeIdDemoteResponse422
 ]:
-    """Convert a Cube to a Sandbox Cube at the end of its cycle
+    """Convert a Cube to a Sandbox at the end of its cycle
 
      Asks for a Cube with `billing: monthly` to move into the pool when its paid cycle ends, with no
-    refund. It is refused now if the Cube is over the largest Sandbox Cube (see `perCubeMaxCap` in GET
+    refund. It is refused now if the Cube is over the largest Sandbox (see `perCubeMaxCap` in GET
     /pricing) or the pool has no room, and the message names the dimension. It is checked again at the
     end of the cycle: if the pool has no room then, the Cube stays a Cube and renews. Needs both
     `cube.manage` and `billing.manage`, and writes an audit-log entry. A key limited to one Cube is
@@ -272,10 +272,10 @@ async def asyncio(
     | PostSpacesSpaceIdCubesCubeIdDemoteResponse422
     | None
 ):
-    """Convert a Cube to a Sandbox Cube at the end of its cycle
+    """Convert a Cube to a Sandbox at the end of its cycle
 
      Asks for a Cube with `billing: monthly` to move into the pool when its paid cycle ends, with no
-    refund. It is refused now if the Cube is over the largest Sandbox Cube (see `perCubeMaxCap` in GET
+    refund. It is refused now if the Cube is over the largest Sandbox (see `perCubeMaxCap` in GET
     /pricing) or the pool has no room, and the message names the dimension. It is checked again at the
     end of the cycle: if the pool has no room then, the Cube stays a Cube and renews. Needs both
     `cube.manage` and `billing.manage`, and writes an audit-log entry. A key limited to one Cube is
