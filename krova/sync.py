@@ -76,8 +76,22 @@ _IGNORABLE_RANGES = (
 def _drop_ignorable(name: str) -> str:
     return "".join(c for c in name if not any(lo <= ord(c) <= hi for lo, hi in _IGNORABLE_RANGES))
 
+
+# Refused as the folder itself: a project inside one of these (/usr/src/app, /var/www/app, /srv/app)
+# is fine.
 _SYSTEM_FOLDERS = frozenset(
-    "etc usr bin sbin lib lib64 var boot dev proc sys run tmp home root".split()
+    (
+        "bin boot dev etc home lib lib32 lib64 libx32 lost+found media mnt proc root run sbin "
+        "snap sys tmp usr var "
+        "usr/include usr/local usr/share usr/src usr/local/bin usr/local/etc usr/local/include "
+        "usr/local/lib usr/local/sbin usr/local/share usr/local/src "
+        "run/lock var/cache var/lib var/lock var/log var/run var/spool var/tmp"
+    ).split()
+)
+# Refused with everything inside them. /bin, /sbin, /lib and /lib64 are links into /usr on Ubuntu
+# and Debian, so ``pwd -P`` answers with these.
+_SYSTEM_TREE = re.compile(
+    r"(?:boot|proc|sys|(?:usr/)?(?:bin|sbin|lib|lib32|lib64|libx32)|usr/(?:libexec|games))(?:/|$)"
 )
 _HOME_FORMS = re.compile(r"(?:~|\$HOME|\$\{HOME\})(?:/|$)")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
@@ -365,7 +379,7 @@ def assert_remote_root(remote_path: str) -> str:
 def assert_delete_target(remote_path: str) -> None:
     """``delete`` removes files, so it refuses the targets where that would hurt most: ``/``, the
     login (home) directory in any spelling, a home directory such as ``/home/<user>`` or
-    ``/root``, and the top-level system folders. The path is checked after cleaning it up."""
+    ``/root``, and the system folders. The path is checked after cleaning it up."""
 
     def refuse() -> None:
         raise SyncError(
@@ -382,7 +396,8 @@ def assert_delete_target(remote_path: str) -> None:
         refuse()
     segments = [s for s in cleaned.split("/") if s]
     if cleaned.startswith("/"):
-        if len(segments) == 1 and segments[0] in _SYSTEM_FOLDERS:
+        joined = "/".join(segments)
+        if joined in _SYSTEM_FOLDERS or _SYSTEM_TREE.match(joined):
             refuse()
         if segments[0] == "home" and len(segments) == 2:
             refuse()
@@ -401,14 +416,10 @@ def assert_pull_path(path: str) -> str:
             f"A pull path cannot contain a backslash: {json.dumps(path)}. Use / as the separator."
         )
     if path.startswith("/"):
-        raise SyncError(
-            f"A pull path must be relative to the remote folder: {json.dumps(path)}."
-        )
+        raise SyncError(f"A pull path must be relative to the remote folder: {json.dumps(path)}.")
     clean = _normalize(path)
     if clean == ".." or clean.startswith("../"):
-        raise SyncError(
-            f"A pull path cannot go outside the remote folder: {json.dumps(path)}."
-        )
+        raise SyncError(f"A pull path cannot go outside the remote folder: {json.dumps(path)}.")
     if clean == ".":
         raise SyncError(
             "A pull path cannot be the whole remote folder. Name the files or folders to copy back."
@@ -915,9 +926,7 @@ def _write_in_folder(folder_fd: int, name: str, rel: str, chunks: Iterable[bytes
         raise
 
 
-def _accepted_listing(
-    find_output: str, wanted: Sequence[str]
-) -> tuple[list[str], dict[str, str]]:
+def _accepted_listing(find_output: str, wanted: Sequence[str]) -> tuple[list[str], dict[str, str]]:
     """The files of a ``find`` listing that a pull may copy, and the ones left behind with why.
 
     The Cube wrote the listing, so it is not trusted. It is compared with the paths that were

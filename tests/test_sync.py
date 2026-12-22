@@ -1051,9 +1051,7 @@ def test_a_sync_error_is_an_ssh_error():
 
 
 @needs_tools
-def test_delete_refuses_a_folder_that_is_a_link_to_the_login_directory(
-    shell, project, server
-):
+def test_delete_refuses_a_folder_that_is_a_link_to_the_login_directory(shell, project, server):
     (server.home / "keep.txt").write_text("K")
     (server.home / "app").symlink_to(server.home)
     folder = project({"a.txt": "A"})
@@ -1073,3 +1071,82 @@ def test_delete_refuses_a_folder_that_is_a_link_to_a_system_folder(shell, projec
 
     with pytest.raises(SyncError, match="system folder"):
         shell.files.sync(folder, str(server.home / "sys"), delete=True)
+
+
+@pytest.mark.parametrize(
+    "target",
+    [
+        "/usr/bin",
+        "/usr/sbin",
+        "/usr/lib",
+        "/usr/lib64",
+        "/usr/lib32",
+        "/usr/libx32",
+        "/usr/libexec",
+        "/usr/lib/systemd",
+        "/usr/bin/x",
+        "//usr//bin/",
+        "/srv/../usr/lib",
+        "/usr/local",
+        "/usr/local/bin",
+        "/usr/local/lib",
+        "/usr/share",
+        "/usr/include",
+        "/usr/src",
+        "/usr/games",
+        "/var/lib",
+        "/var/log",
+        "/var/cache",
+        "/var/spool",
+        "/var/run",
+        "/var/lock",
+        "/run/lock",
+        "/boot/efi",
+        "/proc/1",
+        "/sys/kernel",
+        "/lib32",
+        "/libx32",
+        "/mnt",
+        "/media",
+        "/snap",
+        "/lost+found",
+    ],
+)
+def test_the_system_folders_under_usr_and_var_are_refused(target):
+    with pytest.raises(SyncError, match="system folder"):
+        assert_delete_target(target)
+
+
+@pytest.mark.parametrize(
+    "target",
+    [
+        "/opt",
+        "/srv",
+        "/usr/src/app",
+        "/usr/share/nginx/html",
+        "/usr/local/app",
+        "/var/www/app",
+        "/var/lib/myapp",
+        "/opt/app",
+        "/srv/app",
+        "/mnt/data/app",
+        "usr/bin",
+        "lib",
+    ],
+)
+def test_a_project_folder_beside_the_system_folders_is_allowed(target):
+    assert_delete_target(target)
+
+
+# On Ubuntu and Debian /bin, /sbin, /lib and /lib64 are links into /usr, so ``pwd -P`` answers
+# with the /usr path. max_delete=0 keeps the test harmless if the guard ever lets one through.
+@needs_tools
+@pytest.mark.parametrize("target", ["/bin", "/sbin", "/lib", "/lib64"])
+def test_delete_refuses_a_folder_that_is_a_link_into_usr(shell, project, server, target):
+    if not Path(target).is_dir():
+        pytest.skip(f"no {target} on this machine")
+    link = server.home / f"link{target[1:]}"
+    link.symlink_to(target)
+
+    with pytest.raises(SyncError, match="system folder"):
+        shell.files.sync(project({"a.txt": "A"}), str(link), delete=True, max_delete=0)
