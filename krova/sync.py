@@ -655,6 +655,21 @@ def _delete_candidates(
     return sorted(p for p in candidates if p not in ignored)
 
 
+def _assert_real_delete_target(transport: SyncTransport, root: str, remote_path: str) -> None:
+    """The spelling check of ``assert_delete_target`` is only a preflight: the list and the
+    removals run with ``cwd=root``, and ``cd`` follows a link, so check where it really lands."""
+    real = _must(transport.exec("pwd -P", cwd=root), f"resolve {root} on the Cube").strip()
+    home = _must(
+        transport.exec('cd -- "${HOME:-/}" && pwd -P'), "find the login directory on the Cube"
+    ).strip()
+    assert_delete_target(real)
+    if home and real == home:
+        raise SyncError(
+            f"Refusing to delete files in {safe_text(json.dumps(remote_path))}: it is (or leads "
+            f"to) the login directory, {safe_text(json.dumps(real))}."
+        )
+
+
 def _push_directory(
     transport: SyncTransport,
     local_dir: str,
@@ -684,6 +699,7 @@ def _push_directory(
         # not even by creating the folder. A folder that is not there has nothing to delete.
         probe = root if root.startswith("/") else f"./{root}"
         if transport.exec(f"test -d {_q(probe)}").exit_code == 0:
+            _assert_real_delete_target(transport, root, remote_path)
             deleted = _delete_candidates(transport, root, local_root, local, excluded)
         if len(deleted) > max_delete:
             raise SyncError(

@@ -1044,3 +1044,32 @@ def test_a_failing_command_on_the_cube_is_a_sync_error_with_the_reason(shell, pr
 
 def test_a_sync_error_is_an_ssh_error():
     assert issubclass(SyncError, SshError)
+
+
+# The spelling of the remote folder is only a preflight: ``cd`` follows a link, so the delete is
+# checked again where it really lands (pushDirectory in the Node SDK).
+
+
+@needs_tools
+def test_delete_refuses_a_folder_that_is_a_link_to_the_login_directory(
+    shell, project, server
+):
+    (server.home / "keep.txt").write_text("K")
+    (server.home / "app").symlink_to(server.home)
+    folder = project({"a.txt": "A"})
+
+    with pytest.raises(SyncError, match="login directory"):
+        shell.files.sync(folder, str(server.home / "app"), delete=True)
+
+    assert (server.home / "keep.txt").exists()
+    assert not (server.home / "a.txt").exists(), "a refused delete changes nothing on the Cube"
+
+
+@needs_tools
+def test_delete_refuses_a_folder_that_is_a_link_to_a_system_folder(shell, project, server):
+    # /usr is not writable by the test user and the refusal comes before anything is listed.
+    (server.home / "sys").symlink_to("/usr")
+    folder = project({"a.txt": "A"})
+
+    with pytest.raises(SyncError, match="system folder"):
+        shell.files.sync(folder, str(server.home / "sys"), delete=True)

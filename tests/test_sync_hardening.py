@@ -50,6 +50,9 @@ class ScriptedTransport:
         self.commands.append(command)
         if command.startswith("test -d"):
             return RunResult(stdout="", stderr="", exit_code=0 if self.exists else 1)
+        if command.endswith("pwd -P"):  # where the project folder and the login directory are
+            where = "/home/u/app" if cwd else "/home/u"
+            return RunResult(stdout=f"{where}\n", stderr="", exit_code=0)
         out = self.stdout if self.stdout is not None else "".join(f"{p}\0" for p in self.listing)
         return RunResult(stdout=out, stderr=self.stderr, exit_code=self.exit_code)
 
