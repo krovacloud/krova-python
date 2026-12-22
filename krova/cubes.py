@@ -968,7 +968,9 @@ class Cubes:
         limit that applies depends on the Cube: a Sandbox must fit in the Sandbox Pool and
         stay within the largest Sandbox, and a monthly Cube moves between its five sizes. The
         API answers 400 for an out-of-range size, a size above that limit, a host without room or
-        no change at all, and 409 while a resize is already queued. A resize up of a Cube billed
+        no change at all, and 409 while a resize is already queued or a backup of the Cube is
+        running (code ``snapshot_in_progress``; a size decrease of a monthly Cube is still
+        accepted then). A resize up of a Cube billed
         monthly charges the price difference at once, so it needs ``billing.manage`` as well (a
         key limited to one Cube is refused), and it raises ``CycleEndedError`` after its paid
         cycle ended until the renewal runs (a resize down is still accepted). The billing
@@ -1166,7 +1168,8 @@ class Cubes:
         chance to unmount, so the next start may run a filesystem check. A forced power off while
         another power off is queued or running for the Cube is refused with 409 and code
         ``power_off_in_progress``; a graceful one in that case is accepted and covered by the
-        queued one.
+        queued one. While a backup of the Cube is running, any power off is refused with 409 and
+        code ``snapshot_in_progress``: try again in a few minutes.
         """
         body = PostSpacesSpaceIdCubesCubeIdPowerOffBody(force=True) if force else UNSET
         self._transport.call(

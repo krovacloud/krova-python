@@ -77,7 +77,7 @@ with Krova() as krova:
 | `krova.cubes.list_page(page=None, limit=None, labels=None)` | One page (the API returns 10 by default, at most 100), as a `CubePage` with `cubes`, `page`, `limit`, `total` and `total_pages`. |
 | `krova.cubes.update(id, **fields)` | Change any of `name`, `termination_protection`, `idle_timeout_minutes`, `delete_after`, `sandbox`, `labels`, `delete_when_stopped`, `idle_action`, `auto_snapshots` and `backup_on_delete`; only what you pass is sent, and `None` clears the nullable ones. |
 | `krova.cubes.rename(id, name)` | Rename the Cube and return it. |
-| `krova.cubes.resize(id, vcpu=..., ram_gb=..., disk_gb=...)` | Queue a resize of the sizes you pass. Returns the queued job: `job_id`, `is_live`, `requires_restart`, `previous` and `requested`. |
+| `krova.cubes.resize(id, vcpu=..., ram_gb=..., disk_gb=...)` | Queue a resize of the sizes you pass. Returns the queued job: `job_id`, `is_live`, `requires_restart`, `previous` and `requested`. While a backup of the Cube is running, a resize is refused with status 409 and code `snapshot_in_progress` and nothing changes or is charged (a size decrease of a monthly Cube is still accepted): try again in a few minutes. |
 | `krova.cubes.set_idle_timeout(id, minutes)` | Set the idle auto-stop timeout (10 to 10080 minutes), or pass `None` to turn it off. |
 | `krova.cubes.set_delete_after(id, minutes)` | Set the deletion deadline (5 to 43200 minutes from now), or pass `None` to remove it. Calling it again is the keep-alive. |
 | `krova.cubes.extend_delete_after(id, minutes)` | Move the deletion deadline later, to `minutes` from now. Raises `ExtendRefusedError`, and changes nothing, when the Cube has no deadline or the new one would be sooner than the current one; use `set_delete_after` for those. |
@@ -87,7 +87,7 @@ with Krova() as krova:
 | `krova.cubes.ssh(id)` | Read the Cube's SSH host, port, user and host keys. |
 | `krova.cubes.set_ssh_port(id, cube_port)` | Set the port inside the Cube that SSH forwards to (default 22). This is not the host port you connect to. |
 | `krova.cubes.connect(id, private_key=...)` | Open an SSH connection to run commands and move files. |
-| `krova.cubes.power_off(id, force=False)` | Power the Cube off; `force=True` kills the process without waiting for a graceful shutdown. |
+| `krova.cubes.power_off(id, force=False)` | Power the Cube off; `force=True` kills the process without waiting for a graceful shutdown. While a backup of the Cube is running, a power-off (forced or not) is refused with status 409 and code `snapshot_in_progress` and nothing changes: try again in a few minutes. |
 | `krova.cubes.wake(id)` | Start a stopped Cube. |
 | `krova.cubes.pause(id)` | Pause a running Cube with its memory: it frees its CPU and RAM (a paused Sandbox gives them back to the pool; a monthly Cube keeps its price). Returns at once; the Cube reads `stopping` and then `paused`. |
 | `krova.cubes.resume(id)` | Resume a paused Cube where it left off. Returns at once; the Cube reads `booting` and then `running`, so follow it with `cube.wait_until_running()`. |

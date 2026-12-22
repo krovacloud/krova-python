@@ -20,8 +20,9 @@ class PostSpacesSpaceIdCubesCubeIdPowerOffResponse409:
     Attributes:
         error (str):  Example: A power-off is already queued or running for this Cube. Wait for it to finish, then force
             a stop if the Cube is still running..
-        code (PostSpacesSpaceIdCubesCubeIdPowerOffResponse409Code | Unset): Present only when `force` met a power-off
-            that is already queued or running.
+        code (PostSpacesSpaceIdCubesCubeIdPowerOffResponse409Code | Unset): `power_off_in_progress` is present only when
+            `force` met a power-off that is already queued or running. `snapshot_in_progress` is present when a backup of
+            the Cube is running; try again in a few minutes.
     """
 
     error: str
