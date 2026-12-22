@@ -4,6 +4,7 @@ import sys
 
 import pytest
 
+import krova.sandbox.up as sandbox_up_module
 from krova import RunResult, RunTimeoutError
 
 
@@ -63,3 +64,17 @@ skip_on_macos_bsd_chmod = pytest.mark.skipif(
     sys.platform == "darwin",
     reason="BSD chmod has no --; the command targets Linux Cubes",
 )
+
+
+@pytest.fixture(autouse=True)
+def one_idempotency_window(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``sandbox_up`` puts the 10-minute window of the clock into its derived Idempotency-Key, so
+    two calls that straddle a boundary send different keys. A test that runs ``up`` twice means two
+    runs inside one window: hold the window still. Tests of the window pass ``now_ms``."""
+    real = sandbox_up_module.idempotency_key_for
+
+    def pinned(space_id, spec, ssh_public_key, now_ms=None):
+        now = 1_000_000 * 600_000 if now_ms is None else now_ms
+        return real(space_id, spec, ssh_public_key, now_ms=now)
+
+    monkeypatch.setattr(sandbox_up_module, "idempotency_key_for", pinned)
