@@ -219,3 +219,72 @@ def test_an_error_keeps_the_response_headers_in_any_case(sleeps):
 
 def test_an_error_the_sdk_raises_itself_has_empty_headers():
     assert len(KrovaError("no response").headers) == 0
+
+
+# A 503 is not proof that nothing was done, so a call that creates a Cube or moves money is sent
+# again only when the server can recognize the repeat (mayRetry in the Node SDK).
+
+MONEY_CALLS = [
+    ("POST", "/spaces/spc_1/cubes"),
+    ("PUT", "/spaces/spc_1/pool"),
+    ("POST", "/spaces/spc_1/cubes/cub_1/promote"),
+    ("POST", "/spaces/spc_1/cubes/cub_1/convert"),
+    ("POST", "/spaces/spc_1/cubes/cub_1/migrate"),
+    ("POST", "/spaces/spc_1/cubes/cub_1/resize"),
+]
+
+
+def busy_then_ok(status: int = 503) -> tuple[Krova, Recorder]:
+    return client_for(json_response(status, {"error": "busy"}), ok())
+
+
+@pytest.mark.parametrize(("method", "path"), MONEY_CALLS)
+def test_a_503_on_a_money_call_without_a_key_is_not_sent_again(sleeps, method, path):
+    client, rec = busy_then_ok()
+
+    assert client.request(method, path, json={}).status_code == 503
+
+    assert len(rec.requests) == 1
+
+
+@pytest.mark.parametrize(("method", "path"), MONEY_CALLS)
+def test_a_503_on_a_money_call_with_a_key_is_sent_again(sleeps, method, path):
+    client, rec = busy_then_ok()
+
+    client.request(method, path, json={}, headers={"Idempotency-Key": "k1"})
+
+    assert len(rec.requests) == 2
+
+
+@pytest.mark.parametrize(("method", "path"), MONEY_CALLS)
+def test_a_429_on_a_money_call_is_still_sent_again(sleeps, method, path):
+    client, rec = busy_then_ok(429)
+
+    client.request(method, path, json={})
+
+    assert len(rec.requests) == 2
+
+
+def test_a_pool_change_with_a_request_id_is_sent_again_after_a_503(sleeps):
+    client, rec = busy_then_ok()
+
+    client.request("PUT", "/spaces/spc_1/pool", json={"vcpu": 2, "requestId": "request-1"})
+
+    assert len(rec.requests) == 2
+
+
+def test_the_typed_calls_follow_the_same_rule(sleeps):
+    client, rec = busy_then_ok()
+
+    with pytest.raises(KrovaError):
+        client.cubes.promote("cub_1")
+
+    assert len(rec.requests) == 1
+
+
+def test_a_503_on_a_read_of_the_cube_list_or_pool_is_sent_again(sleeps):
+    client, rec = busy_then_ok()
+
+    client.request("GET", "/spaces/spc_1/pool")
+
+    assert len(rec.requests) == 2

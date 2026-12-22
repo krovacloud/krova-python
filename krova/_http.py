@@ -5,6 +5,8 @@ from __future__ import annotations
 import datetime
 import email.utils
 import math
+import json
+import re
 import time
 from typing import Any, Literal, Protocol
 from urllib.parse import unquote, urlsplit
@@ -19,9 +21,39 @@ API_PATH = "/api/v1"
 
 # The same numbers as retryMiddleware in the Node SDK (packages/sdk/src/client.ts).
 RETRYABLE_STATUSES = frozenset({429, 503})
+# The calls that create a Cube or move money: create, set the Sandbox Pool, promote, convert,
+# migrate and resize (MONEY_PATH in the Node SDK).
+_MONEY_PATH = re.compile(
+    r"/spaces/[^/]+/(?:cubes|pool)/?$"
+    r"|/spaces/[^/]+/cubes/[^/]+/(?:promote|convert|migrate|resize)/?$"
+)
 DEFAULT_MAX_RETRIES = 2
 BASE_BACKOFF_SECONDS = 0.5
 MAX_BACKOFF_SECONDS = 10.0
+
+
+def may_retry(request: httpx.Request, status: int) -> bool:
+    """Whether to send ``request`` again after ``status``, by the Node SDK's ``mayRetry`` rule.
+
+    A 429 is answered before anything runs, so it is always safe. A 503 is not proof that nothing
+    was done, so a call that creates a Cube or moves money is repeated only when the server can
+    recognize the repeat: an ``Idempotency-Key``, or the ``requestId`` of a pool change.
+    """
+    if status not in RETRYABLE_STATUSES:
+        return False
+    if status == 429 or request.method in ("GET", "HEAD"):
+        return True
+    if not _MONEY_PATH.search(request.url.path):
+        return True
+    if request.headers.get("idempotency-key", "").strip():
+        return True
+    if request.method != "PUT":
+        return False
+    try:
+        request_id = json.loads(request.content).get("requestId")
+    except (ValueError, AttributeError):
+        return False
+    return isinstance(request_id, str) and request_id != ""
 
 
 def parse_retry_after(value: str | None) -> float | None:
@@ -155,15 +187,15 @@ class Transport:
         return self._send({"method": method.upper(), "url": path, **kwargs})
 
     def _send(self, request: dict[str, Any]) -> httpx.Response:
-        """Send the request, and send it again after a 429 or 503, as the Node SDK does.
+        """Send the request, and send it again after a 429 or 503 when ``may_retry`` allows it.
 
-        Both statuses mean the API did not do the work, and a request sent again is the same
-        request, with the same body and ``Idempotency-Key``. Network errors are not retried.
+        A request sent again is the same request, with the same body and ``Idempotency-Key``.
+        Network errors are not retried.
         """
         client = self._client.get_httpx_client()
         response = client.request(**request)
         for attempt in range(1, self._max_retries + 1):
-            if response.status_code not in RETRYABLE_STATUSES:
+            if not may_retry(response.request, response.status_code):
                 break
             backoff = min(BASE_BACKOFF_SECONDS * 2 ** (attempt - 1), MAX_BACKOFF_SECONDS)
             retry_after = parse_retry_after(response.headers.get("retry-after"))
