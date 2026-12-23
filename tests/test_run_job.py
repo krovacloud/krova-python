@@ -442,3 +442,31 @@ def test_the_module_does_not_keep_the_generated_key(client, cubes, project):
     run_job(client, spec(project), "true")
 
     assert not any("PRIVATE KEY" in str(value) for value in vars(jobs_module).values())
+
+
+@skip_on_macos_bsd_chmod
+def test_a_dropped_connection_is_reported_and_nothing_is_pulled(client, cubes, project, server):
+    def drop(_text: str) -> None:
+        for transport in server.transports:
+            transport.close()
+
+    steps: list[str] = []
+
+    result = run_job(
+        client,
+        spec(project),
+        "echo started; sleep 2",
+        pull=["a.txt"],
+        on_stdout=drop,
+        on_status=steps.append,
+    )
+
+    assert result.connection_lost is True and result.exit_code == -1
+    assert result.pulled is None and result.pull_error is None
+    assert result.deleted is True and cubes.deleted == ["cube-1"]
+    assert any("lost the connection" in s for s in steps)
+
+
+@skip_on_macos_bsd_chmod
+def test_a_run_that_ends_normally_is_not_connection_lost(client, project):
+    assert run_job(client, spec(project), "exit 3").connection_lost is False

@@ -117,6 +117,7 @@ class RunJobResult:
     delete_error: str | None = None
     pulled: SyncResult | None = None
     pull_error: str | None = None
+    connection_lost: bool = False
 
 
 def _positive_int(name: str, value: object) -> int:
@@ -298,9 +299,12 @@ def run_job(
             "stdout": ran.stdout,
             "stderr": ran.stderr,
             "sync": synced,
+            "connection_lost": ran.connection_lost,
         }
+        if ran.connection_lost:
+            status(f"lost the connection to Cube {cube_id} while the command was running")
 
-        if pull_paths:
+        if pull_paths and not ran.connection_lost:
             status(f"pulling {', '.join(pull_paths)}")
             try:
                 result["pulled"] = shell.files.sync(local_dir, remote_path, pull=pull_paths)
