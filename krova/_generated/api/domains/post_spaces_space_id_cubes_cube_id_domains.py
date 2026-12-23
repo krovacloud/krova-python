@@ -121,7 +121,10 @@ def sync_detailed(
     """Attach a custom domain to a Cube
 
      Attaches a domain and optionally configures any per-domain proxy settings at the same time. Settings
-    can also be changed later via PATCH.
+    can also be changed later via PATCH. A wildcard (`*.example.com`) is created only once the space has
+    proved it owns the parent domain: until then the request answers 409 with the TXT record to publish
+    (in `error`, and as `errorMeta.recordHost` and `errorMeta.recordValue`), nothing is created, and the
+    same request is sent again after publishing it.
 
     Args:
         space_id (str):
@@ -168,7 +171,10 @@ def sync(
     """Attach a custom domain to a Cube
 
      Attaches a domain and optionally configures any per-domain proxy settings at the same time. Settings
-    can also be changed later via PATCH.
+    can also be changed later via PATCH. A wildcard (`*.example.com`) is created only once the space has
+    proved it owns the parent domain: until then the request answers 409 with the TXT record to publish
+    (in `error`, and as `errorMeta.recordHost` and `errorMeta.recordValue`), nothing is created, and the
+    same request is sent again after publishing it.
 
     Args:
         space_id (str):
@@ -209,7 +215,10 @@ async def asyncio_detailed(
     """Attach a custom domain to a Cube
 
      Attaches a domain and optionally configures any per-domain proxy settings at the same time. Settings
-    can also be changed later via PATCH.
+    can also be changed later via PATCH. A wildcard (`*.example.com`) is created only once the space has
+    proved it owns the parent domain: until then the request answers 409 with the TXT record to publish
+    (in `error`, and as `errorMeta.recordHost` and `errorMeta.recordValue`), nothing is created, and the
+    same request is sent again after publishing it.
 
     Args:
         space_id (str):
@@ -254,7 +263,10 @@ async def asyncio(
     """Attach a custom domain to a Cube
 
      Attaches a domain and optionally configures any per-domain proxy settings at the same time. Settings
-    can also be changed later via PATCH.
+    can also be changed later via PATCH. A wildcard (`*.example.com`) is created only once the space has
+    proved it owns the parent domain: until then the request answers 409 with the TXT record to publish
+    (in `error`, and as `errorMeta.recordHost` and `errorMeta.recordValue`), nothing is created, and the
+    same request is sent again after publishing it.
 
     Args:
         space_id (str):

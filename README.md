@@ -77,7 +77,7 @@ with Krova() as krova:
 | `krova.cubes.list_page(page=None, limit=None, labels=None)` | One page (the API returns 10 by default, at most 100), as a `CubePage` with `cubes`, `page`, `limit`, `total` and `total_pages`. |
 | `krova.cubes.update(id, **fields)` | Change any of `name`, `termination_protection`, `idle_timeout_minutes`, `delete_after`, `sandbox`, `labels`, `delete_when_stopped`, `idle_action`, `auto_snapshots` and `backup_on_delete`; only what you pass is sent, and `None` clears the nullable ones. |
 | `krova.cubes.rename(id, name)` | Rename the Cube and return it. |
-| `krova.cubes.resize(id, vcpu=..., ram_gb=..., disk_gb=...)` | Queue a resize of the sizes you pass. Returns the queued job: `job_id`, `is_live`, `requires_restart`, `previous` and `requested`. While a backup of the Cube is running, a resize is refused with status 409 and code `snapshot_in_progress` and nothing changes or is charged (a size decrease of a monthly Cube is still accepted): try again in a few minutes. |
+| `krova.cubes.resize(id, vcpu=..., ram_gb=..., disk_gb=...)` | Queue a resize of the sizes you pass. Returns `state`, `job_id`, `is_live`, `requires_restart`, `previous` and `requested`. Making a monthly Cube smaller queues nothing: `state` is `scheduled`, `job_id` is `None` and `scheduled_for` is the end of the paid cycle. While a backup of the Cube is running, a resize is refused with status 409 and code `snapshot_in_progress` and nothing changes or is charged (a size decrease of a monthly Cube is still accepted): try again in a few minutes. |
 | `krova.cubes.set_idle_timeout(id, minutes)` | Set the idle auto-stop timeout (10 to 10080 minutes), or pass `None` to turn it off. |
 | `krova.cubes.set_delete_after(id, minutes)` | Set the deletion deadline (5 to 43200 minutes from now), or pass `None` to remove it. Calling it again is the keep-alive. |
 | `krova.cubes.extend_delete_after(id, minutes)` | Move the deletion deadline later, to `minutes` from now. Raises `ExtendRefusedError`, and changes nothing, when the Cube has no deadline or the new one would be sooner than the current one; use `set_delete_after` for those. |
@@ -294,6 +294,8 @@ A template is a snapshot with `is_template` true, so retention and automatic pru
 Everything below takes the Cube id first where it belongs to a Cube. A failed call raises `KrovaError`, see [Errors](#errors).
 
 Domains. `create` returns the domain and the DNS records you must publish. Every setting is optional and is a keyword on both `create` and `update`: `security_headers_mode`, `response_header_timeout_secs`, `response_header_overrides`, `request_header_overrides`, `max_request_body_mb`, `cors_config`, `origin_scheme`, `proxy_protocol`, `confirm_mixed_proxy_protocol`, `response_compression`, `ip_allow_list`, `ip_deny_list`, `basic_auth_user` and `basic_auth_password`. `None` clears the nullable ones.
+
+A wildcard is added only after the space has proved it owns the parent domain: until then `create` raises `KrovaError` with status 409, nothing is created, and the TXT record to publish is in `error.body["errorMeta"]` (`recordHost`, `recordValue`). Publish it and call `create` again. A domain another space holds is refused the same way.
 
 ```python
 created = krova.domains.create(cube.id, domain="app.example.com", port=3000, response_compression=True)

@@ -636,3 +636,27 @@ def test_insecure_http_can_be_opted_into_for_a_test_server():
 
     assert client.base_url == "http://staging.example.test:9000"
     assert url == "http://staging.example.test:9000/api/v1/spaces/spc_1/cubes/cub_1"
+
+
+def test_resize_reports_a_queued_job_as_queued():
+    client, _ = make_client(json_response(200, RESIZE_RESPONSE))
+
+    result = client.cubes.resize("cub_1", vcpu=4)
+
+    assert (result.state, result.scheduled_for) == ("queued", None)
+
+
+def test_resize_of_a_monthly_cube_made_smaller_is_scheduled_with_no_job():
+    scheduled = {
+        **RESIZE_RESPONSE,
+        "state": "scheduled",
+        "jobId": None,
+        "scheduledFor": "2027-01-15T00:00:00.000Z",
+    }
+    client, _ = make_client(json_response(200, scheduled))
+
+    result = client.cubes.resize("cub_1", vcpu=1)
+
+    assert (result.state, result.job_id) == ("scheduled", None)
+    assert result.scheduled_for is not None
+    assert result.scheduled_for.isoformat() == "2027-01-15T00:00:00+00:00"

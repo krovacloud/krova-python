@@ -242,16 +242,22 @@ class CubeSize:
 class ResizeResult:
     """The answer to a resize request. The change itself is applied by a background job.
 
+    A monthly Cube made smaller queues nothing: ``state`` is ``"scheduled"``, ``job_id`` is
+    ``None`` and ``scheduled_for`` is the end of its paid cycle, when the smaller size and price
+    take effect. Otherwise ``state`` is ``"queued"``.
+
     The Cube keeps its current size until ``cube.refresh()`` shows the new one. ``is_live`` means
     the change applies with no restart; ``requires_restart`` is the inverse: the Cube is restarted
     to apply it.
     """
 
-    job_id: str
+    job_id: str | None
     is_live: bool
     requires_restart: bool
     previous: CubeSize
     requested: CubeSize
+    state: str = "queued"
+    scheduled_for: datetime.datetime | None = None
 
     @classmethod
     def _from_generated(cls, data: PostSpacesSpaceIdCubesCubeIdResizeResponse200) -> ResizeResult:
@@ -261,6 +267,8 @@ class ResizeResult:
             requires_restart=data.requires_restart,
             previous=CubeSize(data.previous.vcpu, data.previous.ram_gb, data.previous.disk_gb),
             requested=CubeSize(data.requested.vcpu, data.requested.ram_gb, data.requested.disk_gb),
+            state=data.state.value,
+            scheduled_for=None if isinstance(data.scheduled_for, Unset) else data.scheduled_for,
         )
 
 
