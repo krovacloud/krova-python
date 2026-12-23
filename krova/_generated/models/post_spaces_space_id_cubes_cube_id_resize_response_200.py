@@ -1,14 +1,17 @@
 from __future__ import annotations
 
+import datetime
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, Self, TypeVar
+from typing import TYPE_CHECKING, Any, Self, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
+from dateutil.parser import isoparse
 
 from ..models.post_spaces_space_id_cubes_cube_id_resize_response_200_state import (
     PostSpacesSpaceIdCubesCubeIdResizeResponse200State,
 )
+from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.post_spaces_space_id_cubes_cube_id_resize_response_200_previous import (
@@ -31,21 +34,25 @@ class PostSpacesSpaceIdCubesCubeIdResizeResponse200:
 
     Attributes:
         success (bool):
-        state (PostSpacesSpaceIdCubesCubeIdResizeResponse200State):
-        job_id (str):
+        state (PostSpacesSpaceIdCubesCubeIdResizeResponse200State): `scheduled` is a monthly Cube made smaller: nothing
+            is queued until the cycle ends.
+        job_id (None | str): Null when `state` is `scheduled`.
         is_live (bool): True when the resize is applied with no restart.
         requires_restart (bool): The inverse of `isLive`.
         previous (PostSpacesSpaceIdCubesCubeIdResizeResponse200Previous):
         requested (PostSpacesSpaceIdCubesCubeIdResizeResponse200Requested):
+        scheduled_for (datetime.datetime | Unset): When `state` is `scheduled`: the end of the paid cycle, when the
+            smaller size and price take effect.
     """
 
     success: bool
     state: PostSpacesSpaceIdCubesCubeIdResizeResponse200State
-    job_id: str
+    job_id: None | str
     is_live: bool
     requires_restart: bool
     previous: PostSpacesSpaceIdCubesCubeIdResizeResponse200Previous
     requested: PostSpacesSpaceIdCubesCubeIdResizeResponse200Requested
+    scheduled_for: datetime.datetime | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -53,6 +60,7 @@ class PostSpacesSpaceIdCubesCubeIdResizeResponse200:
 
         state = self.state.value
 
+        job_id: None | str
         job_id = self.job_id
 
         is_live = self.is_live
@@ -62,6 +70,10 @@ class PostSpacesSpaceIdCubesCubeIdResizeResponse200:
         previous = self.previous.to_dict()
 
         requested = self.requested.to_dict()
+
+        scheduled_for: str | Unset = UNSET
+        if not isinstance(self.scheduled_for, Unset):
+            scheduled_for = self.scheduled_for.isoformat()
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -76,6 +88,8 @@ class PostSpacesSpaceIdCubesCubeIdResizeResponse200:
                 "requested": requested,
             }
         )
+        if scheduled_for is not UNSET:
+            field_dict["scheduledFor"] = scheduled_for
 
         return field_dict
 
@@ -93,7 +107,12 @@ class PostSpacesSpaceIdCubesCubeIdResizeResponse200:
 
         state = PostSpacesSpaceIdCubesCubeIdResizeResponse200State(d.pop("state"))
 
-        job_id = d.pop("jobId")
+        def _parse_job_id(data: object) -> None | str:
+            if data is None:
+                return data
+            return cast(None | str, data)
+
+        job_id = _parse_job_id(d.pop("jobId"))
 
         is_live = d.pop("isLive")
 
@@ -107,6 +126,13 @@ class PostSpacesSpaceIdCubesCubeIdResizeResponse200:
             d.pop("requested")
         )
 
+        _scheduled_for = d.pop("scheduledFor", UNSET)
+        scheduled_for: datetime.datetime | Unset
+        if isinstance(_scheduled_for, Unset):
+            scheduled_for = UNSET
+        else:
+            scheduled_for = isoparse(_scheduled_for)
+
         post_spaces_space_id_cubes_cube_id_resize_response_200 = cls(
             success=success,
             state=state,
@@ -115,6 +141,7 @@ class PostSpacesSpaceIdCubesCubeIdResizeResponse200:
             requires_restart=requires_restart,
             previous=previous,
             requested=requested,
+            scheduled_for=scheduled_for,
         )
 
         post_spaces_space_id_cubes_cube_id_resize_response_200.additional_properties = d
