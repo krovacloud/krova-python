@@ -24,6 +24,7 @@ from typing import Any, Protocol
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ed25519
 
+from ._resume import resume_paused
 from .errors import (
     HostKeyMismatchError,
     PrivateKeyError,
@@ -44,6 +45,7 @@ class _CubesLike(Protocol):
     def ssh(self, cube_id: str) -> Any: ...
     def connect(self, cube_id: str, **kwargs: Any) -> CubeShell: ...
     def delete(self, cube_id: str) -> None: ...
+    def resume(self, cube_id: str) -> Any: ...
 
 
 class _ClientLike(Protocol):
@@ -251,6 +253,10 @@ def run_job(
 
         # One deadline for "running" and then for sshd to take a connection.
         deadline = time.monotonic() + wait_timeout
+        # Only a Cube that was given can be paused; a new one never is.
+        if not created and cube.state == "paused":
+            status(f"resuming Cube {cube_id}")
+            resume_paused(client.cubes, cube_id)
         status(f"waiting for Cube {cube_id}")
         cube.wait_until_running(
             timeout=wait_timeout,

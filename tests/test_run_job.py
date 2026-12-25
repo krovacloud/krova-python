@@ -39,6 +39,7 @@ class FakeCube:
         self.id = cube_id
         self.delete_at = "2026-12-07T00:00:00Z"
         self._cubes = cubes
+        self.state = cubes.state
 
     def wait_until_running(self, timeout=300.0, *, poll_interval=1.0, max_interval=10.0):
         self._cubes.waits.append(timeout)
@@ -63,6 +64,11 @@ class FakeCubes:
         self.connect_errors: list[BaseException] = []
         self.ssh_ready_after = 0
         self.ssh_calls = 0
+        self.state = "running"
+        self.resumed: list[str] = []
+
+    def resume(self, cube_id):
+        self.resumed.append(cube_id)
 
     def create(self, **kwargs):
         if self.create_error is not None:
@@ -470,3 +476,14 @@ def test_a_dropped_connection_is_reported_and_nothing_is_pulled(client, cubes, p
 @skip_on_macos_bsd_chmod
 def test_a_run_that_ends_normally_is_not_connection_lost(client, project):
     assert run_job(client, spec(project), "exit 3").connection_lost is False
+
+
+def test_resumes_a_paused_cube_it_was_given(client, cubes, project, server):
+    cubes.state = "paused"
+    key, _ = jobs_module._generate_key()
+
+    result = run_job(client, spec(project, image=None, cube_id="cube-1", private_key=key), "true")
+
+    assert result.exit_code == 0
+    assert cubes.resumed == ["cube-1"]
+    assert cubes.deleted == []

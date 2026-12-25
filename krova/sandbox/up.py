@@ -20,6 +20,7 @@ from dataclasses import dataclass, field, replace
 from types import FrameType
 from typing import Any
 
+from .._resume import resume_paused
 from ..errors import (
     BillingRefusedError,
     HostKeyMismatchError,
@@ -205,7 +206,10 @@ def _describe(error: BaseException) -> str:
 
 
 def _wait_running(client: Any, cube: Any, *, poll_interval: float, timeout: float) -> Any:
+    """Wait for the Cube to be running: a paused one is resumed (never cold started) and a stopped
+    one is woken."""
     deadline = time.monotonic() + timeout
+    resumed = woken = False
     while True:
         if cube.state == "running":
             return cube
@@ -213,10 +217,29 @@ def _wait_running(client: Any, cube: Any, *, poll_interval: float, timeout: floa
             data = cube.data.last_error
             why = f" ({data.message})" if data is not None else ""
             raise SandboxError(f"The Cube is in the {cube.state} state{why}.")
+        # The API claims the Cube (booting) before it answers a resume, so these two are final.
+        if resumed and cube.state == "paused":
+            raise SandboxError(
+                f"The resume did not happen: the Cube {cube.id} is paused again (its memory is "
+                "kept). Try again."
+            )
+        if resumed and cube.state == "stopped":
+            raise SandboxError(
+                f"The Cube {cube.id} ended stopped instead of resuming: its memory could not be "
+                "loaded, or it was powered off. Its disk is kept. Run sandbox up again to boot it "
+                "fresh."
+            )
         if time.monotonic() > deadline:
             raise SandboxError(
                 f"The Cube was not running after {round(timeout)}s (last state: {cube.state})."
             )
+        # A Cube that is pausing or powering off reads ``stopping``: it is started once settled.
+        if cube.state == "paused":
+            resume_paused(client.cubes, cube.id)
+            resumed = True
+        elif cube.state == "stopped" and not woken:
+            client.cubes.wake(cube.id)
+            woken = True
         time.sleep(poll_interval)
         cube = client.cubes.get(cube.id)
 
@@ -712,7 +735,8 @@ def sandbox_up(
     path to a Dockerfile of the supported subset; its image, baked files and setup replace the
     spec's (see ``apply_dockerfile``).
 
-    A second call finds the same Cube and makes no new one. A failure after this call made the Cube
+    A second call finds the same Cube and makes no new one: a stopped Cube is started and a paused
+    one is resumed with its memory. A failure after this call made the Cube
     deletes it, unless ``keep_on_failure``; Ctrl-C and SIGTERM do the same and then raise
     ``KeyboardInterrupt`` saying what became of the Cube. A required secret with no value,
     a secret shorter than 4 characters,
@@ -943,8 +967,6 @@ def sandbox_up(
         # ---- Boot ----
         phase = "boot"
         emit(UpEvent("boot", "start"))
-        if cube.state == "stopped":
-            client.cubes.wake(cube.id)
         cube = _wait_running(client, cube, poll_interval=poll_interval, timeout=boot_timeout)
         emit(UpEvent("boot", "done"))
 
