@@ -67,8 +67,9 @@ class Snapshots:
         """Take a snapshot of a Cube. It starts out ``pending``; poll ``list`` for its status.
 
         A running Cube keeps writing while its disk is read, so databases and other changing
-        files may not restore in a usable state. For a consistent copy, power off or pause the
-        Cube first and wait until the snapshot is ``complete``.
+        files may not restore in a usable state. For a consistent copy, pause the Cube first and
+        wait until the snapshot is ``complete``. Powering off also works, but deletes a Cube
+        that has ``delete_when_stopped`` on.
 
         An ``idempotency_key`` makes a retried create return the original snapshot.
         """
