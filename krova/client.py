@@ -162,10 +162,11 @@ class Krova:
         self.catalog = Catalog(self._transport)
 
     def guest(self, cube_id: str) -> CubeGuest:
-        """The exec and files API of one Cube: run commands and read and write files over HTTPS,
-        without SSH. It needs an API key created with that permission and a Cube the API is enabled
-        for; if not, each call raises ``GuestUnavailableError`` or another ``KrovaError`` that says
-        why, and SSH keeps working. Nothing is sent until the first call."""
+        """The exec and files API of one Cube (not generally available yet): run commands and read
+        and write files over HTTPS, without SSH. It needs an API key created with that permission
+        and a Cube the API is enabled for; if not, each call raises ``GuestUnavailableError`` or
+        another ``KrovaError`` that says why, and SSH keeps working. Nothing is sent until the
+        first call."""
         path = guest_path(self.space_id, cube_id)
         return CubeGuest(
             lambda: self._transport.request("POST", path),

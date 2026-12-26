@@ -12,8 +12,10 @@ from __future__ import annotations
 import base64
 import codecs
 import json
+import queue
 import re
 import secrets
+import threading
 import time
 from collections.abc import Callable, Generator, Iterator, Mapping, Sequence
 from dataclasses import dataclass
@@ -31,8 +33,13 @@ TOKEN_REUSE_SECONDS = 270.0
 TRANSFER_REUSE_SECONDS = 60.0
 # The host's limit for a command when none is given.
 DEFAULT_TIMEOUT_SECONDS = 60.0
-# Streams in a row that may end with nothing received before the outcome counts as unknown.
-MAX_DEAD_STREAMS = 3
+# Tries in a row that may bring nothing, with a longer wait before each, before a read gives up.
+MAX_DEAD_STREAMS = 4
+RETRY_WAIT_SECONDS = 0.5
+# After a call that changes something, these do not say whether the Cube did it.
+_MAY_HAVE_RUN = ("guest_unreachable", "outcome_unknown", "guest_exec_unavailable")
+# The POST calls that change nothing on the Cube.
+_READS = ("/files/stat", "/files/list", "/files/read")
 # A stream carries a ping every 15 seconds.
 READ_TIMEOUT_SECONDS = 60.0
 MAX_LINE_BYTES = 1024 * 1024
@@ -56,13 +63,14 @@ class GuestUnavailableError(KrovaError):
 
 
 class GuestUnknownOutcomeError(KrovaError):
-    """The connection to a command was lost and its status could not be read again. It may still
-    be running, or have succeeded or failed: check it with ``processes.get(process_id)``."""
+    """A command was sent and its status could not be read. It may still be running, have
+    succeeded or failed, or never have started: check it with ``processes.get(process_id)``.
+    ``__cause__`` says why."""
 
     def __init__(self, process_id: str, stdout: str = "", stderr: str = "") -> None:
         super().__init__(
-            f"The outcome of process {process_id} is unknown: its output stream ended without an "
-            "exit status.",
+            f"The outcome of process {process_id} is unknown: it may have run. Check it before you "
+            "run it again.",
             code="outcome_unknown",
         )
         self.process_id = process_id
@@ -121,9 +129,17 @@ def _unreachable(cause: Exception) -> KrovaError:
 
 def _passing(error: KrovaError) -> bool:
     """A failure after which the same process may still be read."""
-    if isinstance(error, GuestUnavailableError):
-        return False
-    return error.code in ("guest_unreachable", "invalid_token") or error.status in (429, 503, 504)
+    if error.code in ("guest_unreachable", "api_unreachable", "invalid_token"):
+        return True
+    return error.status is not None and (error.status == 429 or error.status >= 500)
+
+
+def _answer(response: httpx.Response) -> Any:
+    """The JSON of an answer. An answer cut short is a failed connection."""
+    try:
+        return response.json()
+    except ValueError as err:
+        raise _unreachable(err) from err
 
 
 def _check_id(process_id: str) -> str:
@@ -220,25 +236,28 @@ class GuestProcesses:
         if name is not None:
             body["name"] = name
         try:
-            started = self._guest._send("POST", "/processes", json=body).json()
+            started = _answer(self._guest._send("POST", "/processes", json=body))
         except KrovaError as err:
-            # The first try was refused for its token and the retry found our own process, or
-            # the host does not know whether it started: the id we sent tells.
-            ours = err.code == "outcome_unknown" or (id is None and err.code == "process_exists")
-            if not ours:
+            # The process may have started: the id we sent tells.
+            ours = id is None and err.code == "process_exists"
+            if not ours and err.code not in _MAY_HAVE_RUN:
                 raise
             try:
                 return self.get(body["id"])
-            except KrovaError:
-                raise err from None
+            except KrovaError as check:
+                # The host answered that the daemon did not, and there is no such process: its own
+                # refusal.
+                if err.code == "guest_exec_unavailable" and check.code == "not_found":
+                    raise err from None
+                raise GuestUnknownOutcomeError(body["id"]) from err
         return GuestProcess(started["id"], started.get("pid"), name or "", "running", None, "")
 
     def list(self) -> list[GuestProcess]:
-        found = self._guest._send("GET", "/processes").json()["processes"]
+        found = _answer(self._guest._send("GET", "/processes"))["processes"]
         return [_process(item) for item in found]
 
     def get(self, process_id: str) -> GuestProcess:
-        return _process(self._guest._send("GET", f"/processes/{_check_id(process_id)}").json())
+        return _process(_answer(self._guest._send("GET", f"/processes/{_check_id(process_id)}")))
 
     def output(
         self,
@@ -255,7 +274,8 @@ class GuestProcesses:
     def signal(self, process_id: str, signal: str = "TERM") -> bool:
         """Send TERM, KILL, INT or HUP. False when the process had already ended."""
         path = f"/processes/{_check_id(process_id)}/signal"
-        return bool(self._guest._send("POST", path, json={"signal": signal}).json()["sent"])
+        response = self._guest._send("POST", path, json={"signal": signal})
+        return bool(_answer(response)["sent"])
 
     def remove(self, process_id: str) -> None:
         """Delete the record and output of a process that has ended."""
@@ -291,14 +311,14 @@ class GuestFiles:
         self._guest = guest
 
     def stat(self, path: str) -> FileInfo:
-        return _info(self._guest._send("POST", "/files/stat", json={"path": path}).json())
+        return _info(_answer(self._guest._send("POST", "/files/stat", json={"path": path})))
 
     def list(self, path: str, *, max_entries: int | None = None) -> list[FileInfo]:
         """The entries of a directory, sorted by name, at most 10000."""
         body: dict[str, Any] = {"path": path}
         if max_entries is not None:
             body["maxEntries"] = max_entries
-        answer = self._guest._send("POST", "/files/list", json=body).json()
+        answer = _answer(self._guest._send("POST", "/files/list", json=body))
         if answer["truncated"] and max_entries is None:
             raise KrovaError(
                 "The directory has too many entries to list whole. Pass max_entries to take the "
@@ -374,6 +394,7 @@ class CubeGuest:
         # A transport the caller gave is shared with their client, so it is not ours to close.
         self._owns_transport = transport is None
         self._access: tuple[str, str, float] | None = None
+        self._minting = threading.Lock()
         self.processes = GuestProcesses(self)
         self.files = GuestFiles(self)
 
@@ -388,10 +409,22 @@ class CubeGuest:
         self.close()
 
     def _token(self, max_age: float) -> tuple[str, str]:
-        if self._access is not None and time.monotonic() - self._access[2] < max_age:
-            return self._access[0], self._access[1]
+        with self._minting:
+            return self._token_locked(max_age)
+
+    def _token_locked(self, max_age: float) -> tuple[str, str]:
+        # Read once: a reader thread clears it, without the lock, when the host refuses it.
+        access = self._access
+        if access is not None and time.monotonic() - access[2] < max_age:
+            return access[0], access[1]
         issued = time.monotonic()
-        response = self._mint()
+        try:
+            response = self._mint()
+        except httpx.HTTPError as err:
+            # Nothing was sent to the Cube, so this is not ``guest_unreachable``.
+            raise KrovaError(
+                "The connection to the Krova API failed.", code="api_unreachable"
+            ) from err
         if not response.is_success:
             error = error_from_response(response)
             # A panel without this route answers 404 with no API error in it.
@@ -458,12 +491,24 @@ class CubeGuest:
                 )
             error = error_from_response(response)
             if not error.code:
+                # A proxy's 5xx after a change proves nothing: the Cube may have done it.
+                if response.status_code >= 500 and method != "GET" and path not in _READS:
+                    raise KrovaError(
+                        "The outcome is unknown: the operation may have run.",
+                        status=response.status_code,
+                        code="outcome_unknown",
+                    )
                 raise GuestUnavailableError(response.status_code)
             raise error
         raise AssertionError("unreachable")
 
     def _follow(
-        self, process_id: str, stream: str, offset: int, follow: bool
+        self,
+        process_id: str,
+        stream: str,
+        offset: int,
+        follow: bool,
+        stop: threading.Event | None = None,
     ) -> Generator[GuestOutputChunk, None, tuple[int | None, str | None] | None]:
         """One stream of a process. Returns ``(exit_code, signal)``, or ``None`` for a read
         without ``follow`` of a running process."""
@@ -471,6 +516,8 @@ class CubeGuest:
         while True:
             lost: KrovaError | str | None = None
             alive = False
+            if stop is not None and stop.is_set():
+                return None
             try:
                 response = self._send(
                     "GET",
@@ -479,6 +526,10 @@ class CubeGuest:
                     params={"stream": stream, "offset": offset, "follow": int(follow)},
                 )
                 for frame in _frames(response):
+                    # Checked on every frame, so that pings are enough to let a stream go.
+                    if stop is not None and stop.is_set():
+                        response.close()
+                        return None
                     kind = frame.get("type")
                     if kind == "exit":
                         return frame.get("exitCode"), frame.get("signal")
@@ -504,7 +555,61 @@ class CubeGuest:
                     raise lost
                 raise GuestUnknownOutcomeError(process_id)
             if dead:
-                time.sleep(dead * 0.25)
+                time.sleep(dead * RETRY_WAIT_SECONDS)
+
+    def _reattach(
+        self,
+        process_id: str,
+        captures: dict[str, _Capture],
+        failed: Callable[[Exception], Exception],
+    ) -> tuple[int | None, str | None] | None:
+        """Read both streams at once from where they stopped, until the process ends. The output is
+        handed over here, so callbacks run on the caller's thread and none runs after a failure."""
+        events: queue.Queue[tuple[str, str, Any]] = queue.Queue(maxsize=8)
+        stop = threading.Event()
+
+        def put(item: tuple[str, str, Any]) -> bool:
+            while not stop.is_set():
+                try:
+                    events.put(item, timeout=0.1)
+                    return True
+                except queue.Full:
+                    pass
+            return False
+
+        def read(name: str, offset: int) -> None:
+            chunks = self._follow(process_id, name, offset, True, stop)
+            try:
+                while True:
+                    try:
+                        chunk = next(chunks)
+                    except StopIteration as done:
+                        put((name, "end", done.value))
+                        return
+                    if not put((name, "data", chunk.data)):
+                        return
+            except Exception as error:
+                put((name, "error", error))
+            finally:
+                chunks.close()
+
+        for name, capture in captures.items():
+            threading.Thread(target=read, args=(name, capture.received), daemon=True).start()
+        ended: tuple[int | None, str | None] | None = None
+        running = len(captures)
+        try:
+            while running:
+                name, kind, value = events.get()
+                if kind == "data":
+                    captures[name].push(value)
+                elif kind == "error":
+                    raise failed(value)
+                else:
+                    ended = value
+                    running -= 1
+        finally:
+            stop.set()
+        return ended
 
     def run(
         self,
@@ -529,7 +634,9 @@ class CubeGuest:
         err = _Capture(on_stderr, keep_output_bytes)
 
         def unknown() -> GuestUnknownOutcomeError:
-            return GuestUnknownOutcomeError(process_id, out.text(), err.text())
+            error = GuestUnknownOutcomeError(process_id, out.text(), err.text())
+            error.__cause__ = attach
+            return error
 
         started = _now()
         ended: tuple[int | None, str | None] | None = None
@@ -544,40 +651,30 @@ class CubeGuest:
                 elif kind in ("stdout", "stderr") and "data" in frame:
                     (out if kind == "stdout" else err).push(base64.b64decode(frame["data"]))
             if ended is None:
-                attach = unknown()
+                attach = KrovaError("The output stream ended without an exit status.")
         except KrovaError as error:
             # Our own id already exists only when a try that was refused for its token started it.
             ours = id is None and error.code == "process_exists"
-            if not ours and error.code not in ("guest_unreachable", "outcome_unknown"):
+            if not ours and error.code not in _MAY_HAVE_RUN:
                 raise
             attach = error
 
         if ended is None:
-            try:
-                for name, capture in (("stdout", out), ("stderr", err)):
-                    chunks = self._follow(process_id, name, capture.received, True)
-                    while True:
-                        try:
-                            capture.push(next(chunks).data)
-                        except StopIteration as stop:
-                            ended = stop.value
-                            break
-            except KrovaError as error:
-                never_started = (
-                    error.code == "not_found"
-                    and attach is not None
-                    and attach.code == "guest_unreachable"
-                )
-                if never_started:
-                    raise attach from None
-                unsure = error.code in ("not_found", "guest_unreachable", "outcome_unknown")
-                # The command had started, so a host that stopped answering proves nothing.
-                gone = isinstance(error, GuestUnavailableError) and isinstance(
-                    attach, GuestUnknownOutcomeError
-                )
-                if unsure or gone:
-                    raise unknown() from error
-                raise
+
+            def failed(error: Exception) -> Exception:
+                # The host answered that the daemon did not, and there is no such process: its own
+                # refusal.
+                if (
+                    attach is not None
+                    and attach.code == "guest_exec_unavailable"
+                    and getattr(error, "code", None) == "not_found"
+                ):
+                    return attach
+                lost = unknown()
+                lost.__cause__ = error
+                return lost
+
+            ended = self._reattach(process_id, {"stdout": out, "stderr": err}, failed)
         if ended is None:
             raise unknown()
 

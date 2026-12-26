@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import base64
 import json
-from collections.abc import Callable
+import threading
+from collections.abc import Callable, Iterator
+from pathlib import Path
 
 import httpx
 import pytest
@@ -333,3 +335,209 @@ def test_closing_a_guest_leaves_the_callers_transport_open(stand: StandIn) -> No
     with Krova(api_key="kro_test", space_id="spc_1", transport=transport).guest("cube_1"):
         pass
     assert not transport.closed
+
+
+def record(process_id: str) -> dict:
+    return {"id": process_id, "pid": 9, "name": "", "state": "running", "exitCode": None}
+
+
+def id_of(request: httpx.Request) -> str:
+    return request.url.path.rsplit("/", 1)[-1]
+
+
+def test_an_uncoded_5xx_after_exec_is_checked_by_id(stand: StandIn) -> None:
+    stand.handler = lambda p, _r: httpx.Response(502) if p == "/exec" else stream(exit_frame(0))
+    assert client(stand).guest("cube_1").run("make").exit_code == 0
+
+
+def test_an_uncoded_5xx_after_a_change_is_unknown_and_a_read_is_unavailable(
+    stand: StandIn,
+) -> None:
+    stand.handler = lambda _p, _r: httpx.Response(502)
+    guest = client(stand).guest("cube_1")
+    for change in (
+        lambda: guest.files.write("a", "x"),
+        lambda: guest.files.mkdir("a"),
+        lambda: guest.files.remove("a"),
+        lambda: guest.files.move("a", "b"),
+        lambda: guest.processes.signal("p000000000001"),
+        lambda: guest.processes.remove("p000000000001"),
+    ):
+        with pytest.raises(KrovaError) as caught:
+            change()
+        assert (caught.value.code, caught.value.status) == ("outcome_unknown", 502)
+    with pytest.raises(GuestUnavailableError):
+        guest.files.stat("a")
+
+
+@pytest.mark.parametrize("failure", ["dropped", "502", "cut"])
+def test_processes_start_finds_what_did_start(stand: StandIn, failure: str) -> None:
+    def handler(_path: str, request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            return httpx.Response(200, json=record(id_of(request)))
+        if failure == "dropped":
+            raise httpx.RemoteProtocolError("dropped")
+        return httpx.Response(502) if failure == "502" else httpx.Response(201, content=b"{")
+
+    stand.handler = handler
+    started = client(stand).guest("cube_1").processes.start("serve")
+    assert started.id == body(stand.calls[0])["id"]
+    assert [c.method for c in stand.calls].count("POST") == 1
+
+
+def test_processes_start_carries_the_id_when_the_check_fails(stand: StandIn) -> None:
+    def handler(_path: str, request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            return refusal(404, "not_found")
+        raise httpx.RemoteProtocolError("dropped")
+
+    stand.handler = handler
+    with pytest.raises(GuestUnknownOutcomeError) as caught:
+        client(stand).guest("cube_1").processes.start("serve")
+    assert caught.value.process_id == body(stand.calls[0])["id"]
+
+
+def test_the_hosts_own_refusal_is_kept_when_there_is_no_process(stand: StandIn) -> None:
+    stand.handler = lambda _p, r: (
+        refusal(404, "not_found") if r.method == "GET" else refusal(503, "guest_exec_unavailable")
+    )
+    guest = client(stand).guest("cube_1")
+    for call in (lambda: guest.processes.start("serve"), lambda: guest.run("make")):
+        with pytest.raises(KrovaError) as caught:
+            call()
+        assert caught.value.code == "guest_exec_unavailable"
+
+
+def expiring(request: httpx.Request) -> httpx.Response:
+    return stream(start(), out(b"half"), {"type": "error", "code": "token_expired"})
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        httpx.Response(502, text="bad gateway"),
+        refusal(409, "cube_paused"),
+        httpx.Response(429, json={"error": "slow down"}),
+        httpx.RemoteProtocolError("dropped"),
+    ],
+)
+def test_a_token_that_cannot_be_renewed_keeps_the_id_and_output(
+    stand: StandIn, answer: httpx.Response | Exception
+) -> None:
+    down = False
+
+    def mint(request: httpx.Request) -> httpx.Response:
+        if down and request.url.path.endswith("/guest-access"):
+            if isinstance(answer, Exception):
+                raise answer
+            stand.mint_answer = answer
+        return stand(request)
+
+    def handler(_path: str, request: httpx.Request) -> httpx.Response:
+        nonlocal down
+        down = True
+        return expiring(request)
+
+    stand.handler = handler
+    krova = Krova(
+        api_key="kro_test", space_id="spc_1", transport=httpx.MockTransport(mint), max_retries=0
+    )
+    with pytest.raises(GuestUnknownOutcomeError) as caught:
+        krova.guest("cube_1").run("make")
+    assert caught.value.stdout == "half"
+    assert caught.value.process_id == body(stand.calls[0])["id"]
+    assert caught.value.__cause__ is not None
+
+
+def test_a_renewal_that_fails_once_is_retried(stand: StandIn) -> None:
+    failures: list[int] = []
+
+    def mint(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/guest-access") and stand.mints == 1 and not failures:
+            failures.append(1)
+            return httpx.Response(502)
+        return stand(request)
+
+    stand.handler = lambda p, r: expiring(r) if p == "/exec" else stream(exit_frame(0))
+    krova = Krova(
+        api_key="kro_test", space_id="spc_1", transport=httpx.MockTransport(mint), max_retries=0
+    )
+    assert krova.guest("cube_1").run("make").exit_code == 0
+
+
+def test_stderr_arrives_while_the_command_still_runs(stand: StandIn) -> None:
+    seen = threading.Event()
+
+    class Running(httpx.SyncByteStream):
+        """stdout of a command that ends only after its stderr has been delivered."""
+
+        def __iter__(self) -> Iterator[bytes]:
+            assert seen.wait(5), "stderr was not delivered while stdout was open"
+            yield json.dumps(exit_frame(0)).encode() + b"\n"
+
+    def handler(path: str, request: httpx.Request) -> httpx.Response:
+        if path == "/exec":
+            return stream()
+        if request.url.params["stream"] == "stdout":
+            return httpx.Response(200, stream=Running())
+        return stream(out(b"progress", name="stderr"), exit_frame(0))
+
+    stand.handler = handler
+    result = client(stand).guest("cube_1").run("make", on_stderr=lambda _t: seen.set())
+    assert result.stderr == "progress"
+
+
+def test_an_error_from_a_callback_is_not_wrapped(stand: StandIn) -> None:
+    stand.handler = lambda p, _r: stream() if p == "/exec" else stream(out(b"x"), exit_frame(0))
+
+    def boom(_text: str) -> None:
+        raise RuntimeError("boom")
+
+    with pytest.raises(RuntimeError, match="boom"):
+        client(stand).guest("cube_1").run("make", on_stdout=boom)
+
+
+def test_the_readme_says_the_api_is_not_generally_available() -> None:
+    readme = (Path(__file__).resolve().parent.parent / "README.md").read_text()
+    section = readme.split("### The exec and files API")[1].split("\n### ")[0]
+    assert "not generally available yet" in section
+
+
+def test_a_token_cleared_by_the_other_reader_does_not_crash(
+    stand: StandIn, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stand.handler = lambda _p, _r: httpx.Response(204)
+    guest = client(stand).guest("cube_1")
+    guest.files.mkdir("a")
+
+    def clearing() -> float:
+        guest._access, held = None, guest._access
+        return held[2] if held else 0.0
+
+    monkeypatch.setattr("krova.guest.time.monotonic", clearing)
+    guest.files.mkdir("b")
+
+
+def test_the_other_stream_is_closed_when_one_fails(stand: StandIn) -> None:
+    closed = threading.Event()
+
+    class Pings(httpx.SyncByteStream):
+        def __iter__(self) -> Iterator[bytes]:
+            for _ in range(500):
+                closed.wait(0.01)
+                yield b'{"type":"ping"}\n'
+
+        def close(self) -> None:
+            closed.set()
+
+    def handler(path: str, request: httpx.Request) -> httpx.Response:
+        if path == "/exec":
+            return stream()
+        if request.url.params["stream"] == "stdout":
+            return httpx.Response(200, stream=Pings())
+        return refusal(409, "cube_paused")
+
+    stand.handler = handler
+    with pytest.raises(GuestUnknownOutcomeError):
+        client(stand).guest("cube_1").run("make")
+    assert closed.wait(1), "the stdout stream stayed open"
