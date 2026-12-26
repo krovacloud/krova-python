@@ -323,7 +323,7 @@ for preview in krova.previews.list(cube.id):
 krova.previews.delete(cube.id, created.preview.id)
 ```
 
-TCP mappings and snapshots:
+TCP mappings and snapshots. A running Cube keeps writing while its disk is read, so databases and other changing files may not restore from a snapshot in a usable state. For a consistent copy, pause the Cube first and resume only once the snapshot is `complete`. Powering off also works, but deletes a Cube that has `delete_when_stopped` on.
 
 ```python
 mapping = krova.tcp_mappings.create(cube.id, cube_port=5432, label="db", whitelisted_ips=["203.0.113.7"])
