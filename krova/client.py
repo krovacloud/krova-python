@@ -18,6 +18,7 @@ from .backups import Backups, BackupShares
 from .catalog import Catalog
 from .cubes import Cubes
 from .domains import Domains
+from .guest import CubeGuest, guest_path
 from .imports import Imports
 from .pool import SandboxPool
 from .previews import Previews
@@ -135,6 +136,9 @@ class Krova:
         if not resolved_space:
             raise ValueError("No Space: pass space_id or set KROVA_SPACE_ID")
         self.space_id = resolved_space
+        self._timeout = timeout
+        self._http_transport = transport
+        self._allow_insecure = allow_insecure_base_url
         self.base_url = _resolve_base_url(base_url, allow_insecure=allow_insecure_base_url)
         self._transport = Transport(
             api_key=resolved_key,
@@ -156,6 +160,20 @@ class Krova:
         self.imports = Imports(self._transport, resolved_space, transport)
         self.webhooks = Webhooks(self._transport, resolved_space)
         self.catalog = Catalog(self._transport)
+
+    def guest(self, cube_id: str) -> CubeGuest:
+        """The exec and files API of one Cube (not generally available yet): run commands and read
+        and write files over HTTPS, without SSH. It needs an API key created with that permission
+        and a Cube the API is enabled for; if not, each call raises ``GuestUnavailableError`` or
+        another ``KrovaError`` that says why, and SSH keeps working. Nothing is sent until the
+        first call."""
+        path = guest_path(self.space_id, cube_id)
+        return CubeGuest(
+            lambda: self._transport.request("POST", path),
+            lambda url: _check_base_url(url, allow_insecure=self._allow_insecure),
+            timeout=self._timeout,
+            transport=self._http_transport,
+        )
 
     def get_space(self) -> Space:
         """The Space this API key is scoped to: its id, name and plan (``tier`` is ``None`` for a

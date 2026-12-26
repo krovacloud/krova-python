@@ -37,6 +37,15 @@ from .errors import (
     TerminationProtectedError,
     WaitTimeoutError,
 )
+from .guest import (
+    CubeGuest,
+    GuestOutputChunk,
+    GuestProcess,
+    GuestRunResult,
+    GuestRunTimeoutError,
+    GuestUnavailableError,
+    GuestUnknownOutcomeError,
+)
 from .imports import ImportPart
 from .jobs import RunJobResult, RunJobSpec, run_job
 from .pool import SandboxPool
@@ -74,6 +83,13 @@ from .webhook_verify import (
 from .webhooks import WebhookCreated
 
 __all__ = [
+    "CubeGuest",
+    "GuestOutputChunk",
+    "GuestProcess",
+    "GuestRunResult",
+    "GuestRunTimeoutError",
+    "GuestUnavailableError",
+    "GuestUnknownOutcomeError",
     "Cube",
     "build_docker_host",
     "default_docker_alias",

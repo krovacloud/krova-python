@@ -11,11 +11,12 @@ from __future__ import annotations
 from typing import Any
 
 from ..errors import RunTimeoutError
+from ..guest import GuestRunTimeoutError
 
 DEFAULT_MAX_OUTPUT_BYTES = 32 * 1024
 
 RUN_DESCRIPTION = (
-    "Run a shell command in a Krova Cube, a CPU-only Linux VM, over SSH. Returns the exit code, "
+    "Run a shell command in a Krova Cube, a CPU-only Linux VM. Returns the exit code, "
     "stdout and stderr. Each stream is cut at a size limit, and the result says when it was. "
     "Set cwd to choose the working directory and timeout (seconds) to stop a long command."
 )
@@ -44,8 +45,8 @@ class CubeToolbox:
     """Three tools bound to one ``CubeShell``: run a command, read a file, write a file.
 
     ``shell`` is anything with ``run(command, cwd=, timeout=)`` and ``files.read/write``, which
-    is what ``CubeShell`` offers. ``max_output_bytes`` caps stdout, stderr and a file read, each
-    on its own.
+    is what ``CubeShell`` (SSH) and ``CubeGuest`` (the exec and files API) offer.
+    ``max_output_bytes`` caps stdout, stderr and a file read, each on its own.
     """
 
     def __init__(self, shell: Any, *, max_output_bytes: int = DEFAULT_MAX_OUTPUT_BYTES) -> None:
@@ -65,7 +66,7 @@ class CubeToolbox:
     def run(self, command: str, cwd: str | None = None, timeout: float | None = None) -> str:
         try:
             result = self.shell.run(command, cwd=cwd, timeout=timeout)
-        except RunTimeoutError as exc:
+        except (RunTimeoutError, GuestRunTimeoutError) as exc:
             return "Error: the command timed out and was stopped.\n" + self._format(
                 "none", exc.stdout, exc.stderr
             )

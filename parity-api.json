@@ -1,0 +1,11 @@
+{
+  "about": "Features of the exec and files API. The data routes are served by the Cube's host, not by the REST API, and the route that issues the token is not in openapi.json while the API is being rolled out, so parity.json cannot list them. tests/test_parity_api.py checks every name here. The Node names are in krova-node, packages/cli/parity-api.json.",
+  "features": {
+    "exec": ["run"],
+    "processes": ["processes.start", "processes.list", "processes.get", "processes.output", "processes.signal", "processes.remove"],
+    "files.read": ["files.read"],
+    "files.write": ["files.write", "files.mkdir"],
+    "files.list": ["files.list", "files.stat"],
+    "files.remove": ["files.remove", "files.move"]
+  }
+}

@@ -84,6 +84,8 @@ class SandboxFixture:
     # Keys whose first request is still being processed: a create under one answers 409.
     in_flight_keys: set[str] = field(default_factory=set)
     # When set, every GET of one Cube answers this status.
+    resume_refusal: tuple[int, dict[str, Any]] | None = None
+    resume_ends: str = "running"
     fail_get_with: tuple[int, str] | None = None
     # When set, every PATCH (label update) answers this status.
     fail_patch_with: tuple[int, str] | None = None
@@ -363,6 +365,13 @@ def start_sandbox_fixture(home: Path, *, real: dict[str, Any] | None = None) -> 
                 return send(status, {"error": message})
             cube["operation"] = "deleting"
             return send(200, {"success": True, "cube": _wire(cube)})
+        if request.method == "POST" and sub == "/resume":
+            if fx.resume_refusal is not None:
+                status, payload = fx.resume_refusal
+                return send(status, payload)
+            # The API claims the Cube before it answers; the worker then ends it as resume_ends.
+            cube["state"] = fx.resume_ends
+            return send(200, {"success": True})
         if request.method == "POST" and sub == "/wake":
             cube["state"] = "running"
             return send(200, {"success": True})
