@@ -487,7 +487,7 @@ The bytes travel over your existing SSH connection with `cat` over exec channels
 
 ### Run one job on a throwaway Cube
 
-`run_job` creates a sandbox Cube, syncs a folder to it, runs one command with its output streamed, copies result files back and deletes the Cube, also when something fails or you press Ctrl-C.
+`run_job` creates a sandbox Cube, syncs a folder to it, runs one command with its output streamed, copies result files back and deletes the Cube, also when something fails or you press Ctrl-C. With `cube_id` it runs on a Cube you already have and never deletes it: a paused one is resumed, and it stays running and keeps billing after the job, because it is not paused again (`client.cubes.pause`).
 
 ```python
 from krova import RunJobSpec, run_job

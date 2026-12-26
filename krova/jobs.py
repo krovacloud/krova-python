@@ -24,8 +24,9 @@ from typing import Any, Protocol
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ed25519
 
-from ._resume import resume_paused
+from ._resume import resume_failure, resume_paused
 from .errors import (
+    CubeFailedError,
     HostKeyMismatchError,
     PrivateKeyError,
     RunJobError,
@@ -253,16 +254,36 @@ def run_job(
 
         # One deadline for "running" and then for sshd to take a connection.
         deadline = time.monotonic() + wait_timeout
-        # Only a Cube that was given can be paused; a new one never is.
-        if not created and cube.state == "paused":
-            status(f"resuming Cube {cube_id}")
-            resume_paused(client.cubes, cube_id)
+        # Only a Cube that was given can be pausing or paused; a new one never is. A pause that is
+        # under way reads ``stopping``: it is resumed once it has settled.
+        resumed = False
+        if not created:
+            while cube.state == "stopping":
+                if time.monotonic() >= deadline:
+                    raise WaitTimeoutError(
+                        f"Timed out after {wait_timeout:g}s waiting for Cube {cube_id} to be "
+                        "running (last state stopping).",
+                        cube_id=cube_id,
+                        state="stopping",
+                    )
+                time.sleep(spec.poll_interval)
+                cube = client.cubes.get(cube_id)
+            if cube.state == "paused":
+                status(f"resuming Cube {cube_id}")
+                resume_paused(client.cubes, cube_id)
+                resumed = True
         status(f"waiting for Cube {cube_id}")
-        cube.wait_until_running(
-            timeout=wait_timeout,
-            poll_interval=spec.poll_interval,
-            max_interval=max(spec.poll_interval, 10.0),
-        )
+        try:
+            cube.wait_until_running(
+                timeout=max(deadline - time.monotonic(), 0),
+                poll_interval=spec.poll_interval,
+                max_interval=max(spec.poll_interval, 10.0),
+            )
+        except CubeFailedError as error:
+            failed = resume_failure(cube_id, error.state) if resumed else None
+            if failed is None:
+                raise
+            raise CubeFailedError(failed, cube_id=cube_id, state=error.state) from None
         last = "not tried yet"
         while True:
             try:

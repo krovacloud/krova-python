@@ -20,7 +20,7 @@ from dataclasses import dataclass, field, replace
 from types import FrameType
 from typing import Any
 
-from .._resume import resume_paused
+from .._resume import resume_failure, resume_paused
 from ..errors import (
     BillingRefusedError,
     HostKeyMismatchError,
@@ -217,18 +217,10 @@ def _wait_running(client: Any, cube: Any, *, poll_interval: float, timeout: floa
             data = cube.data.last_error
             why = f" ({data.message})" if data is not None else ""
             raise SandboxError(f"The Cube is in the {cube.state} state{why}.")
-        # The API claims the Cube (booting) before it answers a resume, so these two are final.
-        if resumed and cube.state == "paused":
-            raise SandboxError(
-                f"The resume did not happen: the Cube {cube.id} is paused again (its memory is "
-                "kept). Try again."
-            )
-        if resumed and cube.state == "stopped":
-            raise SandboxError(
-                f"The Cube {cube.id} ended stopped instead of resuming: its memory could not be "
-                "loaded, or it was powered off. Its disk is kept. Run sandbox up again to boot it "
-                "fresh."
-            )
+        failed = resume_failure(cube.id, cube.state) if resumed else None
+        if failed is not None:
+            again = " Run sandbox up again to boot it fresh." if cube.state == "stopped" else ""
+            raise SandboxError(failed + again)
         if time.monotonic() > deadline:
             raise SandboxError(
                 f"The Cube was not running after {round(timeout)}s (last state: {cube.state})."
