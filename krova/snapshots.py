@@ -68,7 +68,7 @@ class Snapshots:
 
         A running Cube keeps writing while its disk is read, so databases and other changing
         files may not restore in a usable state. For a consistent copy, pause the Cube first and
-        wait until the snapshot is ``complete``. Powering off also works, but deletes a Cube
+        resume only once the snapshot is ``complete``. Powering off also works, but deletes a Cube
         that has ``delete_when_stopped`` on.
 
         An ``idempotency_key`` makes a retried create return the original snapshot.
