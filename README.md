@@ -506,6 +506,33 @@ The new Cube is created with `sandbox=True` and a delete deadline of `delete_aft
 
 The result is a `RunJobResult` with `exit_code`, `stdout`, `stderr`, `sync`, `pulled`, `pull_error`, `cube_id`, `created`, `deleted`, `kept`, `delete_at`, `delete_error` and `connection_lost`. A failing command is a normal result: its exit code comes back and the Cube is still deleted. If the connection drops while the command runs, `connection_lost` is true, `exit_code` is -1 and nothing is pulled. A failed pull is reported in `pull_error` and never changes `exit_code`. If deleting the Cube fails, `delete_error` says so, because the Cube then still bills until its deadline. A failure after the Cube was made raises `RunJobError` (with `cube_id`, `deleted`, `delete_error`, and the real error as `__cause__`); Ctrl-C deletes the Cube and then raises `KeyboardInterrupt`. Everything that can be checked is checked before the Cube is created, because a Cube bills.
 
+### The exec and files API (without SSH)
+
+**The exec and files API is not generally available yet: it is off on krova.cloud, and no API key can be given the permission it needs. Until then these calls report that it is not available; SSH works as before.**
+
+`client.guest(cube_id)` runs commands and moves files over HTTPS, with a short-lived token that Krova issues for one Cube. It needs no SSH key. It works only where the API is enabled for the Cube, and only with an API key that was created with permission to run commands and access files. It is a separate surface: everything above keeps using SSH.
+
+```python
+from krova import GuestUnavailableError
+
+try:
+    with client.guest(cube_id) as guest:
+        result = guest.run(["ls", "-la"], cwd="/srv")
+        guest.files.write("hello.txt", "hello")
+        process = guest.processes.start("npm start", cwd="/srv/app")
+        for chunk in guest.processes.output(process.id, follow=True):
+            print(chunk.data.decode(errors="replace"), end="")
+except GuestUnavailableError:
+    ...  # Not enabled or not reachable for this Cube, and nothing was run: use SSH.
+```
+
+- `run` takes `cwd`, `env`, `stdin` (up to 1 MiB), `timeout` (seconds, default 60, at most 24 hours), `on_stdout`, `on_stderr` and `keep_output_bytes`. A string runs through the user's shell; a list runs without one. `exit_code` is -1 when a signal ended the command. A long command is read again from where it stopped when a token expires or the connection drops. If its status cannot be read, for example because the token cannot be renewed, `run` raises `GuestUnknownOutcomeError`, which carries `process_id` and the output so far, and never reports success. Check that process before you run the command again, also over SSH.
+- `guest.processes`: `start`, `list`, `get`, `output`, `signal` and `remove`. A process does not depend on your connection.
+- `guest.files`: `stat`, `list`, `read`, `write` (up to 100 MiB), `mkdir`, `remove` and `move`. Paths are literal; relative ones start in the login user's home. A transfer must finish before its token ends (at most 5 minutes), so use SFTP for large files.
+- A `KrovaError` with code `outcome_unknown` means the operation may have happened: check before you repeat it. `run` and `processes.start` check by the process id themselves.
+- Commands, files and processes act as the Cube's login user. A call never wakes or resumes a Cube.
+- The agent framework tools below also take a `guest` where they take a shell.
+
 ### Docker on a Cube
 
 The `-docker` images ship Docker. `docker_host` returns what your local `docker` command needs to run on a Cube instead of your machine. It writes nothing and never touches your `~/.ssh/config`.
@@ -523,7 +550,7 @@ Docker runs the system `ssh` and cannot add `-i`, `-F` or `-o`, so the URL names
 
 ### What goes over SSH, and what does not
 
-Exec, files, sync, `run_job`, `docker_host` and the phases of `sandbox_up` (the env, secrets and commands it runs on the Cube after the REST calls that create and find it) have no REST operation (decision B1: they go over the Cube's own SSH from your machine, never through a Krova API), so `parity.json`, which is keyed by `"METHOD /path"`, cannot list them. `parity-ssh.json` lists each one with its Python symbol and keywords and the Node function it matches, and `tests/test_parity_ssh.py` fails when one is renamed or dropped or the README stops documenting it. Python has no CLI, MCP server or AI SDK of its own.
+Exec, files, sync, `run_job`, `docker_host` and the phases of `sandbox_up` (the env, secrets and commands it runs on the Cube after the REST calls that create and find it) have no REST operation: they go over the Cube's own SSH from your machine (the exec and files API above is a separate surface with its own `parity-api.json`), so `parity.json`, which is keyed by `"METHOD /path"`, cannot list them. `parity-ssh.json` lists each one with its Python symbol and keywords and the Node function it matches, and `tests/test_parity_ssh.py` fails when one is renamed or dropped or the README stops documenting it. Python has no CLI, MCP server or AI SDK of its own.
 
 ### Live output
 
