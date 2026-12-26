@@ -1,7 +1,8 @@
 """Run commands and move files on a Cube over its own SSH.
 
-Krova has no exec or files API. Commands and files go straight from your process to the Cube's
-SSH server, with a private key you supply. The Cube's host keys come from the API
+This module uses SSH (``krova.guest`` is the separate exec and files API). Commands and files go
+straight from your process to the Cube's SSH server, with a private key you supply. The Cube's host
+keys come from the API
 (``cubes.ssh``) and are checked on every connection; there is no way to skip that check.
 """
 

@@ -46,7 +46,7 @@ from ._http import Transport
 
 
 class Snapshots:
-    """``client.snapshots``: point-in-time copies of a Space's Cubes."""
+    """``client.snapshots``: disk snapshots of a Space's Cubes."""
 
     def __init__(self, transport: Transport, space_id: str) -> None:
         self._transport = transport
@@ -65,6 +65,11 @@ class Snapshots:
         idempotency_key: str | None = None,
     ) -> Snapshot:
         """Take a snapshot of a Cube. It starts out ``pending``; poll ``list`` for its status.
+
+        A running Cube keeps writing while its disk is read, so databases and other changing
+        files may not restore in a usable state. For a consistent copy, pause the Cube first and
+        resume only once the snapshot is ``complete``. Powering off also works, but deletes a Cube
+        that has ``delete_when_stopped`` on.
 
         An ``idempotency_key`` makes a retried create return the original snapshot.
         """
