@@ -508,9 +508,9 @@ The result is a `RunJobResult` with `exit_code`, `stdout`, `stderr`, `sync`, `pu
 
 ### The exec and files API (without SSH)
 
-**The exec and files API is not generally available yet: it is off on krova.cloud, and no API key can be given the permission it needs. Until then these calls report that it is not available; SSH works as before.**
+**The exec and files API is live on krova.cloud.** It needs an API key created with the **Run commands and access files** permission (`exec_access`); a key without it is refused with 403 `exec_not_enabled_for_key`, and OAuth tokens cannot mint a token. The Cube must be running on a host with the guest gateway, and its image must have the guest daemon. SSH works as before.
 
-`client.guest(cube_id)` runs commands and moves files over HTTPS, with a short-lived token that Krova issues for one Cube. It needs no SSH key. It works only where the API is enabled for the Cube, and only with an API key that was created with permission to run commands and access files. It is a separate surface: everything above keeps using SSH.
+`client.guest(cube_id)` runs commands and moves files over HTTPS, with a short-lived token that Krova issues for one Cube (it lasts 5 minutes and works only for that Cube). It needs no SSH key. It is a separate surface: everything above keeps using SSH.
 
 ```python
 from krova import GuestUnavailableError
@@ -550,7 +550,7 @@ Docker runs the system `ssh` and cannot add `-i`, `-F` or `-o`, so the URL names
 
 ### What goes over SSH, and what does not
 
-Exec, files, sync, `run_job`, `docker_host` and the phases of `sandbox_up` (the env, secrets and commands it runs on the Cube after the REST calls that create and find it) have no REST operation: they go over the Cube's own SSH from your machine (the exec and files API above is a separate surface with its own `parity-api.json`), so `parity.json`, which is keyed by `"METHOD /path"`, cannot list them. `parity-ssh.json` lists each one with its Python symbol and keywords and the Node function it matches, and `tests/test_parity_ssh.py` fails when one is renamed or dropped or the README stops documenting it. Python has no CLI, MCP server or AI SDK of its own.
+The SSH-backed Python symbols — `CubeShell.run`, `CubeShell.spawn`, `CubeFiles.*`, `sync`, `run_job`, `docker_host` and the phases of `sandbox_up` (the env, secrets and commands it runs on the Cube after the REST calls that create and find it) — go over the Cube's own SSH from your machine and are not REST operations, so `parity.json`, which is keyed by `"METHOD /path"`, cannot list them. The exec and files API above is the REST-backed surface: its data routes are on the Cube's host, listed in `parity-api.json`, and its mint route is in `parity.json`. `parity-ssh.json` lists each SSH-backed symbol with its keywords and the Node function it matches, and `tests/test_parity_ssh.py` fails when one is renamed or dropped or the README stops documenting it. Python has no CLI, MCP server or AI SDK of its own.
 
 ### Live output
 

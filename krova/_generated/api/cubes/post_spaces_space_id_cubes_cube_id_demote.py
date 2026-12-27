@@ -138,9 +138,9 @@ def sync_detailed(
      Asks for a Cube with `billing: monthly` to move into the pool when its paid cycle ends, with no
     refund. It is refused now if the Cube is over the largest Sandbox (see `perCubeMaxCap` in GET
     /pricing) or the pool has no room, and the message names the dimension. It is checked again at the
-    end of the cycle: if the pool has no room then, the Cube stays a Cube and renews. Needs both
-    `cube.manage` and `billing.manage`, and writes an audit-log entry. A key limited to one Cube is
-    refused with 403 `forbidden_cube_scoped_key`.
+    end of the cycle: if the pool has no room then, the Cube stays a Cube and renews. Needs
+    `cube.manage`, `billing.manage` and `billing.view`, and writes an audit-log entry. A key limited to
+    one Cube is refused with 403 `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):
@@ -187,9 +187,9 @@ def sync(
      Asks for a Cube with `billing: monthly` to move into the pool when its paid cycle ends, with no
     refund. It is refused now if the Cube is over the largest Sandbox (see `perCubeMaxCap` in GET
     /pricing) or the pool has no room, and the message names the dimension. It is checked again at the
-    end of the cycle: if the pool has no room then, the Cube stays a Cube and renews. Needs both
-    `cube.manage` and `billing.manage`, and writes an audit-log entry. A key limited to one Cube is
-    refused with 403 `forbidden_cube_scoped_key`.
+    end of the cycle: if the pool has no room then, the Cube stays a Cube and renews. Needs
+    `cube.manage`, `billing.manage` and `billing.view`, and writes an audit-log entry. A key limited to
+    one Cube is refused with 403 `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):
@@ -230,9 +230,9 @@ async def asyncio_detailed(
      Asks for a Cube with `billing: monthly` to move into the pool when its paid cycle ends, with no
     refund. It is refused now if the Cube is over the largest Sandbox (see `perCubeMaxCap` in GET
     /pricing) or the pool has no room, and the message names the dimension. It is checked again at the
-    end of the cycle: if the pool has no room then, the Cube stays a Cube and renews. Needs both
-    `cube.manage` and `billing.manage`, and writes an audit-log entry. A key limited to one Cube is
-    refused with 403 `forbidden_cube_scoped_key`.
+    end of the cycle: if the pool has no room then, the Cube stays a Cube and renews. Needs
+    `cube.manage`, `billing.manage` and `billing.view`, and writes an audit-log entry. A key limited to
+    one Cube is refused with 403 `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):
@@ -277,9 +277,9 @@ async def asyncio(
      Asks for a Cube with `billing: monthly` to move into the pool when its paid cycle ends, with no
     refund. It is refused now if the Cube is over the largest Sandbox (see `perCubeMaxCap` in GET
     /pricing) or the pool has no room, and the message names the dimension. It is checked again at the
-    end of the cycle: if the pool has no room then, the Cube stays a Cube and renews. Needs both
-    `cube.manage` and `billing.manage`, and writes an audit-log entry. A key limited to one Cube is
-    refused with 403 `forbidden_cube_scoped_key`.
+    end of the cycle: if the pool has no room then, the Cube stays a Cube and renews. Needs
+    `cube.manage`, `billing.manage` and `billing.view`, and writes an audit-log entry. A key limited to
+    one Cube is refused with 403 `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):

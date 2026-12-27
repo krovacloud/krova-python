@@ -139,8 +139,8 @@ def sync_detailed(
     the full monthly price of its size is charged now (plan credit first, then the balance, then the
     saved card for a shortfall) and a new cycle starts. It is refused while the Cube has an auto-delete
     option set (`deleteAfter`, `deleteWhenStopped` or `idleAction: delete`); the message names the
-    option. Needs both `cube.manage` and `billing.manage`, and writes an audit-log entry. A key limited
-    to one Cube is refused with 403 `forbidden_cube_scoped_key`.
+    option. Needs `cube.manage`, `billing.manage` and `billing.view`, and writes an audit-log entry. A
+    key limited to one Cube is refused with 403 `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):
@@ -188,8 +188,8 @@ def sync(
     the full monthly price of its size is charged now (plan credit first, then the balance, then the
     saved card for a shortfall) and a new cycle starts. It is refused while the Cube has an auto-delete
     option set (`deleteAfter`, `deleteWhenStopped` or `idleAction: delete`); the message names the
-    option. Needs both `cube.manage` and `billing.manage`, and writes an audit-log entry. A key limited
-    to one Cube is refused with 403 `forbidden_cube_scoped_key`.
+    option. Needs `cube.manage`, `billing.manage` and `billing.view`, and writes an audit-log entry. A
+    key limited to one Cube is refused with 403 `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):
@@ -231,8 +231,8 @@ async def asyncio_detailed(
     the full monthly price of its size is charged now (plan credit first, then the balance, then the
     saved card for a shortfall) and a new cycle starts. It is refused while the Cube has an auto-delete
     option set (`deleteAfter`, `deleteWhenStopped` or `idleAction: delete`); the message names the
-    option. Needs both `cube.manage` and `billing.manage`, and writes an audit-log entry. A key limited
-    to one Cube is refused with 403 `forbidden_cube_scoped_key`.
+    option. Needs `cube.manage`, `billing.manage` and `billing.view`, and writes an audit-log entry. A
+    key limited to one Cube is refused with 403 `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):
@@ -278,8 +278,8 @@ async def asyncio(
     the full monthly price of its size is charged now (plan credit first, then the balance, then the
     saved card for a shortfall) and a new cycle starts. It is refused while the Cube has an auto-delete
     option set (`deleteAfter`, `deleteWhenStopped` or `idleAction: delete`); the message names the
-    option. Needs both `cube.manage` and `billing.manage`, and writes an audit-log entry. A key limited
-    to one Cube is refused with 403 `forbidden_cube_scoped_key`.
+    option. Needs `cube.manage`, `billing.manage` and `billing.view`, and writes an audit-log entry. A
+    key limited to one Cube is refused with 403 `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):

@@ -191,7 +191,7 @@ def test_the_preview_webhook_events_are_accepted_by_webhooks_create():
     ]
 
 
-REFUSED_PORTS = [22, 2019, 2822, 2823, 2824, 2825]
+REFUSED_PORTS = [22, 2019, 2822, 2823, 2824, 2825, 2826]
 
 
 def _refused_ports(text: str) -> list[int]:

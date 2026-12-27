@@ -132,20 +132,21 @@ def sync_detailed(
 ]:
     r"""Power off a running Cube
 
-     Queues a power-off. By default the guest is asked to shut down and given up to about 30 seconds to
-    unmount its disk before the process is killed. Send `force: true` to skip that wait and kill the
-    process at once: the guest gets no chance to unmount, so the next start may run a filesystem check.
-    The body is optional; with none the stop is graceful. The response carries `success: true` and the
-    Cube, in the same format as `GET` returns it. The change is applied by a background job, so
-    `cube.state` is the state at the moment of the response: a power-off still reads `running` and a
-    start still reads `stopped` until the job begins. Poll `GET` or use the Cube webhooks to follow it
-    to the end. The queue runs one stop per Cube, so a request with `force: true` while a power-off is
-    already queued or running for the Cube is refused with 409 and `code: \"power_off_in_progress\"`;
-    nothing is changed, so wait for that power-off to finish. A request without `force` in that case is
-    accepted and covered by the queued power-off. While a backup of the Cube is running (a snapshot
-    being created), the Cube is busy for a few minutes: a power-off, forced or not, is refused at once
-    with 409 and `code: \"snapshot_in_progress\"`, nothing is changed, so try again when the backup is
-    done.
+     Queues a power-off. A power-off sent to a stopped Cube that Krova is about to restart after its
+    server ran out of memory cancels that restart and answers 200. By default the guest is asked to shut
+    down and given up to about 30 seconds to unmount its disk before the process is killed. Send `force:
+    true` to skip that wait and kill the process at once: the guest gets no chance to unmount, so the
+    next start may run a filesystem check. The body is optional; with none the stop is graceful. The
+    response carries `success: true` and the Cube, in the same format as `GET` returns it. The change is
+    applied by a background job, so `cube.state` is the state at the moment of the response: a power-off
+    still reads `running` and a start still reads `stopped` until the job begins. Poll `GET` or use the
+    Cube webhooks to follow it to the end. The queue runs one stop per Cube, so a request with `force:
+    true` while a power-off is already queued or running for the Cube is refused with 409 and `code:
+    \"power_off_in_progress\"`; nothing is changed, so wait for that power-off to finish. A request
+    without `force` in that case is accepted and covered by the queued power-off. While a backup of the
+    Cube is running (a snapshot being created), the Cube is busy for a few minutes: a power-off, forced
+    or not, is refused at once with 409 and `code: \"snapshot_in_progress\"`, nothing is changed, so try
+    again when the backup is done.
 
     Args:
         space_id (str):
@@ -191,20 +192,21 @@ def sync(
 ):
     r"""Power off a running Cube
 
-     Queues a power-off. By default the guest is asked to shut down and given up to about 30 seconds to
-    unmount its disk before the process is killed. Send `force: true` to skip that wait and kill the
-    process at once: the guest gets no chance to unmount, so the next start may run a filesystem check.
-    The body is optional; with none the stop is graceful. The response carries `success: true` and the
-    Cube, in the same format as `GET` returns it. The change is applied by a background job, so
-    `cube.state` is the state at the moment of the response: a power-off still reads `running` and a
-    start still reads `stopped` until the job begins. Poll `GET` or use the Cube webhooks to follow it
-    to the end. The queue runs one stop per Cube, so a request with `force: true` while a power-off is
-    already queued or running for the Cube is refused with 409 and `code: \"power_off_in_progress\"`;
-    nothing is changed, so wait for that power-off to finish. A request without `force` in that case is
-    accepted and covered by the queued power-off. While a backup of the Cube is running (a snapshot
-    being created), the Cube is busy for a few minutes: a power-off, forced or not, is refused at once
-    with 409 and `code: \"snapshot_in_progress\"`, nothing is changed, so try again when the backup is
-    done.
+     Queues a power-off. A power-off sent to a stopped Cube that Krova is about to restart after its
+    server ran out of memory cancels that restart and answers 200. By default the guest is asked to shut
+    down and given up to about 30 seconds to unmount its disk before the process is killed. Send `force:
+    true` to skip that wait and kill the process at once: the guest gets no chance to unmount, so the
+    next start may run a filesystem check. The body is optional; with none the stop is graceful. The
+    response carries `success: true` and the Cube, in the same format as `GET` returns it. The change is
+    applied by a background job, so `cube.state` is the state at the moment of the response: a power-off
+    still reads `running` and a start still reads `stopped` until the job begins. Poll `GET` or use the
+    Cube webhooks to follow it to the end. The queue runs one stop per Cube, so a request with `force:
+    true` while a power-off is already queued or running for the Cube is refused with 409 and `code:
+    \"power_off_in_progress\"`; nothing is changed, so wait for that power-off to finish. A request
+    without `force` in that case is accepted and covered by the queued power-off. While a backup of the
+    Cube is running (a snapshot being created), the Cube is busy for a few minutes: a power-off, forced
+    or not, is refused at once with 409 and `code: \"snapshot_in_progress\"`, nothing is changed, so try
+    again when the backup is done.
 
     Args:
         space_id (str):
@@ -244,20 +246,21 @@ async def asyncio_detailed(
 ]:
     r"""Power off a running Cube
 
-     Queues a power-off. By default the guest is asked to shut down and given up to about 30 seconds to
-    unmount its disk before the process is killed. Send `force: true` to skip that wait and kill the
-    process at once: the guest gets no chance to unmount, so the next start may run a filesystem check.
-    The body is optional; with none the stop is graceful. The response carries `success: true` and the
-    Cube, in the same format as `GET` returns it. The change is applied by a background job, so
-    `cube.state` is the state at the moment of the response: a power-off still reads `running` and a
-    start still reads `stopped` until the job begins. Poll `GET` or use the Cube webhooks to follow it
-    to the end. The queue runs one stop per Cube, so a request with `force: true` while a power-off is
-    already queued or running for the Cube is refused with 409 and `code: \"power_off_in_progress\"`;
-    nothing is changed, so wait for that power-off to finish. A request without `force` in that case is
-    accepted and covered by the queued power-off. While a backup of the Cube is running (a snapshot
-    being created), the Cube is busy for a few minutes: a power-off, forced or not, is refused at once
-    with 409 and `code: \"snapshot_in_progress\"`, nothing is changed, so try again when the backup is
-    done.
+     Queues a power-off. A power-off sent to a stopped Cube that Krova is about to restart after its
+    server ran out of memory cancels that restart and answers 200. By default the guest is asked to shut
+    down and given up to about 30 seconds to unmount its disk before the process is killed. Send `force:
+    true` to skip that wait and kill the process at once: the guest gets no chance to unmount, so the
+    next start may run a filesystem check. The body is optional; with none the stop is graceful. The
+    response carries `success: true` and the Cube, in the same format as `GET` returns it. The change is
+    applied by a background job, so `cube.state` is the state at the moment of the response: a power-off
+    still reads `running` and a start still reads `stopped` until the job begins. Poll `GET` or use the
+    Cube webhooks to follow it to the end. The queue runs one stop per Cube, so a request with `force:
+    true` while a power-off is already queued or running for the Cube is refused with 409 and `code:
+    \"power_off_in_progress\"`; nothing is changed, so wait for that power-off to finish. A request
+    without `force` in that case is accepted and covered by the queued power-off. While a backup of the
+    Cube is running (a snapshot being created), the Cube is busy for a few minutes: a power-off, forced
+    or not, is refused at once with 409 and `code: \"snapshot_in_progress\"`, nothing is changed, so try
+    again when the backup is done.
 
     Args:
         space_id (str):
@@ -301,20 +304,21 @@ async def asyncio(
 ):
     r"""Power off a running Cube
 
-     Queues a power-off. By default the guest is asked to shut down and given up to about 30 seconds to
-    unmount its disk before the process is killed. Send `force: true` to skip that wait and kill the
-    process at once: the guest gets no chance to unmount, so the next start may run a filesystem check.
-    The body is optional; with none the stop is graceful. The response carries `success: true` and the
-    Cube, in the same format as `GET` returns it. The change is applied by a background job, so
-    `cube.state` is the state at the moment of the response: a power-off still reads `running` and a
-    start still reads `stopped` until the job begins. Poll `GET` or use the Cube webhooks to follow it
-    to the end. The queue runs one stop per Cube, so a request with `force: true` while a power-off is
-    already queued or running for the Cube is refused with 409 and `code: \"power_off_in_progress\"`;
-    nothing is changed, so wait for that power-off to finish. A request without `force` in that case is
-    accepted and covered by the queued power-off. While a backup of the Cube is running (a snapshot
-    being created), the Cube is busy for a few minutes: a power-off, forced or not, is refused at once
-    with 409 and `code: \"snapshot_in_progress\"`, nothing is changed, so try again when the backup is
-    done.
+     Queues a power-off. A power-off sent to a stopped Cube that Krova is about to restart after its
+    server ran out of memory cancels that restart and answers 200. By default the guest is asked to shut
+    down and given up to about 30 seconds to unmount its disk before the process is killed. Send `force:
+    true` to skip that wait and kill the process at once: the guest gets no chance to unmount, so the
+    next start may run a filesystem check. The body is optional; with none the stop is graceful. The
+    response carries `success: true` and the Cube, in the same format as `GET` returns it. The change is
+    applied by a background job, so `cube.state` is the state at the moment of the response: a power-off
+    still reads `running` and a start still reads `stopped` until the job begins. Poll `GET` or use the
+    Cube webhooks to follow it to the end. The queue runs one stop per Cube, so a request with `force:
+    true` while a power-off is already queued or running for the Cube is refused with 409 and `code:
+    \"power_off_in_progress\"`; nothing is changed, so wait for that power-off to finish. A request
+    without `force` in that case is accepted and covered by the queued power-off. While a backup of the
+    Cube is running (a snapshot being created), the Cube is busy for a few minutes: a power-off, forced
+    or not, is refused at once with 409 and `code: \"snapshot_in_progress\"`, nothing is changed, so try
+    again when the backup is done.
 
     Args:
         space_id (str):

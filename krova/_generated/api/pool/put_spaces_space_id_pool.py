@@ -159,8 +159,9 @@ def sync_detailed(
     refused while the space uses more than the new size. Sending 0 and 0 cancels the pool at the end of
     the period; nothing is deleted. `requestId` makes an increase idempotent: the same id never charges
     twice. The charge draws on the plan credit first, then the balance, then the saved card for any
-    shortfall. Needs the `billing.manage` permission, and writes an audit-log entry. A key limited to
-    one Cube is refused with 403 `forbidden_cube_scoped_key`.
+    shortfall. A refusal sent to a key whose member lacks `billing.view` carries no amounts. Needs the
+    `billing.manage` and `billing.view` permissions, and writes an audit-log entry. A key limited to one
+    Cube is refused with 403 `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):
@@ -212,8 +213,9 @@ def sync(
     refused while the space uses more than the new size. Sending 0 and 0 cancels the pool at the end of
     the period; nothing is deleted. `requestId` makes an increase idempotent: the same id never charges
     twice. The charge draws on the plan credit first, then the balance, then the saved card for any
-    shortfall. Needs the `billing.manage` permission, and writes an audit-log entry. A key limited to
-    one Cube is refused with 403 `forbidden_cube_scoped_key`.
+    shortfall. A refusal sent to a key whose member lacks `billing.view` carries no amounts. Needs the
+    `billing.manage` and `billing.view` permissions, and writes an audit-log entry. A key limited to one
+    Cube is refused with 403 `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):
@@ -259,8 +261,9 @@ async def asyncio_detailed(
     refused while the space uses more than the new size. Sending 0 and 0 cancels the pool at the end of
     the period; nothing is deleted. `requestId` makes an increase idempotent: the same id never charges
     twice. The charge draws on the plan credit first, then the balance, then the saved card for any
-    shortfall. Needs the `billing.manage` permission, and writes an audit-log entry. A key limited to
-    one Cube is refused with 403 `forbidden_cube_scoped_key`.
+    shortfall. A refusal sent to a key whose member lacks `billing.view` carries no amounts. Needs the
+    `billing.manage` and `billing.view` permissions, and writes an audit-log entry. A key limited to one
+    Cube is refused with 403 `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):
@@ -310,8 +313,9 @@ async def asyncio(
     refused while the space uses more than the new size. Sending 0 and 0 cancels the pool at the end of
     the period; nothing is deleted. `requestId` makes an increase idempotent: the same id never charges
     twice. The charge draws on the plan credit first, then the balance, then the saved card for any
-    shortfall. Needs the `billing.manage` permission, and writes an audit-log entry. A key limited to
-    one Cube is refused with 403 `forbidden_cube_scoped_key`.
+    shortfall. A refusal sent to a key whose member lacks `billing.view` carries no amounts. Needs the
+    `billing.manage` and `billing.view` permissions, and writes an audit-log entry. A key limited to one
+    Cube is refused with 403 `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):

@@ -170,8 +170,9 @@ def sync_detailed(
     queued for the same Cube is rejected with 409. When the host itself has no room for the requested
     size the 400 carries `code: \"insufficient_host_capacity\"` and the `dimension` that ran out. A
     resize of a monthly Cube to a bigger size charges the price difference at once, so it also needs
-    `billing.manage` and is refused with 403 for a key limited to one Cube; it is refused with 409
-    `capacity_full` when the fleet has no room to sell the growth, and nothing is charged.
+    `billing.manage` and `billing.view` and is refused with 403 for a key limited to one Cube; it is
+    refused with 409 `capacity_full` when the fleet has no room to sell the growth, and nothing is
+    charged. A suspended Cube is refused with 403 and nothing is charged.
 
     Args:
         space_id (str):
@@ -232,8 +233,9 @@ def sync(
     queued for the same Cube is rejected with 409. When the host itself has no room for the requested
     size the 400 carries `code: \"insufficient_host_capacity\"` and the `dimension` that ran out. A
     resize of a monthly Cube to a bigger size charges the price difference at once, so it also needs
-    `billing.manage` and is refused with 403 for a key limited to one Cube; it is refused with 409
-    `capacity_full` when the fleet has no room to sell the growth, and nothing is charged.
+    `billing.manage` and `billing.view` and is refused with 403 for a key limited to one Cube; it is
+    refused with 409 `capacity_full` when the fleet has no room to sell the growth, and nothing is
+    charged. A suspended Cube is refused with 403 and nothing is charged.
 
     Args:
         space_id (str):
@@ -288,8 +290,9 @@ async def asyncio_detailed(
     queued for the same Cube is rejected with 409. When the host itself has no room for the requested
     size the 400 carries `code: \"insufficient_host_capacity\"` and the `dimension` that ran out. A
     resize of a monthly Cube to a bigger size charges the price difference at once, so it also needs
-    `billing.manage` and is refused with 403 for a key limited to one Cube; it is refused with 409
-    `capacity_full` when the fleet has no room to sell the growth, and nothing is charged.
+    `billing.manage` and `billing.view` and is refused with 403 for a key limited to one Cube; it is
+    refused with 409 `capacity_full` when the fleet has no room to sell the growth, and nothing is
+    charged. A suspended Cube is refused with 403 and nothing is charged.
 
     Args:
         space_id (str):
@@ -348,8 +351,9 @@ async def asyncio(
     queued for the same Cube is rejected with 409. When the host itself has no room for the requested
     size the 400 carries `code: \"insufficient_host_capacity\"` and the `dimension` that ran out. A
     resize of a monthly Cube to a bigger size charges the price difference at once, so it also needs
-    `billing.manage` and is refused with 403 for a key limited to one Cube; it is refused with 409
-    `capacity_full` when the fleet has no room to sell the growth, and nothing is charged.
+    `billing.manage` and `billing.view` and is refused with 403 for a key limited to one Cube; it is
+    refused with 409 `capacity_full` when the fleet has no room to sell the growth, and nothing is
+    charged. A suspended Cube is refused with 403 and nothing is charged.
 
     Args:
         space_id (str):

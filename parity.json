@@ -125,6 +125,7 @@
     "body": { "cubePort": "cube_port" }
   },
   "GET /spaces/{spaceId}/cubes/{cubeId}/ssh": { "method": "cubes.ssh" },
+  "POST /spaces/{spaceId}/cubes/{cubeId}/guest-access": { "method": "guest" },
 
   "GET /spaces/{spaceId}/cubes/{cubeId}/previews": { "method": "previews.list" },
   "POST /spaces/{spaceId}/cubes/{cubeId}/previews": {

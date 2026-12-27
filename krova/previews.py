@@ -87,11 +87,11 @@ class Previews:
         the token for a cookie. Do not paste it into a command-line tool or script, where it
         lands in shell history and logs.
 
-        ``port`` is 1 to 65535; ports 22, 2019, 2822, 2823, 2824 and 2825 are refused, and so is a
-        Cube whose SSH port was changed. ``mode`` is ``"view"`` (the default) or ``"control"``: it
-        is metadata shown with the preview and restricts nothing. ``ttl_seconds`` is 60 to 604800
-        and defaults to 3600; the link stops working then. A Cube holds at most 25 previews, a
-        Space 100, and a Space can create 30 an hour.
+        ``port`` is 1 to 65535; ports 22, 2019, 2822, 2823, 2824, 2825 and 2826 are refused, and
+        so is a Cube whose SSH port was changed. ``mode`` is ``"view"`` (the default) or
+        ``"control"``: it is metadata shown with the preview and restricts nothing. ``ttl_seconds``
+        is 60 to 604800 and defaults to 3600; the link stops working then. A Cube holds at most 25
+        previews, a Space 100, and a Space can create 30 an hour.
 
         Errors are ``KrovaError``: 403 with code ``abuse_notice`` (an abuse notice on the Space
         owner blocks new links), 409 with code ``disabled`` (previews are off), 409 with

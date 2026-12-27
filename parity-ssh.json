@@ -1,6 +1,6 @@
 {
   "about": "Features that go over the Cube's own SSH have no REST operation, so parity.json (which is keyed by 'METHOD /path') cannot list them. This file lists each one with the Python symbol that carries it, the Node SDK function it matches (krova-node, packages/cli/parity-ssh.json), and why there is no REST endpoint (decision B1). tests/test_parity_ssh.py checks that every symbol exists with the keyword arguments named here and that the README documents it. Python has no CLI, MCP server or AI SDK, so only the SDK column exists. The sandbox.* features are the twins of @krovacloud/sdk/sandbox (krova-node PR 116, packages/sdk/src/sandbox.ts and packages/sdk/src/spec/); krova-node's parity-ssh.json does not list them yet, so their node names are the SDK's own exports.",
-  "rest": "none: exec, files and Docker go over the Cube's own SSH from the caller's machine, never through a Krova API or an agent inside the Cube (decision B1)",
+  "rest": "none: the SSH-backed exec, files and Docker symbols listed here go over the Cube's own SSH from the caller's machine, never through a Krova API or an agent inside the Cube (decision B1). The separate exec and files REST API is listed in parity-api.json, and its mint route in parity.json.",
   "features": {
     "exec": {
       "node": ["ssh:CubeShell.run", "ssh:CubeShell.spawn"],

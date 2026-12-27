@@ -66,6 +66,10 @@ def sync_detailed(
 ) -> Response[GetSpacesSpaceIdBackupsResponse200 | GetSpacesSpaceIdBackupsResponse403]:
     """List the space's backups, newest first (shared copies included)
 
+     A key of a member limited to some Cubes gets only those Cubes' backups (deleted Cubes included,
+    copies shared in from another space excluded), and 404 for any other backup on the get, download and
+    share operations.
+
     Args:
         space_id (str):
 
@@ -95,6 +99,10 @@ def sync(
 ) -> GetSpacesSpaceIdBackupsResponse200 | GetSpacesSpaceIdBackupsResponse403 | None:
     """List the space's backups, newest first (shared copies included)
 
+     A key of a member limited to some Cubes gets only those Cubes' backups (deleted Cubes included,
+    copies shared in from another space excluded), and 404 for any other backup on the get, download and
+    share operations.
+
     Args:
         space_id (str):
 
@@ -118,6 +126,10 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
 ) -> Response[GetSpacesSpaceIdBackupsResponse200 | GetSpacesSpaceIdBackupsResponse403]:
     """List the space's backups, newest first (shared copies included)
+
+     A key of a member limited to some Cubes gets only those Cubes' backups (deleted Cubes included,
+    copies shared in from another space excluded), and 404 for any other backup on the get, download and
+    share operations.
 
     Args:
         space_id (str):
@@ -145,6 +157,10 @@ async def asyncio(
     client: AuthenticatedClient | Client,
 ) -> GetSpacesSpaceIdBackupsResponse200 | GetSpacesSpaceIdBackupsResponse403 | None:
     """List the space's backups, newest first (shared copies included)
+
+     A key of a member limited to some Cubes gets only those Cubes' backups (deleted Cubes included,
+    copies shared in from another space excluded), and 404 for any other backup on the get, download and
+    share operations.
 
     Args:
         space_id (str):
