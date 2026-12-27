@@ -505,6 +505,9 @@ from .post_spaces_space_id_cubes_cube_id_domains_response_422 import (
 from .post_spaces_space_id_cubes_cube_id_domains_response_422_code import (
     PostSpacesSpaceIdCubesCubeIdDomainsResponse422Code,
 )
+from .post_spaces_space_id_cubes_cube_id_guest_access_response_200 import (
+    PostSpacesSpaceIdCubesCubeIdGuestAccessResponse200,
+)
 from .post_spaces_space_id_cubes_cube_id_migrate_response_200 import (
     PostSpacesSpaceIdCubesCubeIdMigrateResponse200,
 )
@@ -1028,6 +1031,7 @@ __all__ = (
     "PostSpacesSpaceIdCubesCubeIdDomainsResponse201",
     "PostSpacesSpaceIdCubesCubeIdDomainsResponse422",
     "PostSpacesSpaceIdCubesCubeIdDomainsResponse422Code",
+    "PostSpacesSpaceIdCubesCubeIdGuestAccessResponse200",
     "PostSpacesSpaceIdCubesCubeIdMigrateResponse200",
     "PostSpacesSpaceIdCubesCubeIdMigrateResponse200Billing",
     "PostSpacesSpaceIdCubesCubeIdMigrateResponse403",

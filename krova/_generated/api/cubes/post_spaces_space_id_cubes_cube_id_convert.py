@@ -137,8 +137,9 @@ def sync_detailed(
 
      Moves a Cube with `billing: legacy` into the pool: one final hourly charge to the second, then no
     further charge. It is refused if the Cube is over the largest Sandbox or the pool has no room, and
-    the message names the dimension. Needs both `cube.manage` and `billing.manage`, and writes an audit-
-    log entry. A key limited to one Cube is refused with 403 `forbidden_cube_scoped_key`.
+    the message names the dimension. Needs `cube.manage`, `billing.manage` and `billing.view`, and
+    writes an audit-log entry. A key limited to one Cube is refused with 403
+    `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):
@@ -184,8 +185,9 @@ def sync(
 
      Moves a Cube with `billing: legacy` into the pool: one final hourly charge to the second, then no
     further charge. It is refused if the Cube is over the largest Sandbox or the pool has no room, and
-    the message names the dimension. Needs both `cube.manage` and `billing.manage`, and writes an audit-
-    log entry. A key limited to one Cube is refused with 403 `forbidden_cube_scoped_key`.
+    the message names the dimension. Needs `cube.manage`, `billing.manage` and `billing.view`, and
+    writes an audit-log entry. A key limited to one Cube is refused with 403
+    `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):
@@ -225,8 +227,9 @@ async def asyncio_detailed(
 
      Moves a Cube with `billing: legacy` into the pool: one final hourly charge to the second, then no
     further charge. It is refused if the Cube is over the largest Sandbox or the pool has no room, and
-    the message names the dimension. Needs both `cube.manage` and `billing.manage`, and writes an audit-
-    log entry. A key limited to one Cube is refused with 403 `forbidden_cube_scoped_key`.
+    the message names the dimension. Needs `cube.manage`, `billing.manage` and `billing.view`, and
+    writes an audit-log entry. A key limited to one Cube is refused with 403
+    `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):
@@ -270,8 +273,9 @@ async def asyncio(
 
      Moves a Cube with `billing: legacy` into the pool: one final hourly charge to the second, then no
     further charge. It is refused if the Cube is over the largest Sandbox or the pool has no room, and
-    the message names the dimension. Needs both `cube.manage` and `billing.manage`, and writes an audit-
-    log entry. A key limited to one Cube is refused with 403 `forbidden_cube_scoped_key`.
+    the message names the dimension. Needs `cube.manage`, `billing.manage` and `billing.view`, and
+    writes an audit-log entry. A key limited to one Cube is refused with 403
+    `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):

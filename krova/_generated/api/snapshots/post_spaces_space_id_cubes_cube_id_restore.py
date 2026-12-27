@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import Any
+from typing import Any, cast
 from urllib.parse import quote
 
 import httpx
@@ -49,7 +49,8 @@ def _get_kwargs(
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
 ) -> (
-    Error
+    Any
+    | Error
     | PostSpacesSpaceIdCubesCubeIdRestoreResponse200
     | PostSpacesSpaceIdCubesCubeIdRestoreResponse422
     | None
@@ -60,6 +61,10 @@ def _parse_response(
         )
 
         return response_200
+
+    if response.status_code == 403:
+        response_403 = cast(Any, None)
+        return response_403
 
     if response.status_code == 404:
         response_404 = Error.from_dict(response.json())
@@ -87,7 +92,8 @@ def _parse_response(
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
 ) -> Response[
-    Error
+    Any
+    | Error
     | PostSpacesSpaceIdCubesCubeIdRestoreResponse200
     | PostSpacesSpaceIdCubesCubeIdRestoreResponse422
 ]:
@@ -107,7 +113,8 @@ def sync_detailed(
     body: PostSpacesSpaceIdCubesCubeIdRestoreBody,
     idempotency_key: str | Unset = UNSET,
 ) -> Response[
-    Error
+    Any
+    | Error
     | PostSpacesSpaceIdCubesCubeIdRestoreResponse200
     | PostSpacesSpaceIdCubesCubeIdRestoreResponse422
 ]:
@@ -119,7 +126,7 @@ def sync_detailed(
     response: a power-off still reads `running` and a start still reads `stopped` until the job begins.
     Poll `GET` or use the Cube webhooks to follow it to the end. A restore moves the Cube to `stopping`
     at once, so a retry without an `Idempotency-Key` is refused with 422 once the first request has been
-    accepted.
+    accepted. A suspended Cube is refused with 403.
 
     Args:
         space_id (str):
@@ -132,7 +139,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | PostSpacesSpaceIdCubesCubeIdRestoreResponse200 | PostSpacesSpaceIdCubesCubeIdRestoreResponse422]
+        Response[Any | Error | PostSpacesSpaceIdCubesCubeIdRestoreResponse200 | PostSpacesSpaceIdCubesCubeIdRestoreResponse422]
     """
 
     kwargs = _get_kwargs(
@@ -157,7 +164,8 @@ def sync(
     body: PostSpacesSpaceIdCubesCubeIdRestoreBody,
     idempotency_key: str | Unset = UNSET,
 ) -> (
-    Error
+    Any
+    | Error
     | PostSpacesSpaceIdCubesCubeIdRestoreResponse200
     | PostSpacesSpaceIdCubesCubeIdRestoreResponse422
     | None
@@ -170,7 +178,7 @@ def sync(
     response: a power-off still reads `running` and a start still reads `stopped` until the job begins.
     Poll `GET` or use the Cube webhooks to follow it to the end. A restore moves the Cube to `stopping`
     at once, so a retry without an `Idempotency-Key` is refused with 422 once the first request has been
-    accepted.
+    accepted. A suspended Cube is refused with 403.
 
     Args:
         space_id (str):
@@ -183,7 +191,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | PostSpacesSpaceIdCubesCubeIdRestoreResponse200 | PostSpacesSpaceIdCubesCubeIdRestoreResponse422
+        Any | Error | PostSpacesSpaceIdCubesCubeIdRestoreResponse200 | PostSpacesSpaceIdCubesCubeIdRestoreResponse422
     """
 
     return sync_detailed(
@@ -203,7 +211,8 @@ async def asyncio_detailed(
     body: PostSpacesSpaceIdCubesCubeIdRestoreBody,
     idempotency_key: str | Unset = UNSET,
 ) -> Response[
-    Error
+    Any
+    | Error
     | PostSpacesSpaceIdCubesCubeIdRestoreResponse200
     | PostSpacesSpaceIdCubesCubeIdRestoreResponse422
 ]:
@@ -215,7 +224,7 @@ async def asyncio_detailed(
     response: a power-off still reads `running` and a start still reads `stopped` until the job begins.
     Poll `GET` or use the Cube webhooks to follow it to the end. A restore moves the Cube to `stopping`
     at once, so a retry without an `Idempotency-Key` is refused with 422 once the first request has been
-    accepted.
+    accepted. A suspended Cube is refused with 403.
 
     Args:
         space_id (str):
@@ -228,7 +237,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | PostSpacesSpaceIdCubesCubeIdRestoreResponse200 | PostSpacesSpaceIdCubesCubeIdRestoreResponse422]
+        Response[Any | Error | PostSpacesSpaceIdCubesCubeIdRestoreResponse200 | PostSpacesSpaceIdCubesCubeIdRestoreResponse422]
     """
 
     kwargs = _get_kwargs(
@@ -251,7 +260,8 @@ async def asyncio(
     body: PostSpacesSpaceIdCubesCubeIdRestoreBody,
     idempotency_key: str | Unset = UNSET,
 ) -> (
-    Error
+    Any
+    | Error
     | PostSpacesSpaceIdCubesCubeIdRestoreResponse200
     | PostSpacesSpaceIdCubesCubeIdRestoreResponse422
     | None
@@ -264,7 +274,7 @@ async def asyncio(
     response: a power-off still reads `running` and a start still reads `stopped` until the job begins.
     Poll `GET` or use the Cube webhooks to follow it to the end. A restore moves the Cube to `stopping`
     at once, so a retry without an `Idempotency-Key` is refused with 422 once the first request has been
-    accepted.
+    accepted. A suspended Cube is refused with 403.
 
     Args:
         space_id (str):
@@ -277,7 +287,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | PostSpacesSpaceIdCubesCubeIdRestoreResponse200 | PostSpacesSpaceIdCubesCubeIdRestoreResponse422
+        Any | Error | PostSpacesSpaceIdCubesCubeIdRestoreResponse200 | PostSpacesSpaceIdCubesCubeIdRestoreResponse422
     """
 
     return (

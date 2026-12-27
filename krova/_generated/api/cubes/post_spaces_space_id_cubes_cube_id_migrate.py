@@ -138,8 +138,8 @@ def sync_detailed(
      Moves a Cube with `billing: legacy` to `billing: monthly` at its exact size: one final hourly charge
     to the second, then a flat monthly price of `floor(hourly x 730 x multiplier)` at that size charged
     now, so an always-on Cube costs the same or less. A Cube over 100 GB of disk keeps its disk. Needs
-    both `cube.manage` and `billing.manage`, and writes an audit-log entry. A key limited to one Cube is
-    refused with 403 `forbidden_cube_scoped_key`.
+    `cube.manage`, `billing.manage` and `billing.view`, and writes an audit-log entry. A key limited to
+    one Cube is refused with 403 `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):
@@ -186,8 +186,8 @@ def sync(
      Moves a Cube with `billing: legacy` to `billing: monthly` at its exact size: one final hourly charge
     to the second, then a flat monthly price of `floor(hourly x 730 x multiplier)` at that size charged
     now, so an always-on Cube costs the same or less. A Cube over 100 GB of disk keeps its disk. Needs
-    both `cube.manage` and `billing.manage`, and writes an audit-log entry. A key limited to one Cube is
-    refused with 403 `forbidden_cube_scoped_key`.
+    `cube.manage`, `billing.manage` and `billing.view`, and writes an audit-log entry. A key limited to
+    one Cube is refused with 403 `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):
@@ -228,8 +228,8 @@ async def asyncio_detailed(
      Moves a Cube with `billing: legacy` to `billing: monthly` at its exact size: one final hourly charge
     to the second, then a flat monthly price of `floor(hourly x 730 x multiplier)` at that size charged
     now, so an always-on Cube costs the same or less. A Cube over 100 GB of disk keeps its disk. Needs
-    both `cube.manage` and `billing.manage`, and writes an audit-log entry. A key limited to one Cube is
-    refused with 403 `forbidden_cube_scoped_key`.
+    `cube.manage`, `billing.manage` and `billing.view`, and writes an audit-log entry. A key limited to
+    one Cube is refused with 403 `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):
@@ -274,8 +274,8 @@ async def asyncio(
      Moves a Cube with `billing: legacy` to `billing: monthly` at its exact size: one final hourly charge
     to the second, then a flat monthly price of `floor(hourly x 730 x multiplier)` at that size charged
     now, so an always-on Cube costs the same or less. A Cube over 100 GB of disk keeps its disk. Needs
-    both `cube.manage` and `billing.manage`, and writes an audit-log entry. A key limited to one Cube is
-    refused with 403 `forbidden_cube_scoped_key`.
+    `cube.manage`, `billing.manage` and `billing.view`, and writes an audit-log entry. A key limited to
+    one Cube is refused with 403 `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):

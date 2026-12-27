@@ -99,18 +99,19 @@ def sync_detailed(
 
      Queues a pause: the Cube's memory and device state are written to its server's disk and its process
     ends, so its CPU and RAM are free. A paused Sandbox gives its vCPU and RAM back to the Sandbox Pool,
-    and its disk plus the memory file (rounded up to a whole GB) still count against the pool. A Cube
-    with a monthly price keeps its monthly price. On a Space that already ran hourly Cubes, a paused
-    Cube is billed for storage only (its disk, plus the memory file at the same per-GB rate). A later
-    `POST .../resume` loads the memory again and the Cube carries on where it left off, with its
-    processes and in-memory state intact. Open network connections do not survive: they reset and
-    clients reconnect. While the Cube is `paused` you can still power it off (which discards the memory
-    and leaves a stopped Cube), delete it, snapshot it, rename it and change its labels; start, restart,
-    resize, restore a snapshot, move, change its SSH port and open a terminal on it are refused with 409
-    and `code: \"cube_paused\"`. Limits: a Cube with more than 32 GB of RAM cannot be paused, a pause
-    lasts at most 7 days (the Cube is powered off then, with a `cube.pause_expiring` webhook about 24
-    hours before), and a Space with no plan cannot pause. A server that cannot pause refuses with 409.
-    The response carries `success: true` and the Cube, in the same format as `GET` returns it. The
+    and its disk plus the memory file (rounded up to a whole GB) still count against the pool, so a
+    pause of a Sandbox is refused with 409 and `code: \"pool_full\"` when the pool disk has no room for
+    its RAM. A Cube with a monthly price keeps its monthly price. On a Space that already ran hourly
+    Cubes, a paused Cube is billed for storage only (its disk, plus the memory file at the same per-GB
+    rate). A later `POST .../resume` loads the memory again and the Cube carries on where it left off,
+    with its processes and in-memory state intact. Open network connections do not survive: they reset
+    and clients reconnect. While the Cube is `paused` you can still power it off (which discards the
+    memory and leaves a stopped Cube), delete it, snapshot it, rename it and change its labels; start,
+    restart, resize, restore a snapshot, move, change its SSH port and open a terminal on it are refused
+    with 409 and `code: \"cube_paused\"`. Limits: a Cube with more than 32 GB of RAM cannot be paused, a
+    pause lasts at most 7 days (the Cube is powered off then, with a `cube.pause_expiring` webhook about
+    24 hours before), and a Space with no plan cannot pause. A server that cannot pause refuses with
+    409. The response carries `success: true` and the Cube, in the same format as `GET` returns it. The
     change is applied by a background job, so `cube.state` is the state at the moment of the response: a
     power-off still reads `running` and a start still reads `stopped` until the job begins. Poll `GET`
     or use the Cube webhooks to follow it to the end. The pause itself ends with the `cube.paused`
@@ -153,18 +154,19 @@ def sync(
 
      Queues a pause: the Cube's memory and device state are written to its server's disk and its process
     ends, so its CPU and RAM are free. A paused Sandbox gives its vCPU and RAM back to the Sandbox Pool,
-    and its disk plus the memory file (rounded up to a whole GB) still count against the pool. A Cube
-    with a monthly price keeps its monthly price. On a Space that already ran hourly Cubes, a paused
-    Cube is billed for storage only (its disk, plus the memory file at the same per-GB rate). A later
-    `POST .../resume` loads the memory again and the Cube carries on where it left off, with its
-    processes and in-memory state intact. Open network connections do not survive: they reset and
-    clients reconnect. While the Cube is `paused` you can still power it off (which discards the memory
-    and leaves a stopped Cube), delete it, snapshot it, rename it and change its labels; start, restart,
-    resize, restore a snapshot, move, change its SSH port and open a terminal on it are refused with 409
-    and `code: \"cube_paused\"`. Limits: a Cube with more than 32 GB of RAM cannot be paused, a pause
-    lasts at most 7 days (the Cube is powered off then, with a `cube.pause_expiring` webhook about 24
-    hours before), and a Space with no plan cannot pause. A server that cannot pause refuses with 409.
-    The response carries `success: true` and the Cube, in the same format as `GET` returns it. The
+    and its disk plus the memory file (rounded up to a whole GB) still count against the pool, so a
+    pause of a Sandbox is refused with 409 and `code: \"pool_full\"` when the pool disk has no room for
+    its RAM. A Cube with a monthly price keeps its monthly price. On a Space that already ran hourly
+    Cubes, a paused Cube is billed for storage only (its disk, plus the memory file at the same per-GB
+    rate). A later `POST .../resume` loads the memory again and the Cube carries on where it left off,
+    with its processes and in-memory state intact. Open network connections do not survive: they reset
+    and clients reconnect. While the Cube is `paused` you can still power it off (which discards the
+    memory and leaves a stopped Cube), delete it, snapshot it, rename it and change its labels; start,
+    restart, resize, restore a snapshot, move, change its SSH port and open a terminal on it are refused
+    with 409 and `code: \"cube_paused\"`. Limits: a Cube with more than 32 GB of RAM cannot be paused, a
+    pause lasts at most 7 days (the Cube is powered off then, with a `cube.pause_expiring` webhook about
+    24 hours before), and a Space with no plan cannot pause. A server that cannot pause refuses with
+    409. The response carries `success: true` and the Cube, in the same format as `GET` returns it. The
     change is applied by a background job, so `cube.state` is the state at the moment of the response: a
     power-off still reads `running` and a start still reads `stopped` until the job begins. Poll `GET`
     or use the Cube webhooks to follow it to the end. The pause itself ends with the `cube.paused`
@@ -202,18 +204,19 @@ async def asyncio_detailed(
 
      Queues a pause: the Cube's memory and device state are written to its server's disk and its process
     ends, so its CPU and RAM are free. A paused Sandbox gives its vCPU and RAM back to the Sandbox Pool,
-    and its disk plus the memory file (rounded up to a whole GB) still count against the pool. A Cube
-    with a monthly price keeps its monthly price. On a Space that already ran hourly Cubes, a paused
-    Cube is billed for storage only (its disk, plus the memory file at the same per-GB rate). A later
-    `POST .../resume` loads the memory again and the Cube carries on where it left off, with its
-    processes and in-memory state intact. Open network connections do not survive: they reset and
-    clients reconnect. While the Cube is `paused` you can still power it off (which discards the memory
-    and leaves a stopped Cube), delete it, snapshot it, rename it and change its labels; start, restart,
-    resize, restore a snapshot, move, change its SSH port and open a terminal on it are refused with 409
-    and `code: \"cube_paused\"`. Limits: a Cube with more than 32 GB of RAM cannot be paused, a pause
-    lasts at most 7 days (the Cube is powered off then, with a `cube.pause_expiring` webhook about 24
-    hours before), and a Space with no plan cannot pause. A server that cannot pause refuses with 409.
-    The response carries `success: true` and the Cube, in the same format as `GET` returns it. The
+    and its disk plus the memory file (rounded up to a whole GB) still count against the pool, so a
+    pause of a Sandbox is refused with 409 and `code: \"pool_full\"` when the pool disk has no room for
+    its RAM. A Cube with a monthly price keeps its monthly price. On a Space that already ran hourly
+    Cubes, a paused Cube is billed for storage only (its disk, plus the memory file at the same per-GB
+    rate). A later `POST .../resume` loads the memory again and the Cube carries on where it left off,
+    with its processes and in-memory state intact. Open network connections do not survive: they reset
+    and clients reconnect. While the Cube is `paused` you can still power it off (which discards the
+    memory and leaves a stopped Cube), delete it, snapshot it, rename it and change its labels; start,
+    restart, resize, restore a snapshot, move, change its SSH port and open a terminal on it are refused
+    with 409 and `code: \"cube_paused\"`. Limits: a Cube with more than 32 GB of RAM cannot be paused, a
+    pause lasts at most 7 days (the Cube is powered off then, with a `cube.pause_expiring` webhook about
+    24 hours before), and a Space with no plan cannot pause. A server that cannot pause refuses with
+    409. The response carries `success: true` and the Cube, in the same format as `GET` returns it. The
     change is applied by a background job, so `cube.state` is the state at the moment of the response: a
     power-off still reads `running` and a start still reads `stopped` until the job begins. Poll `GET`
     or use the Cube webhooks to follow it to the end. The pause itself ends with the `cube.paused`
@@ -254,18 +257,19 @@ async def asyncio(
 
      Queues a pause: the Cube's memory and device state are written to its server's disk and its process
     ends, so its CPU and RAM are free. A paused Sandbox gives its vCPU and RAM back to the Sandbox Pool,
-    and its disk plus the memory file (rounded up to a whole GB) still count against the pool. A Cube
-    with a monthly price keeps its monthly price. On a Space that already ran hourly Cubes, a paused
-    Cube is billed for storage only (its disk, plus the memory file at the same per-GB rate). A later
-    `POST .../resume` loads the memory again and the Cube carries on where it left off, with its
-    processes and in-memory state intact. Open network connections do not survive: they reset and
-    clients reconnect. While the Cube is `paused` you can still power it off (which discards the memory
-    and leaves a stopped Cube), delete it, snapshot it, rename it and change its labels; start, restart,
-    resize, restore a snapshot, move, change its SSH port and open a terminal on it are refused with 409
-    and `code: \"cube_paused\"`. Limits: a Cube with more than 32 GB of RAM cannot be paused, a pause
-    lasts at most 7 days (the Cube is powered off then, with a `cube.pause_expiring` webhook about 24
-    hours before), and a Space with no plan cannot pause. A server that cannot pause refuses with 409.
-    The response carries `success: true` and the Cube, in the same format as `GET` returns it. The
+    and its disk plus the memory file (rounded up to a whole GB) still count against the pool, so a
+    pause of a Sandbox is refused with 409 and `code: \"pool_full\"` when the pool disk has no room for
+    its RAM. A Cube with a monthly price keeps its monthly price. On a Space that already ran hourly
+    Cubes, a paused Cube is billed for storage only (its disk, plus the memory file at the same per-GB
+    rate). A later `POST .../resume` loads the memory again and the Cube carries on where it left off,
+    with its processes and in-memory state intact. Open network connections do not survive: they reset
+    and clients reconnect. While the Cube is `paused` you can still power it off (which discards the
+    memory and leaves a stopped Cube), delete it, snapshot it, rename it and change its labels; start,
+    restart, resize, restore a snapshot, move, change its SSH port and open a terminal on it are refused
+    with 409 and `code: \"cube_paused\"`. Limits: a Cube with more than 32 GB of RAM cannot be paused, a
+    pause lasts at most 7 days (the Cube is powered off then, with a `cube.pause_expiring` webhook about
+    24 hours before), and a Space with no plan cannot pause. A server that cannot pause refuses with
+    409. The response carries `success: true` and the Cube, in the same format as `GET` returns it. The
     change is applied by a background job, so `cube.state` is the state at the moment of the response: a
     power-off still reads `running` and a start still reads `stopped` until the job begins. Poll `GET`
     or use the Cube webhooks to follow it to the end. The pause itself ends with the `cube.paused`

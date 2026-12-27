@@ -36,8 +36,9 @@ class PatchSpacesSpaceIdCubesCubeIdBody:
             it. An empty file keeps it awake until the file is removed, and a Unix time in seconds or milliseconds or an ISO
             8601 time in the file keeps it awake until then. Network traffic and the keep-awake file are reported by the
             Cube's guest agent, so a Cube running an older agent ignores both. Termination protection does not stop the
-            power-off, but a Cube with termination protection can't use idleAction "delete". Send null to turn it off;
-            anything other than an integer from 10 to 10080 (7 days) or null is rejected with 400.
+            power-off, but a Cube with termination protection can't use idleAction "delete". A request to the exec and files
+            API also counts as activity. Send null to turn it off; anything other than an integer from 10 to 10080 (7 days)
+            or null is rejected with 400.
         sandbox (bool | Unset): Shortcut for a disposable Cube. It deletes itself after 24 hours, and automatic
             snapshots and the backup kept on delete are off. Anything else you send in the same request wins over the
             shortcut, but a sandbox must still delete itself: keep the 24-hour deadline, or send deleteWhenStopped true or
@@ -48,8 +49,9 @@ class PatchSpacesSpaceIdCubesCubeIdBody:
         delete_after (int | None | Unset): Delete the Cube this many whole minutes from now, from 5 to 43200 (30 days).
             On a PATCH, the new deadline is that many minutes from the moment of the request; it is not added to the old
             one. null removes the deadline. The response returns the deadline as deleteAt.
-        delete_when_stopped (bool | Unset): Delete the Cube when it stops, instead of keeping it stopped. Not allowed on
-            a Cube with termination protection.
+        delete_when_stopped (bool | Unset): Delete the Cube when it stops, instead of keeping it stopped. A Cube that
+            stopped because its server ran out of memory is not deleted by this option for that stop. Not allowed on a Cube
+            with termination protection.
         idle_action (PatchSpacesSpaceIdCubesCubeIdBodyIdleAction | Unset): What happens when the Cube has been idle for
             idleTimeoutMinutes: "stop" (the default) powers it off, "delete" deletes it, "pause" pauses it with its memory
             so it can carry on where it left off (see POST .../pause for what a pause is and its limits; if the pause fails

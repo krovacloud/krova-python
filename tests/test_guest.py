@@ -497,10 +497,14 @@ def test_an_error_from_a_callback_is_not_wrapped(stand: StandIn) -> None:
         client(stand).guest("cube_1").run("make", on_stdout=boom)
 
 
-def test_the_readme_says_the_api_is_not_generally_available() -> None:
+def test_the_readme_says_the_api_is_live_and_what_it_needs() -> None:
     readme = (Path(__file__).resolve().parent.parent / "README.md").read_text()
     section = readme.split("### The exec and files API")[1].split("\n### ")[0]
-    assert "not generally available yet" in section
+    assert "not generally available yet" not in section
+    assert "live on krova.cloud" in section
+    assert "Run commands and access files" in section
+    assert "exec_access" in section
+    assert "OAuth tokens cannot mint" in section
 
 
 def test_a_token_cleared_by_the_other_reader_does_not_crash(

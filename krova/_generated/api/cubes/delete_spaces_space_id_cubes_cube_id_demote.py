@@ -136,8 +136,8 @@ def sync_detailed(
     """Undo a Cube's scheduled demote
 
      Clears a demote asked for earlier, any time before the cycle ends. Asking when none is pending is a
-    no-op (`cleared` is false). Needs both `cube.manage` and `billing.manage`, and writes an audit-log
-    entry. A key limited to one Cube is refused with 403 `forbidden_cube_scoped_key`.
+    no-op (`cleared` is false). Needs `cube.manage`, `billing.manage` and `billing.view`, and writes an
+    audit-log entry. A key limited to one Cube is refused with 403 `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):
@@ -182,8 +182,8 @@ def sync(
     """Undo a Cube's scheduled demote
 
      Clears a demote asked for earlier, any time before the cycle ends. Asking when none is pending is a
-    no-op (`cleared` is false). Needs both `cube.manage` and `billing.manage`, and writes an audit-log
-    entry. A key limited to one Cube is refused with 403 `forbidden_cube_scoped_key`.
+    no-op (`cleared` is false). Needs `cube.manage`, `billing.manage` and `billing.view`, and writes an
+    audit-log entry. A key limited to one Cube is refused with 403 `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):
@@ -222,8 +222,8 @@ async def asyncio_detailed(
     """Undo a Cube's scheduled demote
 
      Clears a demote asked for earlier, any time before the cycle ends. Asking when none is pending is a
-    no-op (`cleared` is false). Needs both `cube.manage` and `billing.manage`, and writes an audit-log
-    entry. A key limited to one Cube is refused with 403 `forbidden_cube_scoped_key`.
+    no-op (`cleared` is false). Needs `cube.manage`, `billing.manage` and `billing.view`, and writes an
+    audit-log entry. A key limited to one Cube is refused with 403 `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):
@@ -266,8 +266,8 @@ async def asyncio(
     """Undo a Cube's scheduled demote
 
      Clears a demote asked for earlier, any time before the cycle ends. Asking when none is pending is a
-    no-op (`cleared` is false). Needs both `cube.manage` and `billing.manage`, and writes an audit-log
-    entry. A key limited to one Cube is refused with 403 `forbidden_cube_scoped_key`.
+    no-op (`cleared` is false). Needs `cube.manage`, `billing.manage` and `billing.view`, and writes an
+    audit-log entry. A key limited to one Cube is refused with 403 `forbidden_cube_scoped_key`.
 
     Args:
         space_id (str):

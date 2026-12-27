@@ -66,7 +66,7 @@ class Cube:
             create. It is not the `sandbox` field, which means the Cube deletes itself, and it has nothing to do with the
             warm-Cube pool.
         monthly_price_usd (float | None): The flat monthly price in US dollars of a Cube with billing monthly. Null for
-            the other two kinds.
+            the other two kinds and for a caller without `billing.view`.
         paid_through (datetime.datetime | None): When the cycle the Cube has paid for ends, which is also when its next
             full price is charged (or when it is deleted, with cancelAtCycleEnd). Null unless billing is monthly.
         cancel_at_cycle_end (bool): True when a cancel was requested: the Cube runs to paidThrough with no refund, then
@@ -88,7 +88,8 @@ class Cube:
             empty file keeps it awake until the file is removed, and a Unix time in seconds or milliseconds or an ISO 8601
             time in the file keeps it awake until then. Network traffic and the keep-awake file are reported by the Cube's
             guest agent, so a Cube running an older agent ignores both. Termination protection does not stop the power-off,
-            but a Cube with termination protection can't use idleAction "delete".
+            but a Cube with termination protection can't use idleAction "delete". A request to the exec and files API also
+            counts as activity.
         last_active_at (datetime.datetime | None): ISO8601 timestamp of the last time Krova saw the Cube active (a web
             terminal or SSH session open, or CPU at or above 5% busy, or a 5-minute load average at or above 0.1, or the
             keep-awake file in place, or network traffic). Null until the idle check has recorded one.
