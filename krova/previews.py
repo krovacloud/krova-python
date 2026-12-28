@@ -39,6 +39,20 @@ from ._generated.models.preview import Preview
 from ._generated.types import UNSET, Unset
 from ._http import Transport
 
+# The most items the API returns per page.
+_MAX_PAGE_SIZE = 100
+
+
+@dataclass(frozen=True)
+class PreviewPage:
+    """One page of ``Previews.list_page``: the previews on it and where they sit in the list."""
+
+    previews: list[Preview]
+    page: int
+    limit: int
+    total: int
+    total_pages: int
+
 
 @dataclass(frozen=True)
 class PreviewCreated:
@@ -64,11 +78,54 @@ class Previews:
         self._transport = transport
         self._space_id = space_id
 
+    def list_page(
+        self,
+        cube_id: str,
+        *,
+        page: int | None = None,
+        limit: int | None = None,
+    ) -> PreviewPage:
+        """Fetch one page of a Cube's previews, newest first, with their place in the list.
+
+        Leave ``page`` and ``limit`` out to take the API's defaults (page 1, 10 per page); the
+        API clamps ``limit`` to 1 to 100. A read shows each preview's hostname and state and never
+        its link. For every preview, call ``list`` instead.
+        """
+        response = self._transport.call(
+            _list_previews,
+            self._space_id,
+            cube_id,
+            page=UNSET if page is None else page,
+            limit=UNSET if limit is None else limit,
+        )
+        parsed = GetSpacesSpaceIdCubesCubeIdPreviewsResponse200.from_dict(response.json())
+        return PreviewPage(
+            previews=parsed.previews,
+            page=parsed.pagination.page,
+            limit=parsed.pagination.limit,
+            total=parsed.pagination.total,
+            total_pages=parsed.pagination.total_pages,
+        )
+
     def list(self, cube_id: str) -> list[Preview]:
-        """The Cube's previews, newest first, at most 200. A read shows each preview's hostname
-        and state and never its link."""
-        response = self._transport.call(_list_previews, self._space_id, cube_id)
-        return GetSpacesSpaceIdCubesCubeIdPreviewsResponse200.from_dict(response.json()).previews
+        """List every preview of a Cube, newest first.
+
+        The API returns 10 previews per page unless asked for more, so this reads each page at 100
+        until the last one. A read shows each preview's hostname and state and never its link.
+        The pages are read one after another, so a preview added or removed while the walk runs
+        shifts the later ones: one that moves down a page is seen twice and returned once, and one
+        that moves up a page can be missed. Call ``list`` again if previews are changing while you
+        read them.
+        """
+        previews: dict[str, Preview] = {}
+        page = 1
+        while True:
+            result = self.list_page(cube_id, page=page, limit=_MAX_PAGE_SIZE)
+            for preview in result.previews:
+                previews.setdefault(preview.id, preview)
+            if page >= result.total_pages:
+                return list(previews.values())
+            page += 1
 
     def create(
         self,

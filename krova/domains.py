@@ -27,6 +27,9 @@ from ._generated.models.domain import Domain
 from ._generated.models.get_spaces_space_id_cubes_cube_id_domains_mapping_id_records_response_200 import (  # noqa: E501
     GetSpacesSpaceIdCubesCubeIdDomainsMappingIdRecordsResponse200,
 )
+from ._generated.models.get_spaces_space_id_cubes_cube_id_domains_response_200 import (
+    GetSpacesSpaceIdCubesCubeIdDomainsResponse200,
+)
 from ._generated.models.post_spaces_space_id_cubes_cube_id_domains_body_origin_scheme import (
     PostSpacesSpaceIdCubesCubeIdDomainsBodyOriginScheme,
 )
@@ -43,6 +46,21 @@ from ._http import JsonBody, Transport, body_dict
 def _enum(cls: type[Enum], value: str | None) -> str | None:
     """Check ``value`` against the spec's enum before it is sent; ``None`` passes through."""
     return None if value is None else str(cls(value).value)
+
+
+# The most items the API returns per page.
+_MAX_PAGE_SIZE = 100
+
+
+@dataclass(frozen=True)
+class DomainPage:
+    """One page of ``Domains.list_page``: the domains on it and where they sit in the list."""
+
+    domains: list[Domain]
+    page: int
+    limit: int
+    total: int
+    total_pages: int
 
 
 @dataclass(frozen=True)
@@ -65,10 +83,52 @@ class Domains:
         self._transport = transport
         self._space_id = space_id
 
+    def list_page(
+        self,
+        cube_id: str,
+        *,
+        page: int | None = None,
+        limit: int | None = None,
+    ) -> DomainPage:
+        """Fetch one page of the domains attached to a Cube, with their place in the whole list.
+
+        Leave ``page`` and ``limit`` out to take the API's defaults (page 1, 10 per page); the
+        API clamps ``limit`` to 1 to 100. For every domain, call ``list`` instead.
+        """
+        response = self._transport.call(
+            _list_domains,
+            self._space_id,
+            cube_id,
+            page=UNSET if page is None else page,
+            limit=UNSET if limit is None else limit,
+        )
+        parsed = GetSpacesSpaceIdCubesCubeIdDomainsResponse200.from_dict(response.json())
+        return DomainPage(
+            domains=parsed.domains,
+            page=parsed.pagination.page,
+            limit=parsed.pagination.limit,
+            total=parsed.pagination.total,
+            total_pages=parsed.pagination.total_pages,
+        )
+
     def list(self, cube_id: str) -> list[Domain]:
-        """List the domains attached to a Cube."""
-        response = self._transport.call(_list_domains, self._space_id, cube_id)
-        return [Domain.from_dict(d) for d in response.json()["domains"]]
+        """List every domain attached to a Cube.
+
+        The API returns 10 domains per page unless asked for more, so this reads each page at 100
+        until the last one. The pages are read one after another, so a domain added or removed
+        while the walk runs shifts the later ones: one that moves down a page is seen twice and
+        returned once, and one that moves up a page can be missed. Call ``list`` again if domains
+        are changing while you read them.
+        """
+        domains: dict[str, Domain] = {}
+        page = 1
+        while True:
+            result = self.list_page(cube_id, page=page, limit=_MAX_PAGE_SIZE)
+            for domain in result.domains:
+                domains.setdefault(domain.id, domain)
+            if page >= result.total_pages:
+                return list(domains.values())
+            page += 1
 
     def create(
         self,

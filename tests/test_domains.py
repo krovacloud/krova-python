@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 
 import pytest
-from test_cubes import json_response, make_client
+from test_cubes import json_response, make_client, pagination_json
 
-from krova import KrovaError
+from krova import DomainPage, KrovaError
 
 PATH = "/api/v1/spaces/spc_1/cubes/cub_1/domains"
 
@@ -39,6 +39,25 @@ def domain_json(mapping_id: str = "dom_1", **overrides: object) -> dict:
         "createdAt": "2026-11-01T09:00:00.000Z",
         "updatedAt": "2026-11-01T09:00:00.000Z",
         **overrides,
+    }
+
+
+def domains_body(
+    domains: list[dict],
+    *,
+    page: int = 1,
+    limit: int = 100,
+    total: int | None = None,
+    total_pages: int = 1,
+) -> dict:
+    return {
+        "domains": domains,
+        "pagination": pagination_json(
+            len(domains) if total is None else total,
+            page=page,
+            limit=limit,
+            total_pages=total_pages,
+        ),
     }
 
 
@@ -88,7 +107,7 @@ ALL_SETTINGS_ON_THE_WIRE = {
 
 
 def test_list_returns_the_domains_of_the_cube():
-    client, rec = make_client(json_response(200, {"domains": [domain_json(), domain_json("d2")]}))
+    client, rec = make_client(json_response(200, domains_body([domain_json(), domain_json("d2")])))
 
     domains = client.domains.list("cub_1")
 
@@ -97,9 +116,53 @@ def test_list_returns_the_domains_of_the_cube():
     assert domains[0].domain == "app.example.com"
 
 
+def test_domains_list_walks_every_page_at_limit_100():
+    client, rec = make_client(
+        json_response(200, domains_body([domain_json("a")], total_pages=2)),
+        json_response(
+            200, domains_body([domain_json("b")], page=2, total_pages=2)
+        ),
+    )
+
+    domains = client.domains.list("cub_1")
+
+    assert [d.id for d in domains] == ["a", "b"]
+    assert [r.url.params["page"] for r in rec.requests] == ["1", "2"]
+    assert {r.url.params["limit"] for r in rec.requests} == {"100"}
+
+
+def test_domains_list_of_a_cube_with_no_domains_makes_one_request():
+    client, rec = make_client(json_response(200, domains_body([], total_pages=0)))
+
+    assert client.domains.list("cub_1") == []
+    assert len(rec.requests) == 1
+
+
+def test_domains_list_page_returns_one_page_with_its_pagination():
+    body = domains_body([domain_json("b")], page=2, limit=2, total=7, total_pages=4)
+    client, rec = make_client(json_response(200, body))
+
+    result = client.domains.list_page("cub_1", page=2, limit=2)
+
+    request = rec.requests[0]
+    assert (request.url.params["page"], request.url.params["limit"]) == ("2", "2")
+    assert isinstance(result, DomainPage)
+    assert [d.id for d in result.domains] == ["b"]
+    assert (result.page, result.limit, result.total, result.total_pages) == (2, 2, 7, 4)
+
+
+def test_domains_list_page_leaves_page_and_limit_to_the_api_when_not_given():
+    client, rec = make_client(json_response(200, domains_body([], total_pages=0)))
+
+    client.domains.list_page("cub_1")
+
+    assert "page" not in rec.requests[0].url.params
+    assert "limit" not in rec.requests[0].url.params
+
+
 def test_a_domain_with_a_null_proxy_protocol_and_cert_state_parses():
     """The API sends null for both when they are off or do not apply."""
-    client, _ = make_client(json_response(200, {"domains": [domain_json()]}))
+    client, _ = make_client(json_response(200, domains_body([domain_json()])))
 
     domain = client.domains.list("cub_1")[0]
 
@@ -110,7 +173,7 @@ def test_a_domain_with_a_null_proxy_protocol_and_cert_state_parses():
 
 def test_a_parsed_domain_with_null_enums_can_be_turned_back_into_json():
     """to_dict on the generated model raises on a null enum; the SDK's Domain must not."""
-    client, _ = make_client(json_response(200, {"domains": [domain_json()]}))
+    client, _ = make_client(json_response(200, domains_body([domain_json()])))
 
     domain = client.domains.list("cub_1")[0]
     data = domain.to_dict()
@@ -125,7 +188,7 @@ def test_a_parsed_domain_round_trips_through_its_own_dict():
     client, _ = make_client(
         json_response(
             200,
-            {"domains": [domain_json(proxyProtocol="v2", wildcardCertState="issuing")]},
+            domains_body([domain_json(proxyProtocol="v2", wildcardCertState="issuing")]),
         )
     )
     domain = client.domains.list("cub_1")[0]
@@ -136,7 +199,7 @@ def test_a_parsed_domain_round_trips_through_its_own_dict():
 
 
 def test_a_domain_with_null_enums_round_trips_through_its_own_dict():
-    client, _ = make_client(json_response(200, {"domains": [domain_json(extraField=1)]}))
+    client, _ = make_client(json_response(200, domains_body([domain_json(extraField=1)])))
     domain = client.domains.list("cub_1")[0]
 
     again = type(domain).from_dict(domain.to_dict())
@@ -147,7 +210,7 @@ def test_a_domain_with_null_enums_round_trips_through_its_own_dict():
 
 
 def test_to_dict_does_not_change_the_domain():
-    client, _ = make_client(json_response(200, {"domains": [domain_json()]}))
+    client, _ = make_client(json_response(200, domains_body([domain_json()])))
     domain = client.domains.list("cub_1")[0]
 
     domain.to_dict()
@@ -158,14 +221,14 @@ def test_to_dict_does_not_change_the_domain():
 def test_a_parsed_domain_is_still_a_generated_domain():
     from krova.models import Domain
 
-    client, _ = make_client(json_response(200, {"domains": [domain_json()]}))
+    client, _ = make_client(json_response(200, domains_body([domain_json()])))
 
     assert isinstance(client.domains.list("cub_1")[0], Domain)
 
 
 def test_a_domain_with_proxy_protocol_and_cert_state_keeps_them():
     body = domain_json(proxyProtocol="v1", wildcardCertState="ready", isWildcard=True)
-    client, _ = make_client(json_response(200, {"domains": [body]}))
+    client, _ = make_client(json_response(200, domains_body([body])))
 
     domain = client.domains.list("cub_1")[0]
 

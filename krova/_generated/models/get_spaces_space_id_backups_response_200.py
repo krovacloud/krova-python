@@ -8,6 +8,7 @@ from attrs import field as _attrs_field
 
 if TYPE_CHECKING:
     from ..models.backup import Backup
+    from ..models.pagination import Pagination
 
 
 T = TypeVar("T", bound="GetSpacesSpaceIdBackupsResponse200")
@@ -18,9 +19,11 @@ class GetSpacesSpaceIdBackupsResponse200:
     """
     Attributes:
         backups (list[Backup]):
+        pagination (Pagination):  Example: {'page': 1, 'limit': 10, 'total': 1, 'totalPages': 1}.
     """
 
     backups: list[Backup]
+    pagination: Pagination
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -29,11 +32,14 @@ class GetSpacesSpaceIdBackupsResponse200:
             backups_item = backups_item_data.to_dict()
             backups.append(backups_item)
 
+        pagination = self.pagination.to_dict()
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
                 "backups": backups,
+                "pagination": pagination,
             }
         )
 
@@ -42,6 +48,7 @@ class GetSpacesSpaceIdBackupsResponse200:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         from ..models.backup import Backup
+        from ..models.pagination import Pagination
 
         d = dict(src_dict)
         backups = []
@@ -51,8 +58,11 @@ class GetSpacesSpaceIdBackupsResponse200:
 
             backups.append(backups_item)
 
+        pagination = Pagination.from_dict(d.pop("pagination"))
+
         get_spaces_space_id_backups_response_200 = cls(
             backups=backups,
+            pagination=pagination,
         )
 
         get_spaces_space_id_backups_response_200.additional_properties = d

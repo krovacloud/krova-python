@@ -8,6 +8,7 @@ from attrs import field as _attrs_field
 
 if TYPE_CHECKING:
     from ..models.domain import Domain
+    from ..models.pagination import Pagination
 
 
 T = TypeVar("T", bound="GetSpacesSpaceIdCubesCubeIdDomainsResponse200")
@@ -18,9 +19,11 @@ class GetSpacesSpaceIdCubesCubeIdDomainsResponse200:
     """
     Attributes:
         domains (list[Domain]):
+        pagination (Pagination):  Example: {'page': 1, 'limit': 10, 'total': 1, 'totalPages': 1}.
     """
 
     domains: list[Domain]
+    pagination: Pagination
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -29,11 +32,14 @@ class GetSpacesSpaceIdCubesCubeIdDomainsResponse200:
             domains_item = domains_item_data.to_dict()
             domains.append(domains_item)
 
+        pagination = self.pagination.to_dict()
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
                 "domains": domains,
+                "pagination": pagination,
             }
         )
 
@@ -42,6 +48,7 @@ class GetSpacesSpaceIdCubesCubeIdDomainsResponse200:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         from ..models.domain import Domain
+        from ..models.pagination import Pagination
 
         d = dict(src_dict)
         domains = []
@@ -51,8 +58,11 @@ class GetSpacesSpaceIdCubesCubeIdDomainsResponse200:
 
             domains.append(domains_item)
 
+        pagination = Pagination.from_dict(d.pop("pagination"))
+
         get_spaces_space_id_cubes_cube_id_domains_response_200 = cls(
             domains=domains,
+            pagination=pagination,
         )
 
         get_spaces_space_id_cubes_cube_id_domains_response_200.additional_properties = d

@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 
 import pytest
-from test_cubes import json_response, make_client
+from test_cubes import json_response, make_client, pagination_json
 
-from krova import KrovaError
+from krova import KrovaError, WebhookPage
 
 PATH = "/api/v1/spaces/spc_1/webhooks"
 
@@ -37,9 +37,28 @@ def delivery_json(delivery_id: str = "dlv_1", **overrides: object) -> dict:
     }
 
 
+def webhooks_body(
+    webhooks: list[dict],
+    *,
+    page: int = 1,
+    limit: int = 100,
+    total: int | None = None,
+    total_pages: int = 1,
+) -> dict:
+    return {
+        "webhooks": webhooks,
+        "pagination": pagination_json(
+            len(webhooks) if total is None else total,
+            page=page,
+            limit=limit,
+            total_pages=total_pages,
+        ),
+    }
+
+
 def test_list_returns_the_endpoints():
     client, rec = make_client(
-        json_response(200, {"webhooks": [webhook_json(), webhook_json("whk_2")]})
+        json_response(200, webhooks_body([webhook_json(), webhook_json("whk_2")]))
     )
 
     webhooks = client.webhooks.list()
@@ -47,6 +66,50 @@ def test_list_returns_the_endpoints():
     assert (rec.requests[0].method, rec.requests[0].url.path) == ("GET", PATH)
     assert [w.id for w in webhooks] == ["whk_1", "whk_2"]
     assert webhooks[0].events == ["cube.running", "cube.deleted"]
+
+
+def test_webhooks_list_walks_every_page_at_limit_100():
+    client, rec = make_client(
+        json_response(200, webhooks_body([webhook_json("a")], total_pages=2)),
+        json_response(
+            200, webhooks_body([webhook_json("b")], page=2, total_pages=2)
+        ),
+    )
+
+    webhooks = client.webhooks.list()
+
+    assert [w.id for w in webhooks] == ["a", "b"]
+    assert [r.url.params["page"] for r in rec.requests] == ["1", "2"]
+    assert {r.url.params["limit"] for r in rec.requests} == {"100"}
+
+
+def test_webhooks_list_of_an_empty_space_makes_one_request():
+    client, rec = make_client(json_response(200, webhooks_body([], total_pages=0)))
+
+    assert client.webhooks.list() == []
+    assert len(rec.requests) == 1
+
+
+def test_webhooks_list_page_returns_one_page_with_its_pagination():
+    body = webhooks_body([webhook_json("b")], page=2, limit=2, total=7, total_pages=4)
+    client, rec = make_client(json_response(200, body))
+
+    result = client.webhooks.list_page(page=2, limit=2)
+
+    request = rec.requests[0]
+    assert (request.url.params["page"], request.url.params["limit"]) == ("2", "2")
+    assert isinstance(result, WebhookPage)
+    assert [w.id for w in result.webhooks] == ["b"]
+    assert (result.page, result.limit, result.total, result.total_pages) == (2, 2, 7, 4)
+
+
+def test_webhooks_list_page_leaves_page_and_limit_to_the_api_when_not_given():
+    client, rec = make_client(json_response(200, webhooks_body([], total_pages=0)))
+
+    client.webhooks.list_page()
+
+    assert "page" not in rec.requests[0].url.params
+    assert "limit" not in rec.requests[0].url.params
 
 
 def test_get_returns_one_endpoint_with_its_description():

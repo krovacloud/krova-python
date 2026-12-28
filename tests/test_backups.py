@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 
 import pytest
-from test_cubes import json_response, make_client
+from test_cubes import json_response, make_client, pagination_json
 
-from krova import KrovaError
+from krova import BackupPage, BackupSharePage, KrovaError
 
 API = "/api/v1/spaces/spc_1"
 
@@ -55,13 +55,74 @@ def share_json(share_id: str = "shr_1", status: str = "pending") -> dict:
 
 
 def test_list_returns_the_backups_of_the_space():
-    client, rec = make_client(json_response(200, {"backups": [backup_json(), backup_json("b2")]}))
+    body = {"backups": [backup_json(), backup_json("b2")], "pagination": pagination_json(2)}
+    client, rec = make_client(json_response(200, body))
 
     backups = client.backups.list()
 
     assert (rec.requests[0].method, rec.requests[0].url.path) == ("GET", f"{API}/backups")
     assert [b.id for b in backups] == ["bak_1", "b2"]
     assert backups[0].status.value == "complete"
+
+
+def test_backups_list_walks_every_page_at_limit_100():
+    client, rec = make_client(
+        json_response(
+            200,
+            {"backups": [backup_json("a")], "pagination": pagination_json(2, total_pages=2)},
+        ),
+        json_response(
+            200,
+            {
+                "backups": [backup_json("b")],
+                "pagination": pagination_json(2, page=2, total_pages=2),
+            },
+        ),
+    )
+
+    backups = client.backups.list()
+
+    assert [b.id for b in backups] == ["a", "b"]
+    assert [r.url.params["page"] for r in rec.requests] == ["1", "2"]
+    assert {r.url.params["limit"] for r in rec.requests} == {"100"}
+
+
+def test_backups_list_of_an_empty_space_makes_one_request():
+    client, rec = make_client(
+        json_response(
+            200, {"backups": [], "pagination": pagination_json(0, total_pages=0)}
+        )
+    )
+
+    assert client.backups.list() == []
+    assert len(rec.requests) == 1
+
+
+def test_backups_list_page_returns_one_page_with_its_pagination():
+    body = {
+        "backups": [backup_json("b")],
+        "pagination": pagination_json(7, page=2, limit=2, total_pages=4),
+    }
+    client, rec = make_client(json_response(200, body))
+
+    result = client.backups.list_page(page=2, limit=2)
+
+    request = rec.requests[0]
+    assert (request.url.params["page"], request.url.params["limit"]) == ("2", "2")
+    assert isinstance(result, BackupPage)
+    assert [b.id for b in result.backups] == ["b"]
+    assert (result.page, result.limit, result.total, result.total_pages) == (2, 2, 7, 4)
+
+
+def test_backups_list_page_leaves_page_and_limit_to_the_api_when_not_given():
+    client, rec = make_client(
+        json_response(200, {"backups": [], "pagination": pagination_json(0, total_pages=0)})
+    )
+
+    client.backups.list_page()
+
+    assert "page" not in rec.requests[0].url.params
+    assert "limit" not in rec.requests[0].url.params
 
 
 def test_get_returns_one_backup():
@@ -113,7 +174,11 @@ def test_share_sends_no_idempotency_key_by_default():
 
 
 def test_backup_shares_list_returns_incoming_and_outgoing():
-    body = {"incoming": [share_json("in_1")], "outgoing": [share_json("out_1")]}
+    body = {
+        "incoming": [share_json("in_1")],
+        "outgoing": [share_json("out_1")],
+        "pagination": {"incoming": pagination_json(1), "outgoing": pagination_json(1)},
+    }
     client, rec = make_client(json_response(200, body))
 
     shares = client.backup_shares.list()
@@ -121,6 +186,107 @@ def test_backup_shares_list_returns_incoming_and_outgoing():
     assert rec.requests[0].url.path == f"{API}/backup-shares"
     assert [s.id for s in shares.incoming] == ["in_1"]
     assert [s.id for s in shares.outgoing] == ["out_1"]
+
+
+def test_backup_shares_list_walks_both_sides_across_pages():
+    client, rec = make_client(
+        json_response(
+            200,
+            {
+                "incoming": [share_json("in_1")],
+                "outgoing": [share_json("out_1")],
+                "pagination": {
+                    "incoming": pagination_json(2, total_pages=2),
+                    "outgoing": pagination_json(1),
+                },
+            },
+        ),
+        json_response(
+            200,
+            {
+                "incoming": [share_json("in_2")],
+                "outgoing": [],
+                "pagination": {
+                    "incoming": pagination_json(2, page=2, total_pages=2),
+                    "outgoing": pagination_json(1, page=2),
+                },
+            },
+        ),
+    )
+
+    shares = client.backup_shares.list()
+
+    assert [s.id for s in shares.incoming] == ["in_1", "in_2"]
+    assert [s.id for s in shares.outgoing] == ["out_1"]
+    assert [r.url.params["page"] for r in rec.requests] == ["1", "2"]
+    assert {r.url.params["limit"] for r in rec.requests} == {"100"}
+    assert (shares.pagination.incoming.total, shares.pagination.outgoing.total) == (2, 1)
+
+
+def test_backup_shares_list_of_an_empty_space_makes_one_request():
+    body = {
+        "incoming": [],
+        "outgoing": [],
+        "pagination": {
+            "incoming": pagination_json(0, total_pages=0),
+            "outgoing": pagination_json(0, total_pages=0),
+        },
+    }
+    client, rec = make_client(json_response(200, body))
+
+    shares = client.backup_shares.list()
+
+    assert (shares.incoming, shares.outgoing) == ([], [])
+    assert len(rec.requests) == 1
+
+
+def test_backup_shares_list_page_carries_each_sides_nested_pagination():
+    body = {
+        "incoming": [share_json("in_2")],
+        "outgoing": [share_json("out_3")],
+        "pagination": {
+            "incoming": pagination_json(5, page=2, limit=2, total_pages=3),
+            "outgoing": pagination_json(4, page=2, limit=2, total_pages=2),
+        },
+    }
+    client, rec = make_client(json_response(200, body))
+
+    result = client.backup_shares.list_page(page=2, limit=2)
+
+    request = rec.requests[0]
+    assert (request.url.params["page"], request.url.params["limit"]) == ("2", "2")
+    assert isinstance(result, BackupSharePage)
+    assert [s.id for s in result.incoming] == ["in_2"]
+    assert [s.id for s in result.outgoing] == ["out_3"]
+    assert (
+        result.incoming_pagination.page,
+        result.incoming_pagination.limit,
+        result.incoming_pagination.total,
+        result.incoming_pagination.total_pages,
+    ) == (2, 2, 5, 3)
+    assert (
+        result.outgoing_pagination.page,
+        result.outgoing_pagination.limit,
+        result.outgoing_pagination.total,
+        result.outgoing_pagination.total_pages,
+    ) == (2, 2, 4, 2)
+
+
+def test_backup_shares_list_page_leaves_page_and_limit_to_the_api_when_not_given():
+    body = {
+        "incoming": [],
+        "outgoing": [],
+        "pagination": {
+            "incoming": pagination_json(0, total_pages=0),
+            "outgoing": pagination_json(0, total_pages=0),
+        },
+    }
+    client, rec = make_client(json_response(200, body))
+
+    client.backup_shares.list_page()
+
+    assert "page" not in rec.requests[0].url.params
+    assert "limit" not in rec.requests[0].url.params
 
 
 def test_backup_shares_accept_returns_the_share_and_the_new_backup():

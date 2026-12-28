@@ -12,7 +12,7 @@ T = TypeVar("T", bound="PoolUsed")
 @_attrs_define
 class PoolUsed:
     """What the space's Sandboxes hold now: the vCPU and RAM of running Cubes, and the disk of every alive Cube (a stopped
-    Cube still holds its disk) plus the disk of kept backups.
+    Cube still holds its disk). Kept backups are not counted in the disk and are billed separately per GB-month.
 
         Attributes:
             vcpu (int):

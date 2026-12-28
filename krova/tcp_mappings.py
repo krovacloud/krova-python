@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 from ._generated.api.tcp_mappings import (
     delete_spaces_space_id_cubes_cube_id_tcp_mappings_mapping_id as _delete_mapping,
@@ -26,6 +27,20 @@ from ._generated.models.tcp_mapping import TcpMapping
 from ._generated.types import UNSET
 from ._http import Transport
 
+# The most items the API returns per page.
+_MAX_PAGE_SIZE = 100
+
+
+@dataclass(frozen=True)
+class TcpMappingPage:
+    """One page of ``TcpMappings.list_page``: the mappings on it and where they sit."""
+
+    tcp_mappings: list[TcpMapping]
+    page: int
+    limit: int
+    total: int
+    total_pages: int
+
 
 class TcpMappings:
     """``client.tcp_mappings``: the public TCP ports of a Space's Cubes."""
@@ -34,12 +49,52 @@ class TcpMappings:
         self._transport = transport
         self._space_id = space_id
 
+    def list_page(
+        self,
+        cube_id: str,
+        *,
+        page: int | None = None,
+        limit: int | None = None,
+    ) -> TcpMappingPage:
+        """Fetch one page of a Cube's TCP mappings, with their place in the whole list.
+
+        Leave ``page`` and ``limit`` out to take the API's defaults (page 1, 10 per page); the
+        API clamps ``limit`` to 1 to 100. For every mapping, call ``list`` instead.
+        """
+        response = self._transport.call(
+            _list_mappings,
+            self._space_id,
+            cube_id,
+            page=UNSET if page is None else page,
+            limit=UNSET if limit is None else limit,
+        )
+        parsed = GetSpacesSpaceIdCubesCubeIdTcpMappingsResponse200.from_dict(response.json())
+        return TcpMappingPage(
+            tcp_mappings=parsed.tcp_mappings,
+            page=parsed.pagination.page,
+            limit=parsed.pagination.limit,
+            total=parsed.pagination.total,
+            total_pages=parsed.pagination.total_pages,
+        )
+
     def list(self, cube_id: str) -> list[TcpMapping]:
-        """List a Cube's TCP mappings, including the platform SSH one."""
-        response = self._transport.call(_list_mappings, self._space_id, cube_id)
-        return GetSpacesSpaceIdCubesCubeIdTcpMappingsResponse200.from_dict(
-            response.json()
-        ).tcp_mappings
+        """List every TCP mapping of a Cube, including the platform SSH one.
+
+        The API returns 10 mappings per page unless asked for more, so this reads each page at
+        100 until the last one. The pages are read one after another, so a mapping added or
+        removed while the walk runs shifts the later ones: one that moves down a page is seen
+        twice and returned once, and one that moves up a page can be missed. Call ``list`` again
+        if mappings are changing while you read them.
+        """
+        mappings: dict[str, TcpMapping] = {}
+        page = 1
+        while True:
+            result = self.list_page(cube_id, page=page, limit=_MAX_PAGE_SIZE)
+            for mapping in result.tcp_mappings:
+                mappings.setdefault(mapping.id, mapping)
+            if page >= result.total_pages:
+                return list(mappings.values())
+            page += 1
 
     def create(
         self,

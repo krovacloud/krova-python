@@ -8,6 +8,9 @@ from attrs import field as _attrs_field
 
 if TYPE_CHECKING:
     from ..models.backup_share import BackupShare
+    from ..models.get_spaces_space_id_backup_shares_response_200_pagination import (
+        GetSpacesSpaceIdBackupSharesResponse200Pagination,
+    )
 
 
 T = TypeVar("T", bound="GetSpacesSpaceIdBackupSharesResponse200")
@@ -19,10 +22,12 @@ class GetSpacesSpaceIdBackupSharesResponse200:
     Attributes:
         incoming (list[BackupShare]):
         outgoing (list[BackupShare]):
+        pagination (GetSpacesSpaceIdBackupSharesResponse200Pagination):
     """
 
     incoming: list[BackupShare]
     outgoing: list[BackupShare]
+    pagination: GetSpacesSpaceIdBackupSharesResponse200Pagination
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -36,12 +41,15 @@ class GetSpacesSpaceIdBackupSharesResponse200:
             outgoing_item = outgoing_item_data.to_dict()
             outgoing.append(outgoing_item)
 
+        pagination = self.pagination.to_dict()
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
                 "incoming": incoming,
                 "outgoing": outgoing,
+                "pagination": pagination,
             }
         )
 
@@ -50,6 +58,9 @@ class GetSpacesSpaceIdBackupSharesResponse200:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         from ..models.backup_share import BackupShare
+        from ..models.get_spaces_space_id_backup_shares_response_200_pagination import (
+            GetSpacesSpaceIdBackupSharesResponse200Pagination,
+        )
 
         d = dict(src_dict)
         incoming = []
@@ -66,9 +77,14 @@ class GetSpacesSpaceIdBackupSharesResponse200:
 
             outgoing.append(outgoing_item)
 
+        pagination = GetSpacesSpaceIdBackupSharesResponse200Pagination.from_dict(
+            d.pop("pagination")
+        )
+
         get_spaces_space_id_backup_shares_response_200 = cls(
             incoming=incoming,
             outgoing=outgoing,
+            pagination=pagination,
         )
 
         get_spaces_space_id_backup_shares_response_200.additional_properties = d

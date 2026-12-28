@@ -96,10 +96,11 @@ def sync_detailed(
 ]:
     """Get what the space's Sandboxes use of its pool
 
-     Used against bought for vCPU, RAM and disk (kept backups and the saved memory of paused Sandboxes
-    count against the disk), the running and alive Sandbox counts, the stopped or paused Sandboxes
-    against the limit a customer-requested stop is refused at, and the largest single Sandbox the pool
-    allows. Needs `billing.view`.
+     Used against bought for vCPU, RAM and disk (disk is the reserved disk of alive Sandboxes, including
+    stopped Sandboxes and the saved memory of paused Sandboxes; kept backups are NOT counted in the disk
+    and are billed separately per GB-month, with `backupDiskGb` informational only), the running and
+    alive Sandbox counts, the stopped or paused Sandboxes against the limit a customer-requested stop is
+    refused at, and the largest single Sandbox the pool allows. Needs `billing.view`.
 
     Args:
         space_id (str):
@@ -136,10 +137,11 @@ def sync(
 ):
     """Get what the space's Sandboxes use of its pool
 
-     Used against bought for vCPU, RAM and disk (kept backups and the saved memory of paused Sandboxes
-    count against the disk), the running and alive Sandbox counts, the stopped or paused Sandboxes
-    against the limit a customer-requested stop is refused at, and the largest single Sandbox the pool
-    allows. Needs `billing.view`.
+     Used against bought for vCPU, RAM and disk (disk is the reserved disk of alive Sandboxes, including
+    stopped Sandboxes and the saved memory of paused Sandboxes; kept backups are NOT counted in the disk
+    and are billed separately per GB-month, with `backupDiskGb` informational only), the running and
+    alive Sandbox counts, the stopped or paused Sandboxes against the limit a customer-requested stop is
+    refused at, and the largest single Sandbox the pool allows. Needs `billing.view`.
 
     Args:
         space_id (str):
@@ -170,10 +172,11 @@ async def asyncio_detailed(
 ]:
     """Get what the space's Sandboxes use of its pool
 
-     Used against bought for vCPU, RAM and disk (kept backups and the saved memory of paused Sandboxes
-    count against the disk), the running and alive Sandbox counts, the stopped or paused Sandboxes
-    against the limit a customer-requested stop is refused at, and the largest single Sandbox the pool
-    allows. Needs `billing.view`.
+     Used against bought for vCPU, RAM and disk (disk is the reserved disk of alive Sandboxes, including
+    stopped Sandboxes and the saved memory of paused Sandboxes; kept backups are NOT counted in the disk
+    and are billed separately per GB-month, with `backupDiskGb` informational only), the running and
+    alive Sandbox counts, the stopped or paused Sandboxes against the limit a customer-requested stop is
+    refused at, and the largest single Sandbox the pool allows. Needs `billing.view`.
 
     Args:
         space_id (str):
@@ -208,10 +211,11 @@ async def asyncio(
 ):
     """Get what the space's Sandboxes use of its pool
 
-     Used against bought for vCPU, RAM and disk (kept backups and the saved memory of paused Sandboxes
-    count against the disk), the running and alive Sandbox counts, the stopped or paused Sandboxes
-    against the limit a customer-requested stop is refused at, and the largest single Sandbox the pool
-    allows. Needs `billing.view`.
+     Used against bought for vCPU, RAM and disk (disk is the reserved disk of alive Sandboxes, including
+    stopped Sandboxes and the saved memory of paused Sandboxes; kept backups are NOT counted in the disk
+    and are billed separately per GB-month, with `backupDiskGb` informational only), the running and
+    alive Sandbox counts, the stopped or paused Sandboxes against the limit a customer-requested stop is
+    refused at, and the largest single Sandbox the pool allows. Needs `billing.view`.
 
     Args:
         space_id (str):

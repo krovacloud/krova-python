@@ -19,10 +19,16 @@ from ...types import UNSET, Response, Unset
 def _get_kwargs(
     space_id: str,
     *,
+    page: int | Unset = 1,
+    limit: int | Unset = 10,
     label: list[str] | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
+
+    params["page"] = page
+
+    params["limit"] = limit
 
     json_label: list[str] | Unset = UNSET
     if not isinstance(label, Unset):
@@ -94,28 +100,32 @@ def sync_detailed(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
+    page: int | Unset = 1,
+    limit: int | Unset = 10,
     label: list[str] | Unset = UNSET,
 ) -> Response[
     Error | GetSpacesSpaceIdTemplatesResponse200 | GetSpacesSpaceIdTemplatesResponse403
 ]:
     """List snapshot templates
 
-     The space's templates, newest first, as snapshot objects with `isTemplate` true. A template is a
-    snapshot you mark as a starting point for new Cubes (create one with `snapshotId` on POST
-    /spaces/{spaceId}/cubes). It stays tied to the Cube it was taken from: deleting that Cube deletes
-    its snapshots, templates included. Only a manual snapshot can be a template, so templates count
-    against the plan's manual-snapshot limit, and retention (which only ever removes automatic
-    snapshots) never removes one: it is kept until you delete it or its Cube. Needs the `cube.view`
-    permission; a member limited to some Cubes sees only the templates of those Cubes. To create a Cube
-    from one, send its `id` as `snapshotId` on POST /spaces/{spaceId}/cubes. To clear the mark, set
-    labels or delete one, use the snapshot routes with its `sourceCubeId`. Send `label=key=value`
-    (repeatable, ANDed) to find templates by label, for example a template built for one setup hash: the
-    list holds only the templates that carry every pair. While Krova is still applying an update that
-    adds snapshot labels, a filtered list answers 503 with `Retry-After`; it is never returned
-    unfiltered.
+     The space's templates, newest first, paginated (`page`/`limit`, default 10, max 100), as snapshot
+    objects with `isTemplate` true. A template is a snapshot you mark as a starting point for new Cubes
+    (create one with `snapshotId` on POST /spaces/{spaceId}/cubes). It stays tied to the Cube it was
+    taken from: deleting that Cube deletes its snapshots, templates included. Only a manual snapshot can
+    be a template, so templates count against the plan's manual-snapshot limit, and retention (which
+    only ever removes automatic snapshots) never removes one: it is kept until you delete it or its
+    Cube. Needs the `cube.view` permission; a member limited to some Cubes sees only the templates of
+    those Cubes. To create a Cube from one, send its `id` as `snapshotId` on POST
+    /spaces/{spaceId}/cubes. To clear the mark, set labels or delete one, use the snapshot routes with
+    its `sourceCubeId`. Send `label=key=value` (repeatable, ANDed) to find templates by label, for
+    example a template built for one setup hash: the list holds only the templates that carry every
+    pair. While Krova is still applying an update that adds snapshot labels, a filtered list answers 503
+    with `Retry-After`; it is never returned unfiltered.
 
     Args:
         space_id (str):
+        page (int | Unset):  Default: 1.
+        limit (int | Unset):  Default: 10.
         label (list[str] | Unset):
 
     Raises:
@@ -128,6 +138,8 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         space_id=space_id,
+        page=page,
+        limit=limit,
         label=label,
     )
 
@@ -142,6 +154,8 @@ def sync(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
+    page: int | Unset = 1,
+    limit: int | Unset = 10,
     label: list[str] | Unset = UNSET,
 ) -> (
     Error
@@ -151,22 +165,24 @@ def sync(
 ):
     """List snapshot templates
 
-     The space's templates, newest first, as snapshot objects with `isTemplate` true. A template is a
-    snapshot you mark as a starting point for new Cubes (create one with `snapshotId` on POST
-    /spaces/{spaceId}/cubes). It stays tied to the Cube it was taken from: deleting that Cube deletes
-    its snapshots, templates included. Only a manual snapshot can be a template, so templates count
-    against the plan's manual-snapshot limit, and retention (which only ever removes automatic
-    snapshots) never removes one: it is kept until you delete it or its Cube. Needs the `cube.view`
-    permission; a member limited to some Cubes sees only the templates of those Cubes. To create a Cube
-    from one, send its `id` as `snapshotId` on POST /spaces/{spaceId}/cubes. To clear the mark, set
-    labels or delete one, use the snapshot routes with its `sourceCubeId`. Send `label=key=value`
-    (repeatable, ANDed) to find templates by label, for example a template built for one setup hash: the
-    list holds only the templates that carry every pair. While Krova is still applying an update that
-    adds snapshot labels, a filtered list answers 503 with `Retry-After`; it is never returned
-    unfiltered.
+     The space's templates, newest first, paginated (`page`/`limit`, default 10, max 100), as snapshot
+    objects with `isTemplate` true. A template is a snapshot you mark as a starting point for new Cubes
+    (create one with `snapshotId` on POST /spaces/{spaceId}/cubes). It stays tied to the Cube it was
+    taken from: deleting that Cube deletes its snapshots, templates included. Only a manual snapshot can
+    be a template, so templates count against the plan's manual-snapshot limit, and retention (which
+    only ever removes automatic snapshots) never removes one: it is kept until you delete it or its
+    Cube. Needs the `cube.view` permission; a member limited to some Cubes sees only the templates of
+    those Cubes. To create a Cube from one, send its `id` as `snapshotId` on POST
+    /spaces/{spaceId}/cubes. To clear the mark, set labels or delete one, use the snapshot routes with
+    its `sourceCubeId`. Send `label=key=value` (repeatable, ANDed) to find templates by label, for
+    example a template built for one setup hash: the list holds only the templates that carry every
+    pair. While Krova is still applying an update that adds snapshot labels, a filtered list answers 503
+    with `Retry-After`; it is never returned unfiltered.
 
     Args:
         space_id (str):
+        page (int | Unset):  Default: 1.
+        limit (int | Unset):  Default: 10.
         label (list[str] | Unset):
 
     Raises:
@@ -180,6 +196,8 @@ def sync(
     return sync_detailed(
         space_id=space_id,
         client=client,
+        page=page,
+        limit=limit,
         label=label,
     ).parsed
 
@@ -188,28 +206,32 @@ async def asyncio_detailed(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
+    page: int | Unset = 1,
+    limit: int | Unset = 10,
     label: list[str] | Unset = UNSET,
 ) -> Response[
     Error | GetSpacesSpaceIdTemplatesResponse200 | GetSpacesSpaceIdTemplatesResponse403
 ]:
     """List snapshot templates
 
-     The space's templates, newest first, as snapshot objects with `isTemplate` true. A template is a
-    snapshot you mark as a starting point for new Cubes (create one with `snapshotId` on POST
-    /spaces/{spaceId}/cubes). It stays tied to the Cube it was taken from: deleting that Cube deletes
-    its snapshots, templates included. Only a manual snapshot can be a template, so templates count
-    against the plan's manual-snapshot limit, and retention (which only ever removes automatic
-    snapshots) never removes one: it is kept until you delete it or its Cube. Needs the `cube.view`
-    permission; a member limited to some Cubes sees only the templates of those Cubes. To create a Cube
-    from one, send its `id` as `snapshotId` on POST /spaces/{spaceId}/cubes. To clear the mark, set
-    labels or delete one, use the snapshot routes with its `sourceCubeId`. Send `label=key=value`
-    (repeatable, ANDed) to find templates by label, for example a template built for one setup hash: the
-    list holds only the templates that carry every pair. While Krova is still applying an update that
-    adds snapshot labels, a filtered list answers 503 with `Retry-After`; it is never returned
-    unfiltered.
+     The space's templates, newest first, paginated (`page`/`limit`, default 10, max 100), as snapshot
+    objects with `isTemplate` true. A template is a snapshot you mark as a starting point for new Cubes
+    (create one with `snapshotId` on POST /spaces/{spaceId}/cubes). It stays tied to the Cube it was
+    taken from: deleting that Cube deletes its snapshots, templates included. Only a manual snapshot can
+    be a template, so templates count against the plan's manual-snapshot limit, and retention (which
+    only ever removes automatic snapshots) never removes one: it is kept until you delete it or its
+    Cube. Needs the `cube.view` permission; a member limited to some Cubes sees only the templates of
+    those Cubes. To create a Cube from one, send its `id` as `snapshotId` on POST
+    /spaces/{spaceId}/cubes. To clear the mark, set labels or delete one, use the snapshot routes with
+    its `sourceCubeId`. Send `label=key=value` (repeatable, ANDed) to find templates by label, for
+    example a template built for one setup hash: the list holds only the templates that carry every
+    pair. While Krova is still applying an update that adds snapshot labels, a filtered list answers 503
+    with `Retry-After`; it is never returned unfiltered.
 
     Args:
         space_id (str):
+        page (int | Unset):  Default: 1.
+        limit (int | Unset):  Default: 10.
         label (list[str] | Unset):
 
     Raises:
@@ -222,6 +244,8 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         space_id=space_id,
+        page=page,
+        limit=limit,
         label=label,
     )
 
@@ -234,6 +258,8 @@ async def asyncio(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
+    page: int | Unset = 1,
+    limit: int | Unset = 10,
     label: list[str] | Unset = UNSET,
 ) -> (
     Error
@@ -243,22 +269,24 @@ async def asyncio(
 ):
     """List snapshot templates
 
-     The space's templates, newest first, as snapshot objects with `isTemplate` true. A template is a
-    snapshot you mark as a starting point for new Cubes (create one with `snapshotId` on POST
-    /spaces/{spaceId}/cubes). It stays tied to the Cube it was taken from: deleting that Cube deletes
-    its snapshots, templates included. Only a manual snapshot can be a template, so templates count
-    against the plan's manual-snapshot limit, and retention (which only ever removes automatic
-    snapshots) never removes one: it is kept until you delete it or its Cube. Needs the `cube.view`
-    permission; a member limited to some Cubes sees only the templates of those Cubes. To create a Cube
-    from one, send its `id` as `snapshotId` on POST /spaces/{spaceId}/cubes. To clear the mark, set
-    labels or delete one, use the snapshot routes with its `sourceCubeId`. Send `label=key=value`
-    (repeatable, ANDed) to find templates by label, for example a template built for one setup hash: the
-    list holds only the templates that carry every pair. While Krova is still applying an update that
-    adds snapshot labels, a filtered list answers 503 with `Retry-After`; it is never returned
-    unfiltered.
+     The space's templates, newest first, paginated (`page`/`limit`, default 10, max 100), as snapshot
+    objects with `isTemplate` true. A template is a snapshot you mark as a starting point for new Cubes
+    (create one with `snapshotId` on POST /spaces/{spaceId}/cubes). It stays tied to the Cube it was
+    taken from: deleting that Cube deletes its snapshots, templates included. Only a manual snapshot can
+    be a template, so templates count against the plan's manual-snapshot limit, and retention (which
+    only ever removes automatic snapshots) never removes one: it is kept until you delete it or its
+    Cube. Needs the `cube.view` permission; a member limited to some Cubes sees only the templates of
+    those Cubes. To create a Cube from one, send its `id` as `snapshotId` on POST
+    /spaces/{spaceId}/cubes. To clear the mark, set labels or delete one, use the snapshot routes with
+    its `sourceCubeId`. Send `label=key=value` (repeatable, ANDed) to find templates by label, for
+    example a template built for one setup hash: the list holds only the templates that carry every
+    pair. While Krova is still applying an update that adds snapshot labels, a filtered list answers 503
+    with `Retry-After`; it is never returned unfiltered.
 
     Args:
         space_id (str):
+        page (int | Unset):  Default: 1.
+        limit (int | Unset):  Default: 10.
         label (list[str] | Unset):
 
     Raises:
@@ -273,6 +301,8 @@ async def asyncio(
         await asyncio_detailed(
             space_id=space_id,
             client=client,
+            page=page,
+            limit=limit,
             label=label,
         )
     ).parsed

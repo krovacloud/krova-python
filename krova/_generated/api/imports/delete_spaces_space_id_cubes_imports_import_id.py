@@ -97,7 +97,7 @@ def sync_detailed(
     | DeleteSpacesSpaceIdCubesImportsImportIdResponse403
     | Error
 ]:
-    """Cancel an import whose upload is still in progress
+    """Cancel an import whose upload is still in progress (or a stale finalizing attempt)
 
     Args:
         space_id (str):
@@ -135,7 +135,7 @@ def sync(
     | Error
     | None
 ):
-    """Cancel an import whose upload is still in progress
+    """Cancel an import whose upload is still in progress (or a stale finalizing attempt)
 
     Args:
         space_id (str):
@@ -167,7 +167,7 @@ async def asyncio_detailed(
     | DeleteSpacesSpaceIdCubesImportsImportIdResponse403
     | Error
 ]:
-    """Cancel an import whose upload is still in progress
+    """Cancel an import whose upload is still in progress (or a stale finalizing attempt)
 
     Args:
         space_id (str):
@@ -203,7 +203,7 @@ async def asyncio(
     | Error
     | None
 ):
-    """Cancel an import whose upload is still in progress
+    """Cancel an import whose upload is still in progress (or a stale finalizing attempt)
 
     Args:
         space_id (str):

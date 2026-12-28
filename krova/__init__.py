@@ -1,9 +1,10 @@
 """Python SDK for the Krova Cloud API."""
 
+from .backups import BackupPage, BackupSharePage
 from .client import Krova
 from .cubes import Cube, CubePage, Cubes, CubeSize, HostKey, ResizeResult, SshInfo
 from .docker import DockerHost, build_docker_host, default_docker_alias, docker_host
-from .domains import DomainCreated
+from .domains import DomainCreated, DomainPage
 from .errors import (
     BillingRefusedError,
     CancelPendingError,
@@ -49,7 +50,7 @@ from .guest import (
 from .imports import ImportPart
 from .jobs import RunJobResult, RunJobSpec, run_job
 from .pool import SandboxPool
-from .previews import PreviewCreated
+from .previews import PreviewCreated, PreviewPage
 from .processes import (
     CubeProcesses,
     ExitHook,
@@ -69,7 +70,10 @@ from .shell import (
     RunResult,
     SpawnedProcess,
 )
+from .snapshots import SnapshotPage
 from .sync import SyncResult
+from .tcp_mappings import TcpMappingPage
+from .templates import TemplatePage
 from .webhook_events import WEBHOOK_EVENTS, WebhookEvent
 from .webhook_verify import (
     KrovaWebhookError,
@@ -80,7 +84,7 @@ from .webhook_verify import (
     verify_webhook_or_raise,
     verify_webhook_request,
 )
-from .webhooks import WebhookCreated
+from .webhooks import WebhookCreated, WebhookPage
 
 __all__ = [
     "CubeGuest",
@@ -98,6 +102,8 @@ __all__ = [
     "sandbox_down",
     "sandbox_status",
     "sandbox_up",
+    "BackupPage",
+    "BackupSharePage",
     "BillingRefusedError",
     "CancelPendingError",
     "CapacityFullError",
@@ -112,6 +118,7 @@ __all__ = [
     "Cubes",
     "DockerHost",
     "DomainCreated",
+    "DomainPage",
     "ExitHook",
     "ExtendRefusedError",
     "ExitStatus",
@@ -136,6 +143,7 @@ __all__ = [
     "PortWait",
     "PortWaitTimeout",
     "PreviewCreated",
+    "PreviewPage",
     "PrivateKeyError",
     "ProcessError",
     "ProcessInfo",
@@ -148,6 +156,7 @@ __all__ = [
     "RunTimeoutError",
     "Sandbox",
     "SandboxPool",
+    "SnapshotPage",
     "SpawnedProcess",
     "SshError",
     "SshFileError",
@@ -158,11 +167,14 @@ __all__ = [
     "StoppedLimitError",
     "SyncError",
     "SyncResult",
+    "TcpMappingPage",
+    "TemplatePage",
     "TerminationProtectedError",
     "VerifyResult",
     "WaitTimeoutError",
     "WEBHOOK_EVENTS",
     "WebhookCreated",
+    "WebhookPage",
     "WebhookEvent",
     "compute_webhook_signature",
     "parse_webhook_signature",
