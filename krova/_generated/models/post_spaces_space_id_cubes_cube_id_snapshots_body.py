@@ -15,7 +15,8 @@ T = TypeVar("T", bound="PostSpacesSpaceIdCubesCubeIdSnapshotsBody")
 class PostSpacesSpaceIdCubesCubeIdSnapshotsBody:
     """
     Attributes:
-        name (str | Unset):
+        name (str | Unset): Snapshot name. 1–64 printable characters after trimming; omitted or null auto-generates a
+            timestamped name, while a supplied invalid name is refused with 400.
     """
 
     name: str | Unset = UNSET
