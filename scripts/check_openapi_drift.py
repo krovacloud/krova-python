@@ -101,6 +101,8 @@ def get_at(doc: Any, keys: list[str]) -> Any:
     for key in keys:
         if isinstance(node, dict) and key in node:
             node = node[key]
+        elif isinstance(node, list) and key.isdigit() and 0 <= int(key) < len(node):
+            node = node[int(key)]
         else:
             return _MISSING
     return node
@@ -119,6 +121,10 @@ def without_pointers(doc: dict, pointers: list[str]) -> dict:
             # no key on the other; that is not a difference worth reporting.
             if keys[0] == "paths" and len(keys) == 3 and not parent:
                 result["paths"].pop(keys[1], None)
+        elif isinstance(parent, list) and keys[-1].isdigit():
+            index = int(keys[-1])
+            if 0 <= index < len(parent):
+                parent.pop(index)
     return result
 
 

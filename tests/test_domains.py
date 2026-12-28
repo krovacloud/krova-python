@@ -160,6 +160,21 @@ def test_domains_list_page_leaves_page_and_limit_to_the_api_when_not_given():
     assert "limit" not in rec.requests[0].url.params
 
 
+def test_domains_list_reads_a_pre_deploy_response_without_pagination_as_one_page():
+    body = {"domains": [domain_json(), domain_json("d2")]}
+    client, rec = make_client(json_response(200, body))
+
+    domains = client.domains.list("cub_1")
+
+    assert [d.id for d in domains] == ["dom_1", "d2"]
+    assert len(rec.requests) == 1
+
+    client, _ = make_client(json_response(200, body))
+    page = client.domains.list_page("cub_1")
+    assert [d.id for d in page.domains] == ["dom_1", "d2"]
+    assert (page.page, page.limit, page.total, page.total_pages) == (1, 100, 2, 1)
+
+
 def test_a_domain_with_a_null_proxy_protocol_and_cert_state_parses():
     """The API sends null for both when they are off or do not apply."""
     client, _ = make_client(json_response(200, domains_body([domain_json()])))

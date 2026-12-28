@@ -106,6 +106,21 @@ def test_snapshots_list_page_leaves_page_and_limit_to_the_api_when_not_given():
     assert "limit" not in rec.requests[0].url.params
 
 
+def test_snapshots_list_reads_a_pre_deploy_response_without_pagination_as_one_page():
+    body = {"snapshots": [snapshot_json(), snapshot_json("snap_2")]}
+    client, rec = make_client(json_response(200, body))
+
+    snapshots = client.snapshots.list("cub_1")
+
+    assert [s.id for s in snapshots] == ["snap_1", "snap_2"]
+    assert len(rec.requests) == 1
+
+    client, _ = make_client(json_response(200, body))
+    page = client.snapshots.list_page("cub_1")
+    assert [s.id for s in page.snapshots] == ["snap_1", "snap_2"]
+    assert (page.page, page.limit, page.total, page.total_pages) == (1, 100, 2, 1)
+
+
 def test_create_without_a_name_sends_no_body_fields():
     client, rec = make_client(json_response(201, {"snapshot": snapshot_json()}))
 

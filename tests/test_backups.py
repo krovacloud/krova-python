@@ -125,6 +125,21 @@ def test_backups_list_page_leaves_page_and_limit_to_the_api_when_not_given():
     assert "limit" not in rec.requests[0].url.params
 
 
+def test_backups_list_reads_a_pre_deploy_response_without_pagination_as_one_page():
+    body = {"backups": [backup_json(), backup_json("b2")]}
+    client, rec = make_client(json_response(200, body))
+
+    backups = client.backups.list()
+
+    assert [b.id for b in backups] == ["bak_1", "b2"]
+    assert len(rec.requests) == 1
+
+    client, _ = make_client(json_response(200, body))
+    page = client.backups.list_page()
+    assert [b.id for b in page.backups] == ["bak_1", "b2"]
+    assert (page.page, page.limit, page.total, page.total_pages) == (1, 100, 2, 1)
+
+
 def test_get_returns_one_backup():
     client, rec = make_client(json_response(200, {"backup": backup_json()}))
 
@@ -287,6 +302,34 @@ def test_backup_shares_list_page_leaves_page_and_limit_to_the_api_when_not_given
 
     assert "page" not in rec.requests[0].url.params
     assert "limit" not in rec.requests[0].url.params
+
+
+def test_backup_shares_list_reads_a_pre_deploy_response_without_pagination_as_one_page():
+    body = {"incoming": [share_json("in_1")], "outgoing": [share_json("out_1")]}
+    client, rec = make_client(json_response(200, body))
+
+    shares = client.backup_shares.list()
+
+    assert [s.id for s in shares.incoming] == ["in_1"]
+    assert [s.id for s in shares.outgoing] == ["out_1"]
+    assert len(rec.requests) == 1
+
+    client, _ = make_client(json_response(200, body))
+    page = client.backup_shares.list_page()
+    assert [s.id for s in page.incoming] == ["in_1"]
+    assert [s.id for s in page.outgoing] == ["out_1"]
+    assert (
+        page.incoming_pagination.page,
+        page.incoming_pagination.limit,
+        page.incoming_pagination.total,
+        page.incoming_pagination.total_pages,
+    ) == (1, 100, 1, 1)
+    assert (
+        page.outgoing_pagination.page,
+        page.outgoing_pagination.limit,
+        page.outgoing_pagination.total,
+        page.outgoing_pagination.total_pages,
+    ) == (1, 100, 1, 1)
 
 
 def test_backup_shares_accept_returns_the_share_and_the_new_backup():

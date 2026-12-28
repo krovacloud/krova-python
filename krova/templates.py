@@ -16,7 +16,7 @@ from ._generated.models.get_spaces_space_id_templates_response_200 import (
 )
 from ._generated.models.snapshot import Snapshot
 from ._generated.types import UNSET
-from ._http import Transport
+from ._http import Transport, complete_page
 
 # The most items the API returns per page.
 _MAX_PAGE_SIZE = 100
@@ -69,7 +69,10 @@ class Templates:
             limit=UNSET if limit is None else limit,
             label=terms,
         )
-        parsed = GetSpacesSpaceIdTemplatesResponse200.from_dict(response.json())
+        data = response.json()
+        if "pagination" not in data:
+            data["pagination"] = complete_page(data["templates"])
+        parsed = GetSpacesSpaceIdTemplatesResponse200.from_dict(data)
         return TemplatePage(
             templates=parsed.templates,
             page=parsed.pagination.page,

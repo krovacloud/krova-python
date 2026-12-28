@@ -25,7 +25,7 @@ from ._generated.models.post_spaces_space_id_cubes_cube_id_tcp_mappings_response
 )
 from ._generated.models.tcp_mapping import TcpMapping
 from ._generated.types import UNSET
-from ._http import Transport
+from ._http import Transport, complete_page
 
 # The most items the API returns per page.
 _MAX_PAGE_SIZE = 100
@@ -68,7 +68,10 @@ class TcpMappings:
             page=UNSET if page is None else page,
             limit=UNSET if limit is None else limit,
         )
-        parsed = GetSpacesSpaceIdCubesCubeIdTcpMappingsResponse200.from_dict(response.json())
+        data = response.json()
+        if "pagination" not in data:
+            data["pagination"] = complete_page(data["tcpMappings"])
+        parsed = GetSpacesSpaceIdCubesCubeIdTcpMappingsResponse200.from_dict(data)
         return TcpMappingPage(
             tcp_mappings=parsed.tcp_mappings,
             page=parsed.pagination.page,

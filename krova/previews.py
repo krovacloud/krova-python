@@ -37,7 +37,7 @@ from ._generated.models.post_spaces_space_id_cubes_cube_id_previews_response_202
 )
 from ._generated.models.preview import Preview
 from ._generated.types import UNSET, Unset
-from ._http import Transport
+from ._http import Transport, complete_page
 
 # The most items the API returns per page.
 _MAX_PAGE_SIZE = 100
@@ -98,7 +98,10 @@ class Previews:
             page=UNSET if page is None else page,
             limit=UNSET if limit is None else limit,
         )
-        parsed = GetSpacesSpaceIdCubesCubeIdPreviewsResponse200.from_dict(response.json())
+        data = response.json()
+        if "pagination" not in data:
+            data["pagination"] = complete_page(data["previews"])
+        parsed = GetSpacesSpaceIdCubesCubeIdPreviewsResponse200.from_dict(data)
         return PreviewPage(
             previews=parsed.previews,
             page=parsed.pagination.page,

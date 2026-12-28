@@ -99,6 +99,17 @@ def camel(name: str) -> str:
     return head + "".join(part.capitalize() for part in rest)
 
 
+def complete_page(items: object) -> dict[str, int]:
+    """Pagination for a complete list from an API that has not deployed paging yet.
+
+    The older API returned every item and no ``pagination`` field. Reading it as one complete
+    page at the API's maximum size keeps ``list`` from asking for a page the old API cannot
+    serve, and gives ``list_page`` the whole list with page 1 and one total page.
+    """
+    total = len(items) if isinstance(items, (list, tuple)) else 0
+    return {"page": 1, "limit": 100, "total": total, "totalPages": 1}
+
+
 def body_dict(**fields: Any) -> dict[str, Any]:
     """The request body for the fields that were given, under their API names.
 

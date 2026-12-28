@@ -112,6 +112,21 @@ def test_webhooks_list_page_leaves_page_and_limit_to_the_api_when_not_given():
     assert "limit" not in rec.requests[0].url.params
 
 
+def test_webhooks_list_reads_a_pre_deploy_response_without_pagination_as_one_page():
+    body = {"webhooks": [webhook_json(), webhook_json("whk_2")]}
+    client, rec = make_client(json_response(200, body))
+
+    webhooks = client.webhooks.list()
+
+    assert [w.id for w in webhooks] == ["whk_1", "whk_2"]
+    assert len(rec.requests) == 1
+
+    client, _ = make_client(json_response(200, body))
+    page = client.webhooks.list_page()
+    assert [w.id for w in page.webhooks] == ["whk_1", "whk_2"]
+    assert (page.page, page.limit, page.total, page.total_pages) == (1, 100, 2, 1)
+
+
 def test_get_returns_one_endpoint_with_its_description():
     client, rec = make_client(
         json_response(200, {"webhook": webhook_json(description="CI hook")})

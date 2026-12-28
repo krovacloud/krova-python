@@ -111,6 +111,21 @@ def test_previews_list_page_leaves_page_and_limit_to_the_api_when_not_given():
     assert "limit" not in rec.requests[0].url.params
 
 
+def test_previews_list_reads_a_pre_deploy_response_without_pagination_as_one_page():
+    body = {"previews": [preview_json("b"), preview_json("a")]}
+    client, rec = make_client(json_response(200, body))
+
+    previews = client.previews.list("cub_1")
+
+    assert [p.id for p in previews] == ["b", "a"]
+    assert len(rec.requests) == 1
+
+    client, _ = make_client(json_response(200, body))
+    page = client.previews.list_page("cub_1")
+    assert [p.id for p in page.previews] == ["b", "a"]
+    assert (page.page, page.limit, page.total, page.total_pages) == (1, 100, 2, 1)
+
+
 def test_create_sends_only_the_port_by_default_and_returns_the_link_once():
     client, rec = make_client(
         json_response(202, {"preview": preview_json(), "link": LINK}),

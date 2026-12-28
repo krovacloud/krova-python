@@ -40,7 +40,7 @@ from ._generated.models.post_spaces_space_id_cubes_cube_id_domains_body_security
     PostSpacesSpaceIdCubesCubeIdDomainsBodySecurityHeadersMode,
 )
 from ._generated.types import UNSET, Unset
-from ._http import JsonBody, Transport, body_dict
+from ._http import JsonBody, Transport, body_dict, complete_page
 
 
 def _enum(cls: type[Enum], value: str | None) -> str | None:
@@ -102,7 +102,10 @@ class Domains:
             page=UNSET if page is None else page,
             limit=UNSET if limit is None else limit,
         )
-        parsed = GetSpacesSpaceIdCubesCubeIdDomainsResponse200.from_dict(response.json())
+        data = response.json()
+        if "pagination" not in data:
+            data["pagination"] = complete_page(data["domains"])
+        parsed = GetSpacesSpaceIdCubesCubeIdDomainsResponse200.from_dict(data)
         return DomainPage(
             domains=parsed.domains,
             page=parsed.pagination.page,

@@ -43,7 +43,7 @@ from ._generated.models.post_spaces_space_id_cubes_cube_id_snapshots_response_20
 )
 from ._generated.models.snapshot import Snapshot
 from ._generated.types import UNSET
-from ._http import Transport
+from ._http import Transport, complete_page
 
 # The most items the API returns per page.
 _MAX_PAGE_SIZE = 100
@@ -86,7 +86,10 @@ class Snapshots:
             page=UNSET if page is None else page,
             limit=UNSET if limit is None else limit,
         )
-        parsed = GetSpacesSpaceIdCubesCubeIdSnapshotsResponse200.from_dict(response.json())
+        data = response.json()
+        if "pagination" not in data:
+            data["pagination"] = complete_page(data["snapshots"])
+        parsed = GetSpacesSpaceIdCubesCubeIdSnapshotsResponse200.from_dict(data)
         return SnapshotPage(
             snapshots=parsed.snapshots,
             page=parsed.pagination.page,

@@ -230,6 +230,21 @@ def test_templates_list_page_leaves_page_and_limit_to_the_api_when_not_given():
     assert "limit" not in rec.requests[0].url.params
 
 
+def test_templates_list_reads_a_pre_deploy_response_without_pagination_as_one_page():
+    body = {"templates": [snapshot_json(), snapshot_json("snap_2")]}
+    client, rec = make_client(json_response(200, body))
+
+    templates = client.templates.list()
+
+    assert [t.id for t in templates] == ["snap_1", "snap_2"]
+    assert len(rec.requests) == 1
+
+    client, _ = make_client(json_response(200, body))
+    page = client.templates.list_page()
+    assert [t.id for t in page.templates] == ["snap_1", "snap_2"]
+    assert (page.page, page.limit, page.total, page.total_pages) == (1, 100, 2, 1)
+
+
 def test_templates_delete_takes_the_template_and_calls_the_snapshot_delete_route():
     client, rec = make_client(
         json_response(200, templates_body([snapshot_json(sourceCubeId="cub_9")])),

@@ -39,7 +39,7 @@ from ._generated.models.post_spaces_space_id_webhooks_response_201 import (
 from ._generated.models.webhook import Webhook
 from ._generated.models.webhook_delivery import WebhookDelivery
 from ._generated.types import UNSET
-from ._http import Transport
+from ._http import Transport, complete_page
 from .webhook_events import WebhookEvent
 
 # The most items the API returns per page.
@@ -91,7 +91,10 @@ class Webhooks:
             page=UNSET if page is None else page,
             limit=UNSET if limit is None else limit,
         )
-        parsed = GetSpacesSpaceIdWebhooksResponse200.from_dict(response.json())
+        data = response.json()
+        if "pagination" not in data:
+            data["pagination"] = complete_page(data["webhooks"])
+        parsed = GetSpacesSpaceIdWebhooksResponse200.from_dict(data)
         return WebhookPage(
             webhooks=parsed.webhooks,
             page=parsed.pagination.page,

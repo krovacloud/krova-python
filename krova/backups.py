@@ -67,7 +67,7 @@ from ._generated.models.post_spaces_space_id_backups_backup_id_shares_response_2
     PostSpacesSpaceIdBackupsBackupIdSharesResponse201,
 )
 from ._generated.types import UNSET
-from ._http import Transport
+from ._http import Transport, complete_page
 
 # The most items the API returns per page.
 _MAX_PAGE_SIZE = 100
@@ -128,7 +128,10 @@ class Backups:
             page=UNSET if page is None else page,
             limit=UNSET if limit is None else limit,
         )
-        parsed = GetSpacesSpaceIdBackupsResponse200.from_dict(response.json())
+        data = response.json()
+        if "pagination" not in data:
+            data["pagination"] = complete_page(data["backups"])
+        parsed = GetSpacesSpaceIdBackupsResponse200.from_dict(data)
         return BackupPage(
             backups=parsed.backups,
             page=parsed.pagination.page,
@@ -218,7 +221,13 @@ class BackupShares:
             page=UNSET if page is None else page,
             limit=UNSET if limit is None else limit,
         )
-        parsed = GetSpacesSpaceIdBackupSharesResponse200.from_dict(response.json())
+        data = response.json()
+        if "pagination" not in data:
+            data["pagination"] = {
+                "incoming": complete_page(data["incoming"]),
+                "outgoing": complete_page(data["outgoing"]),
+            }
+        parsed = GetSpacesSpaceIdBackupSharesResponse200.from_dict(data)
         return BackupSharePage(
             incoming=parsed.incoming,
             outgoing=parsed.outgoing,
