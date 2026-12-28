@@ -86,6 +86,17 @@ def test_a_pending_pointer_skips_a_known_difference_and_says_so(tmp_path, capsys
     assert "NOT verified" in out
 
 
+def test_a_pending_pointer_can_address_one_parameter_description_by_index(tmp_path, capsys):
+    live = spec()
+    live["paths"]["/spaces/{spaceId}/cubes"]["get"]["parameters"][0]["description"] = "Old"
+    snapshot = spec()
+    snapshot["paths"]["/spaces/{spaceId}/cubes"]["get"]["parameters"][0]["description"] = "New"
+    pointer = CUBES_PARAMS + "/0/description"
+
+    assert run(tmp_path, live, snapshot, {"ignore": [pointer]}) == 0
+    assert pointer in capsys.readouterr().out
+
+
 def test_a_pending_pointer_does_not_hide_other_differences(tmp_path):
     snapshot = spec()
     snapshot["paths"]["/spaces/{spaceId}/cubes"]["get"]["parameters"].append({"name": "page"})

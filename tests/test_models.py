@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from test_cubes import json_response, make_client
+from test_cubes import json_response, make_client, pagination_json
 from test_webhooks import webhook_json
 
 import krova.models as models
@@ -15,7 +15,11 @@ def test_every_exported_name_is_a_class():
 
 
 def test_the_models_are_what_the_calls_return():
-    client, _ = make_client(json_response(200, {"webhooks": [webhook_json()]}))
+    client, _ = make_client(
+        json_response(
+            200, {"webhooks": [webhook_json()], "pagination": pagination_json(1)}
+        )
+    )
 
     assert isinstance(client.webhooks.list()[0], models.Webhook)
 

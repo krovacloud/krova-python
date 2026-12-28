@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 
 import pytest
-from test_cubes import cube_json, json_response, make_client
+from test_cubes import cube_json, json_response, make_client, pagination_json
 
-from krova import KrovaError
+from krova import KrovaError, TemplatePage
 from krova.models import Snapshot
 
 SPACE = "/api/v1/spaces/spc_1"
@@ -33,6 +33,25 @@ def snapshot_json(snapshot_id: str = "snap_1", **overrides: object) -> dict:
 
 SIZE = {"vcpu": 2, "ram_gb": 4, "disk_gb": 40}
 KEY = "ssh-ed25519 AAAA"
+
+
+def templates_body(
+    templates: list[dict],
+    *,
+    page: int = 1,
+    limit: int = 100,
+    total: int | None = None,
+    total_pages: int = 1,
+) -> dict:
+    return {
+        "templates": templates,
+        "pagination": pagination_json(
+            len(templates) if total is None else total,
+            page=page,
+            limit=limit,
+            total_pages=total_pages,
+        ),
+    }
 
 
 def test_create_from_a_snapshot_sends_snapshot_id_and_no_image():
@@ -140,7 +159,7 @@ def test_set_template_needs_a_real_boolean():
 
 
 def test_templates_list_returns_the_spaces_templates():
-    body = {"templates": [snapshot_json(), snapshot_json("snap_2", sourceCubeId="cub_2")]}
+    body = templates_body([snapshot_json(), snapshot_json("snap_2", sourceCubeId="cub_2")])
     client, rec = make_client(json_response(200, body))
 
     templates = client.templates.list()
@@ -153,16 +172,82 @@ def test_templates_list_returns_the_spaces_templates():
 
 
 def test_templates_list_sends_labels_as_repeated_label_terms():
-    client, rec = make_client(json_response(200, {"templates": []}))
+    client, rec = make_client(json_response(200, templates_body([])))
 
     client.templates.list(labels={"spec-hash": "h1-x", "team": "ml"})
 
     assert rec.requests[0].url.params.get_list("label") == ["spec-hash=h1-x", "team=ml"]
 
 
+def test_templates_list_walks_every_page_at_limit_100_with_its_labels():
+    client, rec = make_client(
+        json_response(
+            200,
+            templates_body([snapshot_json("a")], total_pages=2),
+        ),
+        json_response(
+            200,
+            templates_body([snapshot_json("b")], page=2, total_pages=2),
+        ),
+    )
+
+    templates = client.templates.list(labels={"team": "ml"})
+
+    assert [t.id for t in templates] == ["a", "b"]
+    assert [r.url.params["page"] for r in rec.requests] == ["1", "2"]
+    for request in rec.requests:
+        assert request.url.params["limit"] == "100"
+        assert request.url.params.get_list("label") == ["team=ml"]
+
+
+def test_templates_list_of_an_empty_space_makes_one_request():
+    client, rec = make_client(json_response(200, templates_body([], total_pages=0)))
+
+    assert client.templates.list() == []
+    assert len(rec.requests) == 1
+
+
+def test_templates_list_page_returns_one_page_with_its_pagination():
+    body = templates_body([snapshot_json("b")], page=2, limit=2, total=7, total_pages=4)
+    client, rec = make_client(json_response(200, body))
+
+    result = client.templates.list_page(page=2, limit=2, labels={"team": "ml"})
+
+    request = rec.requests[0]
+    assert (request.url.params["page"], request.url.params["limit"]) == ("2", "2")
+    assert request.url.params.get_list("label") == ["team=ml"]
+    assert isinstance(result, TemplatePage)
+    assert [t.id for t in result.templates] == ["b"]
+    assert (result.page, result.limit, result.total, result.total_pages) == (2, 2, 7, 4)
+
+
+def test_templates_list_page_leaves_page_and_limit_to_the_api_when_not_given():
+    client, rec = make_client(json_response(200, templates_body([])))
+
+    client.templates.list_page()
+
+    assert "page" not in rec.requests[0].url.params
+    assert "limit" not in rec.requests[0].url.params
+
+
+def test_templates_list_reads_a_pre_deploy_response_without_pagination_as_one_page():
+    body = {"templates": [snapshot_json(), snapshot_json("snap_2")]}
+    client, rec = make_client(json_response(200, body))
+
+    templates = client.templates.list()
+
+    assert [t.id for t in templates] == ["snap_1", "snap_2"]
+    assert len(rec.requests) == 1
+
+    client, _ = make_client(json_response(200, body))
+    page = client.templates.list_page()
+    assert [t.id for t in page.templates] == ["snap_1", "snap_2"]
+    assert (page.page, page.limit, page.total, page.total_pages) == (1, 100, 2, 1)
+
+
 def test_templates_delete_takes_the_template_and_calls_the_snapshot_delete_route():
     client, rec = make_client(
-        json_response(200, {"templates": [snapshot_json(sourceCubeId="cub_9")]}),
+        json_response(200, templates_body([snapshot_json(sourceCubeId="cub_9")])),
         json_response(200, {"success": True}),
     )
     template = client.templates.list()[0]

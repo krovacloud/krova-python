@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 
 import pytest
-from test_cubes import json_response, make_client
+from test_cubes import json_response, make_client, pagination_json
 
-from krova import KrovaError
+from krova import KrovaError, PreviewPage
 from krova.models import Preview, PreviewMode, PreviewStatus
 
 PATH = "/api/v1/spaces/spc_1/cubes/cub_1/previews"
@@ -31,11 +31,30 @@ def preview_json(preview_id: str = "prv_1", **overrides: object) -> dict:
     }
 
 
+def previews_body(
+    previews: list[dict],
+    *,
+    page: int = 1,
+    limit: int = 100,
+    total: int | None = None,
+    total_pages: int = 1,
+) -> dict:
+    return {
+        "previews": previews,
+        "pagination": pagination_json(
+            len(previews) if total is None else total,
+            page=page,
+            limit=limit,
+            total_pages=total_pages,
+        ),
+    }
+
+
 def test_list_returns_the_previews_newest_first_as_the_api_sends_them():
     client, rec = make_client(
         json_response(
             200,
-            {"previews": [preview_json("b", status="ready"), preview_json("a")]},
+            previews_body([preview_json("b", status="ready"), preview_json("a")]),
         )
     )
 
@@ -46,6 +65,65 @@ def test_list_returns_the_previews_newest_first_as_the_api_sends_them():
     assert isinstance(previews[0], Preview)
     assert previews[0].status is PreviewStatus.READY
     assert previews[0].mode is PreviewMode.VIEW
+
+
+def test_previews_list_walks_every_page_at_limit_100():
+    client, rec = make_client(
+        json_response(200, previews_body([preview_json("a")], total_pages=2)),
+        json_response(
+            200, previews_body([preview_json("b")], page=2, total_pages=2)
+        ),
+    )
+
+    previews = client.previews.list("cub_1")
+
+    assert [p.id for p in previews] == ["a", "b"]
+    assert [r.url.params["page"] for r in rec.requests] == ["1", "2"]
+    assert {r.url.params["limit"] for r in rec.requests} == {"100"}
+
+
+def test_previews_list_of_a_cube_with_no_previews_makes_one_request():
+    client, rec = make_client(json_response(200, previews_body([], total_pages=0)))
+
+    assert client.previews.list("cub_1") == []
+    assert len(rec.requests) == 1
+
+
+def test_previews_list_page_returns_one_page_with_its_pagination():
+    body = previews_body([preview_json("b")], page=2, limit=2, total=7, total_pages=4)
+    client, rec = make_client(json_response(200, body))
+
+    result = client.previews.list_page("cub_1", page=2, limit=2)
+
+    request = rec.requests[0]
+    assert (request.url.params["page"], request.url.params["limit"]) == ("2", "2")
+    assert isinstance(result, PreviewPage)
+    assert [p.id for p in result.previews] == ["b"]
+    assert (result.page, result.limit, result.total, result.total_pages) == (2, 2, 7, 4)
+
+
+def test_previews_list_page_leaves_page_and_limit_to_the_api_when_not_given():
+    client, rec = make_client(json_response(200, previews_body([], total_pages=0)))
+
+    client.previews.list_page("cub_1")
+
+    assert "page" not in rec.requests[0].url.params
+    assert "limit" not in rec.requests[0].url.params
+
+
+def test_previews_list_reads_a_pre_deploy_response_without_pagination_as_one_page():
+    body = {"previews": [preview_json("b"), preview_json("a")]}
+    client, rec = make_client(json_response(200, body))
+
+    previews = client.previews.list("cub_1")
+
+    assert [p.id for p in previews] == ["b", "a"]
+    assert len(rec.requests) == 1
+
+    client, _ = make_client(json_response(200, body))
+    page = client.previews.list_page("cub_1")
+    assert [p.id for p in page.previews] == ["b", "a"]
+    assert (page.page, page.limit, page.total, page.total_pages) == (1, 100, 2, 1)
 
 
 def test_create_sends_only_the_port_by_default_and_returns_the_link_once():

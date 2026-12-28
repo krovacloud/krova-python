@@ -305,7 +305,18 @@ def start_sandbox_fixture(home: Path, *, real: dict[str, Any] | None = None) -> 
                 if snap.get("isTemplate")
                 and all(snap.get("labels", {}).get(k) == v for k, v in wanted)
             ]
-            return send(200, {"templates": found})
+            return send(
+                200,
+                {
+                    "templates": found,
+                    "pagination": {
+                        "page": 1,
+                        "limit": 100,
+                        "total": len(found),
+                        "totalPages": 1,
+                    },
+                },
+            )
         snap_match = re.fullmatch(rf"{re.escape(BASE)}/cubes/([^/]+)/snapshots", path)
         if snap_match:
             cube_id = snap_match.group(1)
@@ -313,7 +324,19 @@ def start_sandbox_fixture(home: Path, *, real: dict[str, Any] | None = None) -> 
                 body = json.loads(request.content or b"{}")
                 return send(201, {"snapshot": fx.add_snapshot(cube_id, name=body.get("name", ""))})
             if request.method == "GET":
-                return send(200, {"snapshots": fx.snapshots_by_cube.get(cube_id, [])})
+                listed = fx.snapshots_by_cube.get(cube_id, [])
+                return send(
+                    200,
+                    {
+                        "snapshots": listed,
+                        "pagination": {
+                            "page": 1,
+                            "limit": 100,
+                            "total": len(listed),
+                            "totalPages": 1,
+                        },
+                    },
+                )
         snap_match = re.fullmatch(rf"{re.escape(BASE)}/cubes/([^/]+)/snapshots/([^/]+)", path)
         if snap_match and request.method == "PATCH":
             cube_id, snap_id = snap_match.groups()

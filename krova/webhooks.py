@@ -39,8 +39,22 @@ from ._generated.models.post_spaces_space_id_webhooks_response_201 import (
 from ._generated.models.webhook import Webhook
 from ._generated.models.webhook_delivery import WebhookDelivery
 from ._generated.types import UNSET
-from ._http import Transport
+from ._http import Transport, complete_page
 from .webhook_events import WebhookEvent
+
+# The most items the API returns per page.
+_MAX_PAGE_SIZE = 100
+
+
+@dataclass(frozen=True)
+class WebhookPage:
+    """One page of ``Webhooks.list_page``: the endpoints on it and where they sit in the list."""
+
+    webhooks: list[Webhook]
+    page: int
+    limit: int
+    total: int
+    total_pages: int
 
 
 @dataclass(frozen=True)
@@ -62,10 +76,51 @@ class Webhooks:
         self._transport = transport
         self._space_id = space_id
 
+    def list_page(
+        self, *, page: int | None = None, limit: int | None = None
+    ) -> WebhookPage:
+        """Fetch one page of the Space's endpoints, with their place in the whole list.
+
+        Leave ``page`` and ``limit`` out to take the API's defaults (page 1, 10 per page); the
+        API clamps ``limit`` to 1 to 100. The list omits each endpoint's ``description``. For
+        every endpoint, call ``list`` instead.
+        """
+        response = self._transport.call(
+            _list_webhooks,
+            self._space_id,
+            page=UNSET if page is None else page,
+            limit=UNSET if limit is None else limit,
+        )
+        data = response.json()
+        if "pagination" not in data:
+            data["pagination"] = complete_page(data["webhooks"])
+        parsed = GetSpacesSpaceIdWebhooksResponse200.from_dict(data)
+        return WebhookPage(
+            webhooks=parsed.webhooks,
+            page=parsed.pagination.page,
+            limit=parsed.pagination.limit,
+            total=parsed.pagination.total,
+            total_pages=parsed.pagination.total_pages,
+        )
+
     def list(self) -> list[Webhook]:
-        """List the Space's endpoints. The list omits each endpoint's ``description``."""
-        response = self._transport.call(_list_webhooks, self._space_id)
-        return GetSpacesSpaceIdWebhooksResponse200.from_dict(response.json()).webhooks
+        """List every endpoint in the Space. The list omits each endpoint's ``description``.
+
+        The API returns 10 endpoints per page unless asked for more, so this reads each page at
+        100 until the last one. The pages are read one after another, so an endpoint added or
+        removed while the walk runs shifts the later ones: one that moves down a page is seen
+        twice and returned once, and one that moves up a page can be missed. Call ``list`` again
+        if endpoints are changing while you read them.
+        """
+        webhooks: dict[str, Webhook] = {}
+        page = 1
+        while True:
+            result = self.list_page(page=page, limit=_MAX_PAGE_SIZE)
+            for webhook in result.webhooks:
+                webhooks.setdefault(webhook.id, webhook)
+            if page >= result.total_pages:
+                return list(webhooks.values())
+            page += 1
 
     def get(self, endpoint_id: str) -> Webhook:
         """Get one endpoint, with its ``description``."""

@@ -109,18 +109,20 @@ The SDK covers every public operation of the [REST API](https://krova.cloud/docs
 | Resource | Calls |
 | --- | --- |
 | `krova.pool` | `get`, `set`, `menu`, `preview`, `usage` |
-| `krova.domains` | `list`, `create`, `update`, `records`, `delete` |
-| `krova.previews` | `list`, `create`, `get`, `delete` |
-| `krova.tcp_mappings` | `list`, `create`, `delete` |
-| `krova.snapshots` | `list`, `create`, `set_template`, `delete`, `restore` |
-| `krova.templates` | `list`, `delete` |
-| `krova.backups` | `list`, `get`, `download`, `share` |
-| `krova.backup_shares` | `list`, `accept`, `decline`, `cancel` |
+| `krova.domains` | `list`, `list_page`, `create`, `update`, `records`, `delete` |
+| `krova.previews` | `list`, `list_page`, `create`, `get`, `delete` |
+| `krova.tcp_mappings` | `list`, `list_page`, `create`, `delete` |
+| `krova.snapshots` | `list`, `list_page`, `create`, `set_template`, `delete`, `restore` |
+| `krova.templates` | `list`, `list_page`, `delete` |
+| `krova.backups` | `list`, `list_page`, `get`, `download`, `share` |
+| `krova.backup_shares` | `list`, `list_page`, `accept`, `decline`, `cancel` |
 | `krova.imports` | `check_config`, `initiate`, `upload_parts`, `complete`, `get`, `cancel` |
-| `krova.webhooks` | `list`, `get`, `create`, `delete`, `deliveries` |
+| `krova.webhooks` | `list`, `list_page`, `get`, `create`, `delete`, `deliveries` |
 | `krova.catalog` | `regions`, `images`, `pricing` |
 | `krova.get_space()` | The Space your API key belongs to |
 | `krova.request(method, path, params=, json=, headers=)` | Any route by hand, for one the typed methods do not cover yet: returns the `httpx.Response` whatever its status |
+
+Every list resource above (`domains`, `previews`, `tcp_mappings`, `snapshots`, `templates`, `backups`, `backup_shares` and `webhooks`) returns every matching item from `list`, reading each page at the API's maximum of 100 so the default 10 per page never truncates a caller. Each also has a `list_page(page=None, limit=None, ...)` that reads one page (default page 1, 10 per page, at most 100) and returns a page dataclass (`CubePage`, `BackupPage`, `BackupSharePage`, `TemplatePage`, `SnapshotPage`, `DomainPage`, `TcpMappingPage`, `WebhookPage` or `PreviewPage`) with the items and `page`, `limit`, `total` and `total_pages`. `backup_shares.list_page` returns `incoming` and `outgoing` with `incoming_pagination` and `outgoing_pagination`, because the API pages each side separately; `backup_shares.list` returns the same response model as before with both sides read in full. `templates.list` and `templates.list_page` keep their `labels` filter on every page.
 
 `krova.request` is the escape hatch, like `raw` in the Node SDK. `path` is relative to `/api/v1` and starts with `/` (`krova.request("GET", "/spaces/spc_1/cubes", params={"limit": 5})`); a full URL or a path with a `.` or `..` segment raises `ValueError`, so the key cannot be sent to another host or outside `/api/v1`. It adds the key, the base URL and the retries on 429 and 503, and it never raises on an error status: check `response.is_success`, or build the SDK's error with `krova.errors.error_from_response(response)`.
 
@@ -287,7 +289,7 @@ for template in krova.templates.list():
 krova.templates.delete(template)  # or delete(snapshot.id, source_cube_id=cube.id)
 ```
 
-A template is a snapshot with `is_template` true, so retention and automatic pruning never remove it. Deleting the source Cube deletes its templates. The snapshot must be `complete` and in the same Space. Creating from one needs the same permission as any create, plus access to the snapshot's source Cube. `image` and `snapshot_id` together raise `ValueError` before anything is sent, and so does passing neither, or leaving out `disk_gb` without a `snapshot_id`; `idempotency_key` works as on any create. There is no template-only delete route: `templates.delete` calls the snapshot delete (`DELETE /cubes/{cubeId}/snapshots/{snapshotId}`), so it needs the template's `source_cube_id`, which a template from `templates.list()` carries. `templates.list(labels={"spec-hash": "h1-..."})` finds templates by label (`snapshots.set_template(..., labels=...)` sets them), and the template cache uses it to find the build of one setup. `templates.list()` returns every template in the Space, newest first, and the API does not page it.
+A template is a snapshot with `is_template` true, so retention and automatic pruning never remove it. Deleting the source Cube deletes its templates. The snapshot must be `complete` and in the same Space. Creating from one needs the same permission as any create, plus access to the snapshot's source Cube. `image` and `snapshot_id` together raise `ValueError` before anything is sent, and so does passing neither, or leaving out `disk_gb` without a `snapshot_id`; `idempotency_key` works as on any create. There is no template-only delete route: `templates.delete` calls the snapshot delete (`DELETE /cubes/{cubeId}/snapshots/{snapshotId}`), so it needs the template's `source_cube_id`, which a template from `templates.list()` carries. `templates.list(labels={"spec-hash": "h1-..."})` finds templates by label (`snapshots.set_template(..., labels=...)` sets them), and the template cache uses it to find the build of one setup. `templates.list()` returns every template in the Space, newest first, reading each page at 100; `templates.list_page(page=None, limit=None, labels=None)` reads one page.
 
 ## Domains, ports, snapshots and the rest
 

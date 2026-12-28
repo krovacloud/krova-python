@@ -157,7 +157,8 @@ def sync_detailed(
     anniversary and is charged in full. An increase is charged at once for the difference prorated to
     the day and takes effect immediately. A decrease takes effect at the end of the period and is
     refused while the space uses more than the new size. Sending 0 and 0 cancels the pool at the end of
-    the period; nothing is deleted. `requestId` makes an increase idempotent: the same id never charges
+    the period; nothing is deleted. `Idempotency-Key` deduplicates the request itself (the documented
+    replay and 422 reuse rules); `requestId` remains the charge ledger key so the same id never charges
     twice. The charge draws on the plan credit first, then the balance, then the saved card for any
     shortfall. A refusal sent to a key whose member lacks `billing.view` carries no amounts. Needs the
     `billing.manage` and `billing.view` permissions, and writes an audit-log entry. A key limited to one
@@ -211,7 +212,8 @@ def sync(
     anniversary and is charged in full. An increase is charged at once for the difference prorated to
     the day and takes effect immediately. A decrease takes effect at the end of the period and is
     refused while the space uses more than the new size. Sending 0 and 0 cancels the pool at the end of
-    the period; nothing is deleted. `requestId` makes an increase idempotent: the same id never charges
+    the period; nothing is deleted. `Idempotency-Key` deduplicates the request itself (the documented
+    replay and 422 reuse rules); `requestId` remains the charge ledger key so the same id never charges
     twice. The charge draws on the plan credit first, then the balance, then the saved card for any
     shortfall. A refusal sent to a key whose member lacks `billing.view` carries no amounts. Needs the
     `billing.manage` and `billing.view` permissions, and writes an audit-log entry. A key limited to one
@@ -259,7 +261,8 @@ async def asyncio_detailed(
     anniversary and is charged in full. An increase is charged at once for the difference prorated to
     the day and takes effect immediately. A decrease takes effect at the end of the period and is
     refused while the space uses more than the new size. Sending 0 and 0 cancels the pool at the end of
-    the period; nothing is deleted. `requestId` makes an increase idempotent: the same id never charges
+    the period; nothing is deleted. `Idempotency-Key` deduplicates the request itself (the documented
+    replay and 422 reuse rules); `requestId` remains the charge ledger key so the same id never charges
     twice. The charge draws on the plan credit first, then the balance, then the saved card for any
     shortfall. A refusal sent to a key whose member lacks `billing.view` carries no amounts. Needs the
     `billing.manage` and `billing.view` permissions, and writes an audit-log entry. A key limited to one
@@ -311,7 +314,8 @@ async def asyncio(
     anniversary and is charged in full. An increase is charged at once for the difference prorated to
     the day and takes effect immediately. A decrease takes effect at the end of the period and is
     refused while the space uses more than the new size. Sending 0 and 0 cancels the pool at the end of
-    the period; nothing is deleted. `requestId` makes an increase idempotent: the same id never charges
+    the period; nothing is deleted. `Idempotency-Key` deduplicates the request itself (the documented
+    replay and 422 reuse rules); `requestId` remains the charge ledger key so the same id never charges
     twice. The charge draws on the plan credit first, then the balance, then the saved card for any
     shortfall. A refusal sent to a key whose member lacks `billing.view` carries no amounts. Needs the
     `billing.manage` and `billing.view` permissions, and writes an audit-log entry. A key limited to one

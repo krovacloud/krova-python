@@ -74,6 +74,13 @@ def json_response(status: int, body: object, headers: dict[str, str] | None = No
     return httpx.Response(status, json=body, headers=headers)
 
 
+def pagination_json(
+    total: int, *, page: int = 1, limit: int = 100, total_pages: int = 1
+) -> dict:
+    """The ``pagination`` object the API's paged list routes return."""
+    return {"page": page, "limit": limit, "total": total, "totalPages": total_pages}
+
+
 def test_create_sends_the_documented_body_and_auth_header():
     client, rec = make_client(json_response(201, {"cube": cube_json()}))
 

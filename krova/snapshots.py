@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 
 from ._generated.api.snapshots import (
     delete_spaces_space_id_cubes_cube_id_snapshots_snapshot_id as _delete_snapshot,
@@ -42,7 +43,21 @@ from ._generated.models.post_spaces_space_id_cubes_cube_id_snapshots_response_20
 )
 from ._generated.models.snapshot import Snapshot
 from ._generated.types import UNSET
-from ._http import Transport
+from ._http import Transport, complete_page
+
+# The most items the API returns per page.
+_MAX_PAGE_SIZE = 100
+
+
+@dataclass(frozen=True)
+class SnapshotPage:
+    """One page of ``Snapshots.list_page``: the snapshots on it and where they sit in the list."""
+
+    snapshots: list[Snapshot]
+    page: int
+    limit: int
+    total: int
+    total_pages: int
 
 
 class Snapshots:
@@ -52,10 +67,55 @@ class Snapshots:
         self._transport = transport
         self._space_id = space_id
 
+    def list_page(
+        self,
+        cube_id: str,
+        *,
+        page: int | None = None,
+        limit: int | None = None,
+    ) -> SnapshotPage:
+        """Fetch one page of a Cube's snapshots, automatic ones included, with its place in list.
+
+        Leave ``page`` and ``limit`` out to take the API's defaults (page 1, 10 per page); the
+        API clamps ``limit`` to 1 to 100. For every snapshot, call ``list`` instead.
+        """
+        response = self._transport.call(
+            _list_snapshots,
+            self._space_id,
+            cube_id,
+            page=UNSET if page is None else page,
+            limit=UNSET if limit is None else limit,
+        )
+        data = response.json()
+        if "pagination" not in data:
+            data["pagination"] = complete_page(data["snapshots"])
+        parsed = GetSpacesSpaceIdCubesCubeIdSnapshotsResponse200.from_dict(data)
+        return SnapshotPage(
+            snapshots=parsed.snapshots,
+            page=parsed.pagination.page,
+            limit=parsed.pagination.limit,
+            total=parsed.pagination.total,
+            total_pages=parsed.pagination.total_pages,
+        )
+
     def list(self, cube_id: str) -> list[Snapshot]:
-        """List a Cube's snapshots, automatic ones included."""
-        response = self._transport.call(_list_snapshots, self._space_id, cube_id)
-        return GetSpacesSpaceIdCubesCubeIdSnapshotsResponse200.from_dict(response.json()).snapshots
+        """List every snapshot of a Cube, automatic ones included.
+
+        The API returns 10 snapshots per page unless asked for more, so this reads each page at
+        100 until the last one. The pages are read one after another, so a snapshot added or
+        removed while the walk runs shifts the later ones: one that moves down a page is seen
+        twice and returned once, and one that moves up a page can be missed. Call ``list`` again
+        if snapshots are changing while you read them.
+        """
+        snapshots: dict[str, Snapshot] = {}
+        page = 1
+        while True:
+            result = self.list_page(cube_id, page=page, limit=_MAX_PAGE_SIZE)
+            for snapshot in result.snapshots:
+                snapshots.setdefault(snapshot.id, snapshot)
+            if page >= result.total_pages:
+                return list(snapshots.values())
+            page += 1
 
     def create(
         self,

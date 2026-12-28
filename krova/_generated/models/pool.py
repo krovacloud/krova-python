@@ -32,7 +32,8 @@ class Pool:
             ram_gb (int): RAM in the pool, always 2 GB per vCPU.
             disk_gb (int): GB of disk in the pool.
             used (PoolUsed): What the space's Sandboxes hold now: the vCPU and RAM of running Cubes, and the disk of every
-                alive Cube (a stopped Cube still holds its disk) plus the disk of kept backups.
+                alive Cube (a stopped Cube still holds its disk). Kept backups are not counted in the disk and are billed
+                separately per GB-month.
             per_cube_max (PoolPerCubeMax): The largest single Sandbox this pool allows: the pool size capped at 16 vCPU, 32
                 GB of RAM and 60 GB of disk, per dimension.
             current_period_start (datetime.datetime | None): When the current pool period began.

@@ -12,18 +12,30 @@ from ...models.get_spaces_space_id_webhooks_response_200 import (
 from ...models.get_spaces_space_id_webhooks_response_403 import (
     GetSpacesSpaceIdWebhooksResponse403,
 )
-from ...types import Response
+from ...types import UNSET, Response, Unset
 
 
 def _get_kwargs(
     space_id: str,
+    *,
+    page: int | Unset = 1,
+    limit: int | Unset = 10,
 ) -> dict[str, Any]:
+
+    params: dict[str, Any] = {}
+
+    params["page"] = page
+
+    params["limit"] = limit
+
+    params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
     _kwargs: dict[str, Any] = {
         "method": "get",
         "url": "/spaces/{space_id}/webhooks".format(
             space_id=quote(str(space_id), safe=""),
         ),
+        "params": params,
     }
 
     return _kwargs
@@ -65,6 +77,8 @@ def sync_detailed(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
+    page: int | Unset = 1,
+    limit: int | Unset = 10,
 ) -> Response[
     GetSpacesSpaceIdWebhooksResponse200 | GetSpacesSpaceIdWebhooksResponse403
 ]:
@@ -72,6 +86,8 @@ def sync_detailed(
 
     Args:
         space_id (str):
+        page (int | Unset):  Default: 1.
+        limit (int | Unset):  Default: 10.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -83,6 +99,8 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         space_id=space_id,
+        page=page,
+        limit=limit,
     )
 
     response = client.get_httpx_client().request(
@@ -96,11 +114,15 @@ def sync(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
+    page: int | Unset = 1,
+    limit: int | Unset = 10,
 ) -> GetSpacesSpaceIdWebhooksResponse200 | GetSpacesSpaceIdWebhooksResponse403 | None:
     """List webhook endpoints
 
     Args:
         space_id (str):
+        page (int | Unset):  Default: 1.
+        limit (int | Unset):  Default: 10.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -113,6 +135,8 @@ def sync(
     return sync_detailed(
         space_id=space_id,
         client=client,
+        page=page,
+        limit=limit,
     ).parsed
 
 
@@ -120,6 +144,8 @@ async def asyncio_detailed(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
+    page: int | Unset = 1,
+    limit: int | Unset = 10,
 ) -> Response[
     GetSpacesSpaceIdWebhooksResponse200 | GetSpacesSpaceIdWebhooksResponse403
 ]:
@@ -127,6 +153,8 @@ async def asyncio_detailed(
 
     Args:
         space_id (str):
+        page (int | Unset):  Default: 1.
+        limit (int | Unset):  Default: 10.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -138,6 +166,8 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         space_id=space_id,
+        page=page,
+        limit=limit,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -149,11 +179,15 @@ async def asyncio(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
+    page: int | Unset = 1,
+    limit: int | Unset = 10,
 ) -> GetSpacesSpaceIdWebhooksResponse200 | GetSpacesSpaceIdWebhooksResponse403 | None:
     """List webhook endpoints
 
     Args:
         space_id (str):
+        page (int | Unset):  Default: 1.
+        limit (int | Unset):  Default: 10.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -167,5 +201,7 @@ async def asyncio(
         await asyncio_detailed(
             space_id=space_id,
             client=client,
+            page=page,
+            limit=limit,
         )
     ).parsed

@@ -33,7 +33,7 @@ class GetSpacesSpaceIdPoolUsageResponse200:
         vcpu (GetSpacesSpaceIdPoolUsageResponse200Vcpu):
         ram_gb (GetSpacesSpaceIdPoolUsageResponse200RamGb):
         disk_gb (GetSpacesSpaceIdPoolUsageResponse200DiskGb):
-        backup_disk_gb (int):  Example: 10.
+        backup_disk_gb (int):
         running_cubes (int):  Example: 1.
         alive_cubes (int):  Example: 2.
         stopped_or_paused_cubes (GetSpacesSpaceIdPoolUsageResponse200StoppedOrPausedCubes):

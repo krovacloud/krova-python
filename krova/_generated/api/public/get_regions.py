@@ -5,6 +5,7 @@ import httpx
 
 from ... import errors
 from ...client import AuthenticatedClient, Client
+from ...models.error import Error
 from ...models.get_regions_response_200 import GetRegionsResponse200
 from ...types import Response
 
@@ -21,11 +22,16 @@ def _get_kwargs() -> dict[str, Any]:
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> GetRegionsResponse200 | None:
+) -> Error | GetRegionsResponse200 | None:
     if response.status_code == 200:
         response_200 = GetRegionsResponse200.from_dict(response.json())
 
         return response_200
+
+    if response.status_code == 429:
+        response_429 = Error.from_dict(response.json())
+
+        return response_429
 
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)
@@ -35,7 +41,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[GetRegionsResponse200]:
+) -> Response[Error | GetRegionsResponse200]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -47,15 +53,17 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
-) -> Response[GetRegionsResponse200]:
+) -> Response[Error | GetRegionsResponse200]:
     """List regions with available capacity
+
+     Public, unauthenticated. Rate-limited per client IP (60 a minute); 429 carries Retry-After.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[GetRegionsResponse200]
+        Response[Error | GetRegionsResponse200]
     """
 
     kwargs = _get_kwargs()
@@ -70,15 +78,17 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient | Client,
-) -> GetRegionsResponse200 | None:
+) -> Error | GetRegionsResponse200 | None:
     """List regions with available capacity
+
+     Public, unauthenticated. Rate-limited per client IP (60 a minute); 429 carries Retry-After.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        GetRegionsResponse200
+        Error | GetRegionsResponse200
     """
 
     return sync_detailed(
@@ -89,15 +99,17 @@ def sync(
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
-) -> Response[GetRegionsResponse200]:
+) -> Response[Error | GetRegionsResponse200]:
     """List regions with available capacity
+
+     Public, unauthenticated. Rate-limited per client IP (60 a minute); 429 carries Retry-After.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[GetRegionsResponse200]
+        Response[Error | GetRegionsResponse200]
     """
 
     kwargs = _get_kwargs()
@@ -110,15 +122,17 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient | Client,
-) -> GetRegionsResponse200 | None:
+) -> Error | GetRegionsResponse200 | None:
     """List regions with available capacity
+
+     Public, unauthenticated. Rate-limited per client IP (60 a minute); 429 carries Retry-After.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        GetRegionsResponse200
+        Error | GetRegionsResponse200
     """
 
     return (
