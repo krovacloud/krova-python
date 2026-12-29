@@ -22,6 +22,8 @@ def _get_kwargs(
     page: int | Unset = 1,
     limit: int | Unset = 10,
     label: list[str] | Unset = UNSET,
+    category: str | Unset = UNSET,
+    q: str | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -35,6 +37,10 @@ def _get_kwargs(
         json_label = label
 
     params["label"] = json_label
+
+    params["category"] = category
+
+    params["q"] = q
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -103,6 +109,8 @@ def sync_detailed(
     page: int | Unset = 1,
     limit: int | Unset = 10,
     label: list[str] | Unset = UNSET,
+    category: str | Unset = UNSET,
+    q: str | Unset = UNSET,
 ) -> Response[
     Error | GetSpacesSpaceIdTemplatesResponse200 | GetSpacesSpaceIdTemplatesResponse403
 ]:
@@ -127,6 +135,8 @@ def sync_detailed(
         page (int | Unset):  Default: 1.
         limit (int | Unset):  Default: 10.
         label (list[str] | Unset):
+        category (str | Unset):
+        q (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -141,6 +151,8 @@ def sync_detailed(
         page=page,
         limit=limit,
         label=label,
+        category=category,
+        q=q,
     )
 
     response = client.get_httpx_client().request(
@@ -157,6 +169,8 @@ def sync(
     page: int | Unset = 1,
     limit: int | Unset = 10,
     label: list[str] | Unset = UNSET,
+    category: str | Unset = UNSET,
+    q: str | Unset = UNSET,
 ) -> (
     Error
     | GetSpacesSpaceIdTemplatesResponse200
@@ -184,6 +198,8 @@ def sync(
         page (int | Unset):  Default: 1.
         limit (int | Unset):  Default: 10.
         label (list[str] | Unset):
+        category (str | Unset):
+        q (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -199,6 +215,8 @@ def sync(
         page=page,
         limit=limit,
         label=label,
+        category=category,
+        q=q,
     ).parsed
 
 
@@ -209,6 +227,8 @@ async def asyncio_detailed(
     page: int | Unset = 1,
     limit: int | Unset = 10,
     label: list[str] | Unset = UNSET,
+    category: str | Unset = UNSET,
+    q: str | Unset = UNSET,
 ) -> Response[
     Error | GetSpacesSpaceIdTemplatesResponse200 | GetSpacesSpaceIdTemplatesResponse403
 ]:
@@ -233,6 +253,8 @@ async def asyncio_detailed(
         page (int | Unset):  Default: 1.
         limit (int | Unset):  Default: 10.
         label (list[str] | Unset):
+        category (str | Unset):
+        q (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -247,6 +269,8 @@ async def asyncio_detailed(
         page=page,
         limit=limit,
         label=label,
+        category=category,
+        q=q,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -261,6 +285,8 @@ async def asyncio(
     page: int | Unset = 1,
     limit: int | Unset = 10,
     label: list[str] | Unset = UNSET,
+    category: str | Unset = UNSET,
+    q: str | Unset = UNSET,
 ) -> (
     Error
     | GetSpacesSpaceIdTemplatesResponse200
@@ -288,6 +314,8 @@ async def asyncio(
         page (int | Unset):  Default: 1.
         limit (int | Unset):  Default: 10.
         label (list[str] | Unset):
+        category (str | Unset):
+        q (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -304,5 +332,7 @@ async def asyncio(
             page=page,
             limit=limit,
             label=label,
+            category=category,
+            q=q,
         )
     ).parsed

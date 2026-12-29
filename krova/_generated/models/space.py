@@ -13,6 +13,7 @@ from ..types import UNSET, Unset
 if TYPE_CHECKING:
     from ..models.pool import Pool
     from ..models.space_api_key_type_0 import SpaceApiKeyType0
+    from ..models.space_cube_type_0 import SpaceCubeType0
     from ..models.space_plan_type_0 import SpacePlanType0
 
 
@@ -38,6 +39,8 @@ class Space:
             which sees only the plan's identity.
         api_key (None | SpaceApiKeyType0 | Unset): The API key this request authenticated with, or null when an OAuth
             access token did.
+        product_mode (str | Unset): The Space's product mode: `app_platform` or `legacy`.
+        cube (None | SpaceCubeType0 | Unset): The workspace Cube summary, or null until it is provisioned.
     """
 
     id: str
@@ -47,11 +50,14 @@ class Space:
     plan: None | SpacePlanType0 | Unset = UNSET
     pool: None | Pool | Unset = UNSET
     api_key: None | SpaceApiKeyType0 | Unset = UNSET
+    product_mode: str | Unset = UNSET
+    cube: None | SpaceCubeType0 | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.pool import Pool
         from ..models.space_api_key_type_0 import SpaceApiKeyType0
+        from ..models.space_cube_type_0 import SpaceCubeType0
         from ..models.space_plan_type_0 import SpacePlanType0
 
         id = self.id
@@ -87,6 +93,16 @@ class Space:
         else:
             api_key = self.api_key
 
+        product_mode = self.product_mode
+
+        cube: dict[str, Any] | None | Unset
+        if isinstance(self.cube, Unset):
+            cube = UNSET
+        elif isinstance(self.cube, SpaceCubeType0):
+            cube = self.cube.to_dict()
+        else:
+            cube = self.cube
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -103,6 +119,10 @@ class Space:
             field_dict["pool"] = pool
         if api_key is not UNSET:
             field_dict["apiKey"] = api_key
+        if product_mode is not UNSET:
+            field_dict["productMode"] = product_mode
+        if cube is not UNSET:
+            field_dict["cube"] = cube
 
         return field_dict
 
@@ -110,6 +130,7 @@ class Space:
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         from ..models.pool import Pool
         from ..models.space_api_key_type_0 import SpaceApiKeyType0
+        from ..models.space_cube_type_0 import SpaceCubeType0
         from ..models.space_plan_type_0 import SpacePlanType0
 
         d = dict(src_dict)
@@ -177,6 +198,25 @@ class Space:
 
         api_key = _parse_api_key(d.pop("apiKey", UNSET))
 
+        product_mode = d.pop("productMode", UNSET)
+
+        def _parse_cube(data: object) -> None | SpaceCubeType0 | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                cube_type_0 = SpaceCubeType0.from_dict(data)
+
+                return cube_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | SpaceCubeType0 | Unset, data)
+
+        cube = _parse_cube(d.pop("cube", UNSET))
+
         space = cls(
             id=id,
             name=name,
@@ -185,6 +225,8 @@ class Space:
             plan=plan,
             pool=pool,
             api_key=api_key,
+            product_mode=product_mode,
+            cube=cube,
         )
 
         space.additional_properties = d

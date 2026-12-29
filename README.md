@@ -2,7 +2,7 @@
 
 The Python SDK for [Krova Cloud](https://krova.cloud). Create and manage Cubes, run commands in them and move files, from your own code or from an AI agent.
 
-- Every public REST operation and option except the CLI device login and one deprecated alias: Cubes, the Sandbox Pool, domains, preview links, TCP mappings, snapshots, backups and backup shares, webhooks, Cube imports, the catalog and your Space. A test keeps it that way.
+- Every public REST operation and option except the CLI device login, the app terminal/file and platform-update routes (see [Apps (app platform)](#apps-app-platform)) and one deprecated alias: Cubes, the Sandbox Pool, domains, preview links, TCP mappings, snapshots, backups and backup shares, webhooks, Cube imports, the catalog, your Space and the app platform. A test keeps it that way.
 - Cubes: create, get, list, update, rename, resize, set idle auto-stop, delete, cancel and undo the cancel of a monthly Cube, move a Cube between billing kinds, power off, wake, pause, resume, restart, restore, set the SSH port, read SSH details and wait until running.
 - The Sandbox Pool and monthly Cubes: read, buy and resize the pool, see its fixed sizes and a price preview, read its usage, and create a Cube with `billing="pool"` or `billing="monthly"`.
 - Sandboxes: Cubes that delete themselves after a deadline, when stopped or when idle, with labels to find them again.
@@ -290,6 +290,38 @@ krova.templates.delete(template)  # or delete(snapshot.id, source_cube_id=cube.i
 ```
 
 A template is a snapshot with `is_template` true, so retention and automatic pruning never remove it. Deleting the source Cube deletes its templates. The snapshot must be `complete` and in the same Space. Creating from one needs the same permission as any create, plus access to the snapshot's source Cube. `image` and `snapshot_id` together raise `ValueError` before anything is sent, and so does passing neither, or leaving out `disk_gb` without a `snapshot_id`; `idempotency_key` works as on any create. There is no template-only delete route: `templates.delete` calls the snapshot delete (`DELETE /cubes/{cubeId}/snapshots/{snapshotId}`), so it needs the template's `source_cube_id`, which a template from `templates.list()` carries. `templates.list(labels={"spec-hash": "h1-..."})` finds templates by label (`snapshots.set_template(..., labels=...)` sets them), and the template cache uses it to find the build of one setup. `templates.list()` returns every template in the Space, newest first, reading each page at 100; `templates.list_page(page=None, limit=None, labels=None)` reads one page.
+
+## Apps (app platform)
+
+A Space in `app_platform` mode manages apps, deployments, projects, databases, schedules and stack templates on its workspace Cube. The resources sit on the same client as the Cube resources: `apps`, `deployments`, `projects`, `databases`, `schedules`, `templates`, `previews`, `backups`, `backup_destinations` and `usage` (also `billing`). `get_space()` reports `product_mode` and `cube`, and `catalog.pricing().app_platform` carries the app-platform price card.
+
+```python
+with Krova() as krova:
+    project = krova.projects.create(name="Shop")
+    app = krova.apps.create(
+        name="api",
+        source={"type": "git", "provider": "github", "owner": "acme", "repo": "api", "ref": "main"},
+        project_id=project.id,
+    )
+    deployment = krova.apps.deploy(app.id, message="first deploy")
+    deployment = krova.deployments.get(deployment.deployment_id)
+    print(deployment.status, krova.deployments.logs(deployment.id).lines)
+```
+
+| Resource | Calls |
+| --- | --- |
+| `apps` | `list_page`, `list`, `create`, `get`, `update`, `delete`, `start`, `stop`, `restart`, `rollback`, `deploy`, `env`/`get_env`, `set_env`/`update_env`, `unset_env`, `list_domains`, `add_domain`, `remove_domain`, `verify_domain`, `usage`, `list_backups`, `create_backup`, `get_backup`, `delete_backup`, `restore_backup`, `list_backup_policies`, `create_backup_policy`, `update_backup_policy`, `delete_backup_policy`, `list_previews`, `create_preview`, `delete_preview`, `list_schedules`, `create_schedule`, `credentials`, `rotate_password`, `enable_external_access`, `disable_external_access`, `list_links`, `create_link`, `delete_link`, `access_token` |
+| `deployments` | `list_page`, `list`, `list_for_app_page`, `list_for_app`, `deploy`, `get`, `logs`, `cancel` |
+| `projects` | `list_page`, `list`, `get`, `create`, `update`, `delete`, `list_apps_page`, `list_apps`, `list_databases`, `deploy_template`, `template_run`, `retry_template_run` |
+| `databases` | `create`, `credentials`, `rotate_password`, `enable_external_access`, `disable_external_access`, `set_external_access`, `list_links`, `create_link`, `delete_link` |
+| `schedules` | `list`, `create`, `update`, `delete`, `run`, `runs` |
+| `templates` | `catalog_page`, `catalog`/`list_app_templates`, `get`, `deploy`, `get_run`, `retry_run` (snapshot templates keep `list`, `list_page` and `delete`) |
+| `previews` | `list_app`, `create_app`, `get_app`, `delete_app`, `rotate_app_link`, `revoke_app_link` (Cube previews keep `list`, `create`, `get`, `delete`) |
+| `backups` | `list_for_app`, `create_for_app`, `get_for_app`, `delete_for_app`, `restore_for_app` (Cube backups keep the legacy calls) |
+| `backup_destinations` | `list`, `create`, `update`, `delete`, `test` |
+| `usage` / `billing` | `get`, `for_app`, `capacity`, `capacity_history_page`, `capacity_history`, `spend_cap`, `set_spend_cap`, `set_usage_scaling` |
+
+Cursor-paginated lists return a `CursorPage` (`items`, `next_cursor`); `list` reads every page. Every call accepts `idempotency_key` where the API does. Refusals raise `KrovaError` with `status` and `code` (for example `confirmation_required`, `revision_conflict`, `forbidden_key_scope`). Destructive calls such as `stop`, `delete`, `rotate_password`, `disable_external_access` and `restore_backup` need `confirm` set as the route requires (`True`, the app or project name, or `"restore"`). Secrets the API shows once or reveals, such as a preview link, an access token, a database password and connection URLs, are left out of `repr`. Models keep fields this version does not name in `additional_properties`. The terminal/file routes under `/apps/{app}/files` and the Cube platform-update controls are not wrapped yet.
 
 ## Domains, ports, snapshots and the rest
 
@@ -701,7 +733,7 @@ scripts/generate.sh
 
 CI keeps three things in step. `scripts/check_openapi_drift.py` fails when `openapi.json` no longer matches the live spec (exit 1; exit 2 means it could not reach the spec, which is a warning and never a pass). A step regenerates `krova/_generated` and fails on any diff. `tests/test_parity.py` fails when an operation or option in `openapi.json` has no Python method or keyword in `parity.json`. When the snapshot is ahead of the live API, `openapi-pending.json` lists the spec pointers allowed to differ; empty it after the API deploys.
 
-The hand-written API is `krova/client.py`, one module per resource (`cubes.py`, `pool.py`, `domains.py`, `previews.py`, `tcp_mappings.py`, `snapshots.py`, `templates.py`, `backups.py`, `imports.py`, `webhooks.py` and `catalog.py`), `krova/webhook_verify.py` (the signature verifier), `krova/webhook_events.py` (the `WebhookEvent` type, written by `scripts/gen_webhook_events.py`; `scripts/generate.sh` runs it), `krova/models.py`, `krova/shell.py`, `krova/processes.py`, `krova/sync.py`, `krova/jobs.py`, `krova/docker.py`, `krova/errors.py` and the `krova/sandbox/` package (the spec reader, hash, secrets, `sandbox_up`, `sandbox_down` and `sandbox_status`, with the shipped schema `krova-spec-v1.json`). `scripts/check_spec_drift.py` compares the schema and `tests/data/node-vectors.json` with krova-node's files; CI runs it and treats exit 2 (could not reach them) as a warning, never as a pass. The tests in `tests/test_live_exec.py`, `tests/test_processes.py`, `tests/test_sync.py` and `tests/test_run_job.py` run real shell commands behind a local SSH server (`tests/exec_server.py`), `tests/test_sandbox_up.py` does the same behind a mock Krova API (`tests/sandbox_fixture.py`), and `tests/test_sshd.py`, `tests/test_files_sshd.py`, `tests/test_sync_sshd.py` and `tests/test_sandbox_sshd.py` use a real OpenSSH `sshd` when one is installed and skip otherwise; `setsid` is Linux only, so the process tests skip on macOS, and the sync tests need `sha256sum`, which macOS lacks, so run them in a Linux container there. `tests/test_parity_ssh.py` keeps `parity-ssh.json` (the features that go over SSH and have no REST operation) in step with the code and this README.
+The hand-written API is `krova/client.py`, one module per resource (`cubes.py`, `pool.py`, `domains.py`, `previews.py`, `tcp_mappings.py`, `snapshots.py`, `templates.py`, `backups.py`, `imports.py`, `webhooks.py`, `catalog.py`, `apps.py`, `deployments.py`, `projects.py`, `databases.py`, `schedules.py` and `billing.py`), `krova/app_models.py`, `krova/webhook_verify.py` (the signature verifier), `krova/webhook_events.py` (the `WebhookEvent` type, written by `scripts/gen_webhook_events.py`; `scripts/generate.sh` runs it), `krova/models.py`, `krova/shell.py`, `krova/processes.py`, `krova/sync.py`, `krova/jobs.py`, `krova/docker.py`, `krova/errors.py` and the `krova/sandbox/` package (the spec reader, hash, secrets, `sandbox_up`, `sandbox_down` and `sandbox_status`, with the shipped schema `krova-spec-v1.json`). `scripts/check_spec_drift.py` compares the schema and `tests/data/node-vectors.json` with krova-node's files; CI runs it and treats exit 2 (could not reach them) as a warning, never as a pass. The tests in `tests/test_live_exec.py`, `tests/test_processes.py`, `tests/test_sync.py` and `tests/test_run_job.py` run real shell commands behind a local SSH server (`tests/exec_server.py`), `tests/test_sandbox_up.py` does the same behind a mock Krova API (`tests/sandbox_fixture.py`), and `tests/test_sshd.py`, `tests/test_files_sshd.py`, `tests/test_sync_sshd.py` and `tests/test_sandbox_sshd.py` use a real OpenSSH `sshd` when one is installed and skip otherwise; `setsid` is Linux only, so the process tests skip on macOS, and the sync tests need `sha256sum`, which macOS lacks, so run them in a Linux container there. `tests/test_parity_ssh.py` keeps `parity-ssh.json` (the features that go over SSH and have no REST operation) in step with the code and this README.
 
 ## Releasing
 

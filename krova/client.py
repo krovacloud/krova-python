@@ -14,14 +14,20 @@ import httpx
 from ._generated.api.spaces import get_space as _get_space
 from ._generated.models.space import Space
 from ._http import DEFAULT_MAX_RETRIES, Transport
-from .backups import Backups, BackupShares
+from .apps import Apps
+from .backups import BackupDestinations, Backups, BackupShares
+from .billing import Usage
 from .catalog import Catalog
 from .cubes import Cubes
+from .databases import Databases
+from .deployments import Deployments
 from .domains import Domains
 from .guest import CubeGuest, guest_path
 from .imports import Imports
 from .pool import SandboxPool
 from .previews import Previews
+from .projects import Projects
+from .schedules import Schedules
 from .snapshots import Snapshots
 from .tcp_mappings import TcpMappings
 from .templates import Templates
@@ -96,10 +102,12 @@ class Krova:
     ``"bearer"`` sends ``Authorization: Bearer <key>``, for a gateway that expects it.
 
     Resources hang off the client: ``cubes``, ``pool``, ``domains``, ``previews``, ``tcp_mappings``,
-    ``snapshots``, ``templates``, ``backups``, ``backup_shares``, ``imports``, ``webhooks`` and
-    ``catalog``, plus ``get_space()``. The Cube-level ones take the Cube's id. Commands and
-    files run through a Cube's SSH connection: ``client.cubes.connect(...)`` returns a
-    ``CubeShell`` with ``run`` and ``files``.
+    ``snapshots``, ``templates``, ``backups``, ``backup_shares``, ``backup_destinations``,
+    ``imports``, ``webhooks`` and ``catalog``, plus ``get_space()``. On an app-platform Space use
+    ``apps``, ``deployments``, ``projects``, ``databases``, ``schedules`` and ``usage`` (also
+    ``billing``). The Cube-level ones take the Cube's id. Commands and files run through a Cube's
+    SSH connection: ``client.cubes.connect(...)`` returns a ``CubeShell`` with ``run`` and
+    ``files``.
     """
 
     cubes: Cubes
@@ -111,9 +119,17 @@ class Krova:
     templates: Templates
     backups: Backups
     backup_shares: BackupShares
+    backup_destinations: BackupDestinations
     imports: Imports
     webhooks: Webhooks
     catalog: Catalog
+    apps: Apps
+    deployments: Deployments
+    projects: Projects
+    databases: Databases
+    schedules: Schedules
+    usage: Usage
+    billing: Usage
     space_id: str
     base_url: str
 
@@ -157,9 +173,17 @@ class Krova:
         self.templates = Templates(self._transport, resolved_space)
         self.backups = Backups(self._transport, resolved_space)
         self.backup_shares = BackupShares(self._transport, resolved_space)
+        self.backup_destinations = BackupDestinations(self._transport, resolved_space)
         self.imports = Imports(self._transport, resolved_space, transport)
         self.webhooks = Webhooks(self._transport, resolved_space)
         self.catalog = Catalog(self._transport)
+        self.apps = Apps(self._transport, resolved_space)
+        self.deployments = Deployments(self._transport, resolved_space)
+        self.projects = Projects(self._transport, resolved_space)
+        self.databases = Databases(self._transport, resolved_space)
+        self.schedules = Schedules(self._transport, resolved_space)
+        self.usage = Usage(self._transport, resolved_space)
+        self.billing = self.usage
 
     def guest(self, cube_id: str) -> CubeGuest:
         """The exec and files API of one Cube: run commands and read and write files over

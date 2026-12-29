@@ -229,7 +229,13 @@
 
   "GET /spaces/{spaceId}/templates": {
     "method": "templates.list_page",
-    "query": { "page": "page", "limit": "limit", "label": "labels" }
+    "query": {
+      "page": "page",
+      "limit": "limit",
+      "label": "labels",
+      "category": "category",
+      "q": "q"
+    }
   },
 
   "GET /spaces/{spaceId}/backups": {
@@ -289,5 +295,292 @@
   "GET /spaces/{spaceId}/webhooks/{endpointId}/deliveries": {
     "method": "webhooks.deliveries",
     "query": { "limit": "limit" }
-  }
+  },
+
+  "GET /spaces/{spaceId}/apps": {
+    "method": "apps.list_page",
+    "query": { "limit": "limit", "cursor": "cursor", "kind": "kind", "status": "status", "projectId": "project_id", "name": "name" }
+  },
+  "POST /spaces/{spaceId}/apps": {
+    "method": "apps.create",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "GET /spaces/{spaceId}/apps/usage": {
+    "method": "usage.get"
+  },
+  "GET /spaces/{spaceId}/apps/{app}": {
+    "method": "apps.get"
+  },
+  "PATCH /spaces/{spaceId}/apps/{app}": {
+    "method": "apps.update",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "DELETE /spaces/{spaceId}/apps/{app}": {
+    "method": "apps.delete",
+    "query": { "force": "force" },
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "POST /spaces/{spaceId}/apps/{app}/start": {
+    "method": "apps.start",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "POST /spaces/{spaceId}/apps/{app}/stop": {
+    "method": "apps.stop",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "POST /spaces/{spaceId}/apps/{app}/restart": {
+    "method": "apps.restart",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "POST /spaces/{spaceId}/apps/{app}/rollback": {
+    "method": "apps.rollback",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "GET /spaces/{spaceId}/apps/{app}/deployments": {
+    "method": "deployments.list_for_app_page",
+    "query": { "limit": "limit", "cursor": "cursor" }
+  },
+  "POST /spaces/{spaceId}/apps/{app}/deployments": {
+    "method": "deployments.deploy",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "GET /spaces/{spaceId}/deployments": {
+    "method": "deployments.list_page",
+    "query": { "limit": "limit", "cursor": "cursor", "app": "app", "status": "status" }
+  },
+  "GET /spaces/{spaceId}/deployments/{deploymentId}": {
+    "method": "deployments.get"
+  },
+  "GET /spaces/{spaceId}/deployments/{deploymentId}/logs": {
+    "method": "deployments.logs",
+    "query": { "limit": "limit", "afterLine": "after_line" }
+  },
+  "POST /spaces/{spaceId}/deployments/{deploymentId}/cancel": {
+    "method": "deployments.cancel",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "GET /spaces/{spaceId}/apps/{app}/env": {
+    "method": "apps.env"
+  },
+  "PUT /spaces/{spaceId}/apps/{app}/env": {
+    "method": "apps.set_env",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "GET /spaces/{spaceId}/apps/{app}/domains": {
+    "method": "apps.list_domains"
+  },
+  "POST /spaces/{spaceId}/apps/{app}/domains": {
+    "method": "apps.add_domain",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "DELETE /spaces/{spaceId}/apps/{app}/domains/{domainId}": {
+    "method": "apps.remove_domain",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "POST /spaces/{spaceId}/apps/{app}/domains/{domainId}/verify": {
+    "method": "apps.verify_domain",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "GET /spaces/{spaceId}/apps/{app}/usage": {
+    "method": "usage.for_app"
+  },
+  "GET /spaces/{spaceId}/apps/{app}/backups": {
+    "method": "backups.list_for_app"
+  },
+  "POST /spaces/{spaceId}/apps/{app}/backups": {
+    "method": "backups.create_for_app",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "GET /spaces/{spaceId}/apps/{app}/backups/{backupId}": {
+    "method": "backups.get_for_app"
+  },
+  "DELETE /spaces/{spaceId}/apps/{app}/backups/{backupId}": {
+    "method": "backups.delete_for_app",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "GET /spaces/{spaceId}/backup-destinations": {
+    "method": "backup_destinations.list"
+  },
+  "POST /spaces/{spaceId}/backup-destinations": {
+    "method": "backup_destinations.create",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "PATCH /spaces/{spaceId}/backup-destinations/{destinationId}": {
+    "method": "backup_destinations.update",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "DELETE /spaces/{spaceId}/backup-destinations/{destinationId}": {
+    "method": "backup_destinations.delete",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "POST /spaces/{spaceId}/backup-destinations/{destinationId}/test": {
+    "method": "backup_destinations.test",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "GET /spaces/{spaceId}/apps/{app}/credentials": {
+    "method": "databases.credentials"
+  },
+  "POST /spaces/{spaceId}/apps/{app}/rotate-password": {
+    "method": "databases.rotate_password",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "POST /spaces/{spaceId}/apps/{app}/external-access": {
+    "method": "databases.enable_external_access",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "DELETE /spaces/{spaceId}/apps/{app}/external-access": {
+    "method": "databases.disable_external_access",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "GET /spaces/{spaceId}/apps/{app}/links": {
+    "method": "databases.list_links"
+  },
+  "POST /spaces/{spaceId}/apps/{app}/links": {
+    "method": "databases.create_link",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "DELETE /spaces/{spaceId}/apps/{app}/links/{linkId}": {
+    "method": "databases.delete_link",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "POST /spaces/{spaceId}/apps/{app}/backups/{backupId}/restore": {
+    "method": "backups.restore_for_app",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "GET /spaces/{spaceId}/apps/{app}/backup-policies": {
+    "method": "apps.list_backup_policies"
+  },
+  "POST /spaces/{spaceId}/apps/{app}/backup-policies": {
+    "method": "apps.create_backup_policy",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "PATCH /spaces/{spaceId}/apps/{app}/backup-policies/{policyId}": {
+    "method": "apps.update_backup_policy",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "DELETE /spaces/{spaceId}/apps/{app}/backup-policies/{policyId}": {
+    "method": "apps.delete_backup_policy",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "GET /spaces/{spaceId}/apps/{app}/previews": {
+    "method": "previews.list_app"
+  },
+  "POST /spaces/{spaceId}/apps/{app}/previews": {
+    "method": "previews.create_app",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "GET /spaces/{spaceId}/apps/previews/{previewId}": {
+    "method": "previews.get_app"
+  },
+  "DELETE /spaces/{spaceId}/apps/previews/{previewId}": {
+    "method": "previews.delete_app",
+    "query": { "confirm": "confirm" },
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "POST /spaces/{spaceId}/apps/previews/{previewId}/link": {
+    "method": "previews.rotate_app_link",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "DELETE /spaces/{spaceId}/apps/previews/{previewId}/link": {
+    "method": "previews.revoke_app_link",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "GET /spaces/{spaceId}/apps/{app}/schedules": {
+    "method": "schedules.list"
+  },
+  "POST /spaces/{spaceId}/apps/{app}/schedules": {
+    "method": "schedules.create",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "PATCH /spaces/{spaceId}/apps/{app}/schedules/{scheduleId}": {
+    "method": "schedules.update",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "DELETE /spaces/{spaceId}/apps/{app}/schedules/{scheduleId}": {
+    "method": "schedules.delete",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "POST /spaces/{spaceId}/apps/{app}/schedules/{scheduleId}/run": {
+    "method": "schedules.run",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "GET /spaces/{spaceId}/apps/{app}/schedules/{scheduleId}/runs": {
+    "method": "schedules.runs"
+  },
+  "POST /spaces/{spaceId}/apps/{app}/access-token": {
+    "method": "apps.access_token",
+    "headers": { "Idempotency-Key": "idempotency_key" },
+    "body": { "ops": "ops", "service": "service", "shell": "shell", "purpose": "purpose" }
+  },
+  "GET /spaces/{spaceId}/projects": {
+    "method": "projects.list_page",
+    "query": { "limit": "limit", "cursor": "cursor", "q": "q" }
+  },
+  "POST /spaces/{spaceId}/projects": {
+    "method": "projects.create",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "GET /spaces/{spaceId}/projects/{projectId}": {
+    "method": "projects.get"
+  },
+  "PATCH /spaces/{spaceId}/projects/{projectId}": {
+    "method": "projects.update",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "DELETE /spaces/{spaceId}/projects/{projectId}": {
+    "method": "projects.delete",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "GET /spaces/{spaceId}/projects/{projectId}/apps": {
+    "method": "projects.list_apps_page",
+    "query": { "limit": "limit", "cursor": "cursor", "kind": "kind" }
+  },
+  "GET /spaces/{spaceId}/projects/{projectId}/databases": {
+    "method": "projects.list_databases"
+  },
+  "GET /spaces/{spaceId}/cube/capacity": {
+    "method": "usage.capacity"
+  },
+  "GET /spaces/{spaceId}/cube/capacity/history": {
+    "method": "usage.capacity_history_page",
+    "query": { "limit": "limit", "cursor": "cursor" }
+  },
+  "GET /spaces/{spaceId}/cube/spend-cap": {
+    "method": "usage.spend_cap"
+  },
+  "PUT /spaces/{spaceId}/cube/spend-cap": {
+    "method": "usage.set_spend_cap",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "PATCH /spaces/{spaceId}/cube/usage-scaling": {
+    "method": "usage.set_usage_scaling",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "GET /spaces/{spaceId}/templates/{slug}": {
+    "method": "templates.get",
+    "query": { "version": "version" }
+  },
+  "POST /spaces/{spaceId}/projects/{projectId}/templates/{slug}/deploy": {
+    "method": "projects.deploy_template",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "GET /spaces/{spaceId}/template-runs/{templateRunId}": {
+    "method": "templates.get_run"
+  },
+  "POST /spaces/{spaceId}/template-runs/{templateRunId}/retry": {
+    "method": "templates.retry_run",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "GET /spaces/{spaceId}/apps/{app}/files": { "skip": "The app terminal/file routes and platform-update routes are outside this SDK change; see the README for the wrapped surface." },
+  "POST /spaces/{spaceId}/apps/{app}/files": { "skip": "The app terminal/file routes and platform-update routes are outside this SDK change; see the README for the wrapped surface." },
+  "DELETE /spaces/{spaceId}/apps/{app}/files": { "skip": "The app terminal/file routes and platform-update routes are outside this SDK change; see the README for the wrapped surface." },
+  "GET /spaces/{spaceId}/apps/{app}/files/content": { "skip": "The app terminal/file routes and platform-update routes are outside this SDK change; see the README for the wrapped surface." },
+  "PUT /spaces/{spaceId}/apps/{app}/files/content": { "skip": "The app terminal/file routes and platform-update routes are outside this SDK change; see the README for the wrapped surface." },
+  "GET /spaces/{spaceId}/apps/{app}/files/download": { "skip": "The app terminal/file routes and platform-update routes are outside this SDK change; see the README for the wrapped surface." },
+  "POST /spaces/{spaceId}/apps/{app}/files/mkdir": { "skip": "The app terminal/file routes and platform-update routes are outside this SDK change; see the README for the wrapped surface." },
+  "POST /spaces/{spaceId}/apps/{app}/files/rename": { "skip": "The app terminal/file routes and platform-update routes are outside this SDK change; see the README for the wrapped surface." },
+  "GET /spaces/{spaceId}/apps/{app}/files/roots": { "skip": "The app terminal/file routes and platform-update routes are outside this SDK change; see the README for the wrapped surface." },
+  "PATCH /spaces/{spaceId}/cube/update-settings": { "skip": "The app terminal/file routes and platform-update routes are outside this SDK change; see the README for the wrapped surface." },
+  "POST /spaces/{spaceId}/cube/update": { "skip": "The app terminal/file routes and platform-update routes are outside this SDK change; see the README for the wrapped surface." },
+  "GET /spaces/{spaceId}/cube/updates": { "skip": "The app terminal/file routes and platform-update routes are outside this SDK change; see the README for the wrapped surface." }
 }

@@ -1,0 +1,749 @@
+"""Apps on the app platform: create, inspect, update and run them, with their env, domains,
+backups, previews, schedules and database helpers."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+from ._app_platform import call, clean_params, cursor_page, space_path, walk_cursor
+from ._generated.types import UNSET, Unset
+from ._http import Transport, body_dict
+from .app_models import (
+    AccessToken,
+    App,
+    AppBackup,
+    AppDomain,
+    AppPage,
+    AppPowerResult,
+    AppPreview,
+    AppPreviewCreated,
+    AppUsage,
+    BackupPolicy,
+    BackupQueued,
+    BackupRestoreResult,
+    DatabaseCredentials,
+    DatabaseExternalAccess,
+    DatabaseLink,
+    DatabaseLinkCreated,
+    DatabasePasswordRotated,
+    Deleted,
+    DeploymentPage,
+    DeployResult,
+    DomainVerifyResult,
+    EnvResponse,
+    EnvUpdateResult,
+)
+from .deployments import Deployments
+from .previews import Previews
+from .schedules import Schedules
+
+# The most items the API returns per page for the app list.
+_MAX_PAGE_SIZE = 100
+
+
+def _env_keys_body(env_keys: Sequence[Any] | Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Normalize env-key entries to the API's ``[{key, secret?}]`` list."""
+    entries: list[dict[str, Any]] = []
+    if isinstance(env_keys, Mapping):
+        for key, secret in env_keys.items():
+            entries.append({"key": key, "secret": bool(secret)})
+        return entries
+    for entry in env_keys:
+        if isinstance(entry, str):
+            entries.append({"key": entry})
+        elif isinstance(entry, Mapping):
+            item = {key: value for key, value in entry.items() if value is not None}
+            entries.append(item)
+        elif isinstance(entry, tuple | list) and len(entry) == 2:
+            entries.append({"key": entry[0], "secret": bool(entry[1])})
+        else:
+            entries.append({"key": entry})
+    return entries
+
+
+def _restore_confirm(confirm: bool | str) -> bool | str:
+    if confirm is True or confirm == "restore":
+        return "restore"
+    return confirm
+
+
+def _dict_or_unset(value: Any) -> Any:
+    if isinstance(value, Unset):
+        return UNSET
+    if value is None:
+        return None
+    return dict(value)
+
+
+class Apps:
+    """``client.apps``: the apps, compose stacks and databases on the workspace Cube."""
+
+    def __init__(self, transport: Transport, space_id: str) -> None:
+        self._transport = transport
+        self._space_id = space_id
+
+    def _path(self, *parts: object) -> str:
+        return space_path(self._space_id, "apps", *parts)
+
+    # ── Crud ──────────────────────────────────────────────────────────────
+
+    def list_page(
+        self,
+        *,
+        limit: int | None = None,
+        cursor: str | None = None,
+        kind: str | None = None,
+        status: str | None = None,
+        project_id: str | None = None,
+        name: str | None = None,
+    ) -> AppPage:
+        """Fetch one page of apps, newest first, with its cursor for the next page."""
+        params = clean_params(
+            limit=limit,
+            cursor=cursor,
+            kind=kind,
+            status=status,
+            projectId=project_id,
+            name=name,
+        )
+        data = call(self._transport, "GET", self._path(), params=params)
+        return cursor_page(data, App.from_dict, AppPage)
+
+    def list(
+        self,
+        *,
+        kind: str | None = None,
+        status: str | None = None,
+        project_id: str | None = None,
+        name: str | None = None,
+    ) -> list[App]:
+        """List every matching app, reading each cursor page."""
+        return walk_cursor(
+            lambda cursor, limit: self.list_page(
+                limit=limit,
+                cursor=cursor,
+                kind=kind,
+                status=status,
+                project_id=project_id,
+                name=name,
+            ),
+            limit=_MAX_PAGE_SIZE,
+        )
+
+    def create(
+        self,
+        *,
+        name: str,
+        kind: str | None = None,
+        source: Mapping[str, Any] | None = None,
+        project_id: str | None = None,
+        engine: str | None = None,
+        engine_version: str | None = None,
+        limits: Mapping[str, Any] | None = None,
+        health_check: Mapping[str, Any] | None = None,
+        restart_policy: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        env_keys: Sequence[Any] | Mapping[str, Any] | None = None,
+        idempotency_key: str | None = None,
+    ) -> App:
+        """Create a draft app, compose stack or database. It starts stopped until deployed."""
+        body = body_dict(
+            name=name,
+            kind=UNSET if kind is None else kind,
+            source=UNSET if source is None else dict(source),
+            project_id=UNSET if project_id is None else project_id,
+            engine=UNSET if engine is None else engine,
+            engine_version=UNSET if engine_version is None else engine_version,
+            limits=UNSET if limits is None else dict(limits),
+            health_check=UNSET if health_check is None else dict(health_check),
+            restart_policy=UNSET if restart_policy is None else restart_policy,
+            labels=UNSET if labels is None else dict(labels),
+            env_keys=UNSET if env_keys is None else _env_keys_body(env_keys),
+        )
+        data = call(
+            self._transport,
+            "POST",
+            self._path(),
+            body=body,
+            idempotency_key=idempotency_key,
+        )
+        return App.from_dict(data)
+
+    def get(self, app_id: str) -> App:
+        """Get one app with its full spec."""
+        data = call(self._transport, "GET", self._path(app_id))
+        return App.from_dict(data)
+
+    def update(
+        self,
+        app_id: str,
+        *,
+        revision: int,
+        name: str | None | Any = UNSET,
+        source: Mapping[str, Any] | None | Any = UNSET,
+        port: int | None | Any = UNSET,
+        limits: Mapping[str, Any] | None | Any = UNSET,
+        health_check: Mapping[str, Any] | None | Any = UNSET,
+        restart_policy: str | None | Any = UNSET,
+        labels: Mapping[str, str] | None | Any = UNSET,
+        preview: Mapping[str, Any] | None | Any = UNSET,
+        project_id: str | None | Any = UNSET,
+        idempotency_key: str | None = None,
+    ) -> App:
+        """Update spec fields. ``revision`` is required and must match the current revision."""
+        body = body_dict(
+            revision=revision,
+            name=name,
+            source=_dict_or_unset(source),
+            port=port,
+            limits=_dict_or_unset(limits),
+            health_check=_dict_or_unset(health_check),
+            restart_policy=restart_policy,
+            labels=_dict_or_unset(labels),
+            preview=_dict_or_unset(preview),
+            project_id=project_id,
+        )
+        data = call(
+            self._transport,
+            "PATCH",
+            self._path(app_id),
+            body=body,
+            idempotency_key=idempotency_key,
+        )
+        return App.from_dict(data)
+
+    def delete(
+        self,
+        app_id: str,
+        *,
+        confirm: str,
+        force: bool = False,
+        idempotency_key: str | None = None,
+    ) -> Deleted:
+        """Delete an app. ``confirm`` must be the app's name; ``force`` stops it first."""
+        params = clean_params(force=True) if force else None
+        data = call(
+            self._transport,
+            "DELETE",
+            self._path(app_id),
+            params=params,
+            body={"confirm": confirm},
+            idempotency_key=idempotency_key,
+        )
+        return Deleted.from_dict(data)
+
+    # ── Power and deployment ──────────────────────────────────────────────
+
+    def start(self, app_id: str, *, idempotency_key: str | None = None) -> AppPowerResult:
+        """Start the app's containers."""
+        data = call(
+            self._transport,
+            "POST",
+            self._path(app_id, "start"),
+            idempotency_key=idempotency_key,
+        )
+        return AppPowerResult.from_dict(data)
+
+    def stop(
+        self,
+        app_id: str,
+        *,
+        confirm: bool = False,
+        idempotency_key: str | None = None,
+    ) -> AppPowerResult:
+        """Stop the app's containers. Send ``confirm=True`` to confirm the outage."""
+        data = call(
+            self._transport,
+            "POST",
+            self._path(app_id, "stop"),
+            body={"confirm": confirm},
+            idempotency_key=idempotency_key,
+        )
+        return AppPowerResult.from_dict(data)
+
+    def restart(self, app_id: str, *, idempotency_key: str | None = None) -> AppPowerResult:
+        """Restart the app's containers."""
+        data = call(
+            self._transport, "POST", self._path(app_id, "restart"), idempotency_key=idempotency_key
+        )
+        return AppPowerResult.from_dict(data)
+
+    def rollback(
+        self,
+        app_id: str,
+        *,
+        deployment_id: str,
+        confirm: bool = False,
+        idempotency_key: str | None = None,
+    ) -> DeployResult:
+        """Redeploy a prior succeeded deployment as a new deployment."""
+        body = {"deploymentId": deployment_id, "confirm": confirm}
+        data = call(
+            self._transport,
+            "POST",
+            self._path(app_id, "rollback"),
+            body=body,
+            idempotency_key=idempotency_key,
+        )
+        return DeployResult.from_dict(data)
+
+    def deploy(
+        self,
+        app_id: str,
+        *,
+        source: Mapping[str, Any] | None = None,
+        message: str | None = None,
+        idempotency_key: str | None = None,
+    ) -> DeployResult:
+        """Deploy or redeploy the app: POST /apps/{app}/deployments."""
+        return Deployments(self._transport, self._space_id).deploy(
+            app_id, source=source, message=message, idempotency_key=idempotency_key
+        )
+
+    def list_deployments(
+        self, app_id: str, *, limit: int | None = None, cursor: str | None = None
+    ) -> DeploymentPage:
+        return Deployments(self._transport, self._space_id).list_for_app_page(
+            app_id, limit=limit, cursor=cursor
+        )
+
+    # ── Env ───────────────────────────────────────────────────────────────
+
+    def env(self, app_id: str) -> EnvResponse:
+        """List an app's env key names (never values)."""
+        data = call(self._transport, "GET", self._path(app_id, "env"))
+        return EnvResponse.from_dict(data)
+
+    get_env = env
+
+    def set_env(
+        self,
+        app_id: str,
+        *,
+        set: Mapping[str, str] | None = None,
+        unset: Sequence[str] | None = None,
+        idempotency_key: str | None = None,
+    ) -> EnvUpdateResult:
+        """Merge env changes: set or unset keys; values are never returned."""
+        body: dict[str, Any] = {}
+        if set is not None:
+            body["set"] = dict(set)
+        if unset is not None:
+            body["unset"] = list(unset)
+        data = call(
+            self._transport,
+            "PUT",
+            self._path(app_id, "env"),
+            body=body,
+            idempotency_key=idempotency_key,
+        )
+        return EnvUpdateResult.from_dict(data)
+
+    update_env = set_env
+
+    def unset_env(
+        self, app_id: str, *keys: str, idempotency_key: str | None = None
+    ) -> EnvUpdateResult:
+        """Remove one or more env keys."""
+        return self.set_env(app_id, unset=list(keys), idempotency_key=idempotency_key)
+
+    # ── Domains ───────────────────────────────────────────────────────────
+
+    def list_domains(self, app_id: str) -> list[AppDomain]:
+        """List the hostnames attached to an app."""
+        data = call(self._transport, "GET", self._path(app_id, "domains"))
+        return [
+            AppDomain.from_dict(entry)
+            for entry in (data.get("items") or [])
+            if isinstance(entry, Mapping)
+        ]
+
+    def add_domain(
+        self, app_id: str, *, hostname: str, idempotency_key: str | None = None
+    ) -> AppDomain:
+        """Attach a custom hostname to an app."""
+        data = call(
+            self._transport,
+            "POST",
+            self._path(app_id, "domains"),
+            body={"hostname": hostname},
+            idempotency_key=idempotency_key,
+        )
+        raw = data.get("domain") if isinstance(data, Mapping) else None
+        return AppDomain.from_dict(raw if isinstance(raw, Mapping) else data)
+
+    def remove_domain(
+        self, app_id: str, domain_id: str, *, idempotency_key: str | None = None
+    ) -> Deleted:
+        """Detach a custom domain from an app."""
+        data = call(
+            self._transport,
+            "DELETE",
+            self._path(app_id, "domains", domain_id),
+            idempotency_key=idempotency_key,
+        )
+        return Deleted.from_dict(data)
+
+    def verify_domain(
+        self, app_id: str, domain_id: str, *, idempotency_key: str | None = None
+    ) -> DomainVerifyResult:
+        """Re-check a custom domain's DNS and routing."""
+        data = call(
+            self._transport,
+            "POST",
+            self._path(app_id, "domains", domain_id, "verify"),
+            idempotency_key=idempotency_key,
+        )
+        return DomainVerifyResult.from_dict(data)
+
+    # ── Usage ─────────────────────────────────────────────────────────────
+
+    def usage(self, app_id: str, *, month: str | None = None) -> AppUsage:
+        """Workspace usage for the app's Cube."""
+        params = clean_params(month=month)
+        data = call(self._transport, "GET", self._path(app_id, "usage"), params=params)
+        return AppUsage.from_dict(data)
+
+    # ── Backups ───────────────────────────────────────────────────────────
+
+    def list_backups(self, app_id: str) -> list[AppBackup]:
+        data = call(self._transport, "GET", self._path(app_id, "backups"))
+        return [
+            AppBackup.from_dict(entry)
+            for entry in (data.get("items") or [])
+            if isinstance(entry, Mapping)
+        ]
+
+    def create_backup(
+        self,
+        app_id: str,
+        *,
+        destination_id: str | None = None,
+        target_kind: str | None = None,
+        target: Mapping[str, Any] | None = None,
+        volume_id: str | None = None,
+        db_service: str | None = None,
+        db_engine: str | None = None,
+        idempotency_key: str | None = None,
+    ) -> BackupQueued:
+        target_data: dict[str, Any] = dict(target) if target is not None else {}
+        if volume_id is not None:
+            target_data["volumeId"] = volume_id
+        if db_service is not None:
+            target_data["dbService"] = db_service
+        if db_engine is not None:
+            target_data["dbEngine"] = db_engine
+        body = body_dict(
+            destination_id=UNSET if destination_id is None else destination_id,
+            target_kind=UNSET if target_kind is None else target_kind,
+            target=target_data or UNSET,
+        )
+        data = call(
+            self._transport,
+            "POST",
+            self._path(app_id, "backups"),
+            body=body,
+            idempotency_key=idempotency_key,
+        )
+        return BackupQueued.from_dict(data)
+
+    def get_backup(self, app_id: str, backup_id: str) -> AppBackup:
+        data = call(self._transport, "GET", self._path(app_id, "backups", backup_id))
+        return AppBackup.from_dict(data)
+
+    def delete_backup(
+        self,
+        app_id: str,
+        backup_id: str,
+        *,
+        confirm: bool = False,
+        idempotency_key: str | None = None,
+    ) -> Deleted:
+        data = call(
+            self._transport,
+            "DELETE",
+            self._path(app_id, "backups", backup_id),
+            body={"confirm": confirm},
+            idempotency_key=idempotency_key,
+        )
+        return Deleted.from_dict(data)
+
+    def restore_backup(
+        self,
+        app_id: str,
+        backup_id: str,
+        *,
+        confirm: bool | str = False,
+        idempotency_key: str | None = None,
+    ) -> BackupRestoreResult:
+        data = call(
+            self._transport,
+            "POST",
+            self._path(app_id, "backups", backup_id, "restore"),
+            body={"confirm": _restore_confirm(confirm)},
+            idempotency_key=idempotency_key,
+        )
+        return BackupRestoreResult.from_dict(data)
+
+    # ── Backup policies ──────────────────────────────────────────────────
+
+    def list_backup_policies(self, app_id: str) -> list[BackupPolicy]:
+        data = call(self._transport, "GET", self._path(app_id, "backup-policies"))
+        return [
+            BackupPolicy.from_dict(entry)
+            for entry in (data.get("items") or [])
+            if isinstance(entry, Mapping)
+        ]
+
+    def create_backup_policy(
+        self,
+        app_id: str,
+        *,
+        destination_id: str,
+        target_kind: str,
+        cron: str,
+        timezone: str | None = None,
+        volume_id: str | None = None,
+        db_service: str | None = None,
+        db_engine: str | None = None,
+        keep_latest_count: int | None = None,
+        keep_daily: int | None = None,
+        keep_weekly: int | None = None,
+        keep_monthly: int | None = None,
+        enabled: bool | None = None,
+        idempotency_key: str | None = None,
+    ) -> BackupPolicy:
+        body = body_dict(
+            destination_id=destination_id,
+            target_kind=target_kind,
+            cron=cron,
+            timezone=UNSET if timezone is None else timezone,
+            volume_id=UNSET if volume_id is None else volume_id,
+            db_service=UNSET if db_service is None else db_service,
+            db_engine=UNSET if db_engine is None else db_engine,
+            keep_latest_count=UNSET if keep_latest_count is None else keep_latest_count,
+            keep_daily=UNSET if keep_daily is None else keep_daily,
+            keep_weekly=UNSET if keep_weekly is None else keep_weekly,
+            keep_monthly=UNSET if keep_monthly is None else keep_monthly,
+            enabled=UNSET if enabled is None else enabled,
+        )
+        data = call(
+            self._transport,
+            "POST",
+            self._path(app_id, "backup-policies"),
+            body=body,
+            idempotency_key=idempotency_key,
+        )
+        raw = data.get("policy") if isinstance(data, Mapping) else None
+        return BackupPolicy.from_dict(raw if isinstance(raw, Mapping) else data)
+
+    def update_backup_policy(
+        self,
+        app_id: str,
+        policy_id: str,
+        *,
+        cron: str | None | Any = UNSET,
+        enabled: bool | None | Any = UNSET,
+        keep_latest_count: int | None | Any = UNSET,
+        keep_daily: int | None | Any = UNSET,
+        keep_weekly: int | None | Any = UNSET,
+        keep_monthly: int | None | Any = UNSET,
+        idempotency_key: str | None = None,
+    ) -> BackupPolicy:
+        body = body_dict(
+            cron=cron,
+            enabled=enabled,
+            keep_latest_count=keep_latest_count,
+            keep_daily=keep_daily,
+            keep_weekly=keep_weekly,
+            keep_monthly=keep_monthly,
+        )
+        data = call(
+            self._transport,
+            "PATCH",
+            self._path(app_id, "backup-policies", policy_id),
+            body=body,
+            idempotency_key=idempotency_key,
+        )
+        raw = data.get("policy") if isinstance(data, Mapping) else None
+        return BackupPolicy.from_dict(raw if isinstance(raw, Mapping) else data)
+
+    def delete_backup_policy(
+        self, app_id: str, policy_id: str, *, idempotency_key: str | None = None
+    ) -> Deleted:
+        data = call(
+            self._transport,
+            "DELETE",
+            self._path(app_id, "backup-policies", policy_id),
+            idempotency_key=idempotency_key,
+        )
+        return Deleted.from_dict(data)
+
+    # ── Previews ──────────────────────────────────────────────────────────
+
+    def list_previews(self, app_id: str) -> list[AppPreview]:
+        return Previews(self._transport, self._space_id).list_app(app_id)
+
+    def create_preview(
+        self,
+        app_id: str,
+        *,
+        ref: str,
+        ref_type: str | None = None,
+        ttl_seconds: int | None = None,
+        idempotency_key: str | None = None,
+    ) -> AppPreviewCreated:
+        return Previews(self._transport, self._space_id).create_app(
+            app_id,
+            ref=ref,
+            ref_type=ref_type,
+            ttl_seconds=ttl_seconds,
+            idempotency_key=idempotency_key,
+        )
+
+    def delete_preview(
+        self, preview_id: str, *, confirm: bool = False, idempotency_key: str | None = None
+    ) -> Deleted:
+        return Previews(self._transport, self._space_id).delete_app(
+            preview_id, confirm=confirm, idempotency_key=idempotency_key
+        )
+
+    # ── Schedules ─────────────────────────────────────────────────────────
+
+    def list_schedules(self, app_id: str) -> Any:
+        return Schedules(self._transport, self._space_id).list(app_id)
+
+    def create_schedule(
+        self,
+        app_id: str,
+        *,
+        name: str,
+        command: str,
+        cron: str,
+        timezone: str | None = None,
+        enabled: bool | None = None,
+        timeout_seconds: int | None = None,
+        idempotency_key: str | None = None,
+    ) -> Any:
+        return Schedules(self._transport, self._space_id).create(
+            app_id,
+            name=name,
+            command=command,
+            cron=cron,
+            timezone=timezone,
+            enabled=enabled,
+            timeout_seconds=timeout_seconds,
+            idempotency_key=idempotency_key,
+        )
+
+    # ── Database helpers ─────────────────────────────────────────────────
+
+    def credentials(self, app_id: str) -> DatabaseCredentials:
+        """Reveal a database's credentials (session/OAuth bearer only; never an API key)."""
+        from .databases import Databases
+
+        return Databases(self._transport, self._space_id).credentials(app_id)
+
+    def rotate_password(
+        self,
+        app_id: str,
+        *,
+        confirm: bool = False,
+        idempotency_key: str | None = None,
+    ) -> DatabasePasswordRotated:
+        from .databases import Databases
+
+        return Databases(self._transport, self._space_id).rotate_password(
+            app_id, confirm=confirm, idempotency_key=idempotency_key
+        )
+
+    def enable_external_access(
+        self,
+        app_id: str,
+        *,
+        allowlist: Sequence[str],
+        confirm: str,
+        idempotency_key: str | None = None,
+    ) -> DatabaseExternalAccess:
+        from .databases import Databases
+
+        return Databases(self._transport, self._space_id).enable_external_access(
+            app_id, allowlist=allowlist, confirm=confirm, idempotency_key=idempotency_key
+        )
+
+    set_external_access = enable_external_access
+
+    def disable_external_access(
+        self,
+        app_id: str,
+        *,
+        confirm: bool = False,
+        idempotency_key: str | None = None,
+    ) -> DatabaseExternalAccess:
+        from .databases import Databases
+
+        return Databases(self._transport, self._space_id).disable_external_access(
+            app_id, confirm=confirm, idempotency_key=idempotency_key
+        )
+
+    def list_links(self, app_id: str) -> list[DatabaseLink]:
+        from .databases import Databases
+
+        return Databases(self._transport, self._space_id).list_links(app_id)
+
+    def create_link(
+        self,
+        app_id: str,
+        *,
+        target_app_id: str,
+        env_key: str | None = None,
+        redeploy: bool | None = None,
+        idempotency_key: str | None = None,
+    ) -> DatabaseLinkCreated:
+        from .databases import Databases
+
+        return Databases(self._transport, self._space_id).create_link(
+            app_id,
+            target_app_id=target_app_id,
+            env_key=env_key,
+            redeploy=redeploy,
+            idempotency_key=idempotency_key,
+        )
+
+    def delete_link(
+        self, app_id: str, link_id: str, *, idempotency_key: str | None = None
+    ) -> Deleted:
+        from .databases import Databases
+
+        return Databases(self._transport, self._space_id).delete_link(
+            app_id, link_id, idempotency_key=idempotency_key
+        )
+
+    # ── Terminal / files access token ─────────────────────────────────────
+
+    def access_token(
+        self,
+        app_id: str,
+        *,
+        ops: Sequence[str],
+        service: str | None = None,
+        shell: str | None = None,
+        purpose: str | None = None,
+        idempotency_key: str | None = None,
+    ) -> AccessToken:
+        """Mint a short-lived terminal/files app token. Requires the matching key scope."""
+        body = body_dict(
+            ops=list(ops),
+            service=service,
+            shell=shell,
+            purpose=purpose,
+        )
+        data = call(
+            self._transport,
+            "POST",
+            self._path(app_id, "access-token"),
+            body=body,
+            idempotency_key=idempotency_key,
+        )
+        return AccessToken.from_dict(data)

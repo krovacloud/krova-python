@@ -63,8 +63,8 @@ class Cube:
         billing (CubeBilling): Which rail pays for the Cube. "pool" is a Sandbox: it has no price of its own and draws
             on the space's Sandbox Pool. "monthly" is a Cube with a flat monthly price, charged on its own monthly
             anniversary. "legacy" is the per-second hourly Cube that only spaces already billing by the hour can still
-            create. It is not the `sandbox` field, which means the Cube deletes itself, and it has nothing to do with the
-            warm-Cube pool.
+            create. "app" is an app-platform Cube whose workspace is billed by the app-platform plan. It is not the
+            `sandbox` field, which means the Cube deletes itself, and it has nothing to do with the warm-Cube pool.
         monthly_price_usd (float | None): The flat monthly price in US dollars of a Cube with billing monthly. Null for
             the other two kinds and for a caller without `billing.view`.
         paid_through (datetime.datetime | None): When the cycle the Cube has paid for ends, which is also when its next
