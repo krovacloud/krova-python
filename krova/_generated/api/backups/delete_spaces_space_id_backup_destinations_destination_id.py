@@ -167,9 +167,11 @@ def sync_detailed(
     | DeleteSpacesSpaceIdBackupDestinationsDestinationIdResponse409
     | DeleteSpacesSpaceIdBackupDestinationsDestinationIdResponse422
 ]:
-    """Delete a backup destination.
+    """Delete a custom backup destination (the managed platform destination is refused with 409
+    backup_destination_managed).
 
-     Delete a backup destination. Requires the `Backups` permissions and an API key scope per api-
+     Delete a custom backup destination (the managed platform destination is refused with 409
+    backup_destination_managed). Requires the `Backups` permissions and an API key scope per api-
     design/01 §2.4.
 
     Args:
@@ -214,9 +216,11 @@ def sync(
     | DeleteSpacesSpaceIdBackupDestinationsDestinationIdResponse422
     | None
 ):
-    """Delete a backup destination.
+    """Delete a custom backup destination (the managed platform destination is refused with 409
+    backup_destination_managed).
 
-     Delete a backup destination. Requires the `Backups` permissions and an API key scope per api-
+     Delete a custom backup destination (the managed platform destination is refused with 409
+    backup_destination_managed). Requires the `Backups` permissions and an API key scope per api-
     design/01 §2.4.
 
     Args:
@@ -255,9 +259,11 @@ async def asyncio_detailed(
     | DeleteSpacesSpaceIdBackupDestinationsDestinationIdResponse409
     | DeleteSpacesSpaceIdBackupDestinationsDestinationIdResponse422
 ]:
-    """Delete a backup destination.
+    """Delete a custom backup destination (the managed platform destination is refused with 409
+    backup_destination_managed).
 
-     Delete a backup destination. Requires the `Backups` permissions and an API key scope per api-
+     Delete a custom backup destination (the managed platform destination is refused with 409
+    backup_destination_managed). Requires the `Backups` permissions and an API key scope per api-
     design/01 §2.4.
 
     Args:
@@ -300,9 +306,11 @@ async def asyncio(
     | DeleteSpacesSpaceIdBackupDestinationsDestinationIdResponse422
     | None
 ):
-    """Delete a backup destination.
+    """Delete a custom backup destination (the managed platform destination is refused with 409
+    backup_destination_managed).
 
-     Delete a backup destination. Requires the `Backups` permissions and an API key scope per api-
+     Delete a custom backup destination (the managed platform destination is refused with 409
+    backup_destination_managed). Requires the `Backups` permissions and an API key scope per api-
     design/01 §2.4.
 
     Args:

@@ -130,9 +130,12 @@ def sync_detailed(
     | GetSpacesSpaceIdTemplatesSlugResponse403
     | GetSpacesSpaceIdTemplatesSlugResponse404
 ]:
-    """Template detail.
+    """Template detail with requires, heavy, cube capacity fitness, shortfall and readyForCube; inputs
+    carry required, secret and generated.
 
-     Template detail. Requires the `Templates` permissions and an API key scope per api-design/01 §2.4.
+     Template detail with requires, heavy, cube capacity fitness, shortfall and readyForCube; inputs
+    carry required, secret and generated. Requires the `Templates` permissions and an API key scope per
+    api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -174,9 +177,12 @@ def sync(
     | GetSpacesSpaceIdTemplatesSlugResponse404
     | None
 ):
-    """Template detail.
+    """Template detail with requires, heavy, cube capacity fitness, shortfall and readyForCube; inputs
+    carry required, secret and generated.
 
-     Template detail. Requires the `Templates` permissions and an API key scope per api-design/01 §2.4.
+     Template detail with requires, heavy, cube capacity fitness, shortfall and readyForCube; inputs
+    carry required, secret and generated. Requires the `Templates` permissions and an API key scope per
+    api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -212,9 +218,12 @@ async def asyncio_detailed(
     | GetSpacesSpaceIdTemplatesSlugResponse403
     | GetSpacesSpaceIdTemplatesSlugResponse404
 ]:
-    """Template detail.
+    """Template detail with requires, heavy, cube capacity fitness, shortfall and readyForCube; inputs
+    carry required, secret and generated.
 
-     Template detail. Requires the `Templates` permissions and an API key scope per api-design/01 §2.4.
+     Template detail with requires, heavy, cube capacity fitness, shortfall and readyForCube; inputs
+    carry required, secret and generated. Requires the `Templates` permissions and an API key scope per
+    api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -254,9 +263,12 @@ async def asyncio(
     | GetSpacesSpaceIdTemplatesSlugResponse404
     | None
 ):
-    """Template detail.
+    """Template detail with requires, heavy, cube capacity fitness, shortfall and readyForCube; inputs
+    carry required, secret and generated.
 
-     Template detail. Requires the `Templates` permissions and an API key scope per api-design/01 §2.4.
+     Template detail with requires, heavy, cube capacity fitness, shortfall and readyForCube; inputs
+    carry required, secret and generated. Requires the `Templates` permissions and an API key scope per
+    api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.

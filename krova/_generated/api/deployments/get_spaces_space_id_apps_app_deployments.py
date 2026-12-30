@@ -136,7 +136,9 @@ def sync_detailed(
 ]:
     """List deployments for an app.
 
-     List deployments for an app. Requires the `Deployments` permissions and an API key scope per api-
+     List deployments newest first with the applicable step timeline, timings and duration, trigger and
+    actor, source repo/branch/commit or image and digest, release number and short digest, verify
+    result, and mapped error copy. Requires the `Deployments` permissions and an API key scope per api-
     design/01 §2.4.
 
     Args:
@@ -184,7 +186,9 @@ def sync(
 ):
     """List deployments for an app.
 
-     List deployments for an app. Requires the `Deployments` permissions and an API key scope per api-
+     List deployments newest first with the applicable step timeline, timings and duration, trigger and
+    actor, source repo/branch/commit or image and digest, release number and short digest, verify
+    result, and mapped error copy. Requires the `Deployments` permissions and an API key scope per api-
     design/01 §2.4.
 
     Args:
@@ -226,7 +230,9 @@ async def asyncio_detailed(
 ]:
     """List deployments for an app.
 
-     List deployments for an app. Requires the `Deployments` permissions and an API key scope per api-
+     List deployments newest first with the applicable step timeline, timings and duration, trigger and
+    actor, source repo/branch/commit or image and digest, release number and short digest, verify
+    result, and mapped error copy. Requires the `Deployments` permissions and an API key scope per api-
     design/01 §2.4.
 
     Args:
@@ -272,7 +278,9 @@ async def asyncio(
 ):
     """List deployments for an app.
 
-     List deployments for an app. Requires the `Deployments` permissions and an API key scope per api-
+     List deployments newest first with the applicable step timeline, timings and duration, trigger and
+    actor, source repo/branch/commit or image and digest, release number and short digest, verify
+    result, and mapped error copy. Requires the `Deployments` permissions and an API key scope per api-
     design/01 §2.4.
 
     Args:

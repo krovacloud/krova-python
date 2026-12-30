@@ -139,10 +139,10 @@ def sync_detailed(
     | PatchSpacesSpaceIdAppsAppResponse409
     | PatchSpacesSpaceIdAppsAppResponse422
 ]:
-    """Update spec fields (requires revision).
+    """Update spec fields incl. port (requires revision).
 
-     Update spec fields (requires revision). Requires the `Apps` permissions and an API key scope per
-    api-design/01 §2.4.
+     Update spec fields incl. port (requires revision). Requires the `Apps` permissions and an API key
+    scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -186,10 +186,10 @@ def sync(
     | PatchSpacesSpaceIdAppsAppResponse422
     | None
 ):
-    """Update spec fields (requires revision).
+    """Update spec fields incl. port (requires revision).
 
-     Update spec fields (requires revision). Requires the `Apps` permissions and an API key scope per
-    api-design/01 §2.4.
+     Update spec fields incl. port (requires revision). Requires the `Apps` permissions and an API key
+    scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -227,10 +227,10 @@ async def asyncio_detailed(
     | PatchSpacesSpaceIdAppsAppResponse409
     | PatchSpacesSpaceIdAppsAppResponse422
 ]:
-    """Update spec fields (requires revision).
+    """Update spec fields incl. port (requires revision).
 
-     Update spec fields (requires revision). Requires the `Apps` permissions and an API key scope per
-    api-design/01 §2.4.
+     Update spec fields incl. port (requires revision). Requires the `Apps` permissions and an API key
+    scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -272,10 +272,10 @@ async def asyncio(
     | PatchSpacesSpaceIdAppsAppResponse422
     | None
 ):
-    """Update spec fields (requires revision).
+    """Update spec fields incl. port (requires revision).
 
-     Update spec fields (requires revision). Requires the `Apps` permissions and an API key scope per
-    api-design/01 §2.4.
+     Update spec fields incl. port (requires revision). Requires the `Apps` permissions and an API key
+    scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.

@@ -153,10 +153,10 @@ def sync_detailed(
     | PostSpacesSpaceIdAppsAppBackupsResponse409
     | PostSpacesSpaceIdAppsAppBackupsResponse422
 ]:
-    """Start a manual backup.
+    """Start a manual backup (optional destinationId; default the managed Krova Cloud Storage destination).
 
-     Start a manual backup. Requires the `Backups` permissions and an API key scope per api-design/01
-    §2.4.
+     Start a manual backup (optional destinationId; default the managed Krova Cloud Storage destination).
+    Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -200,10 +200,10 @@ def sync(
     | PostSpacesSpaceIdAppsAppBackupsResponse422
     | None
 ):
-    """Start a manual backup.
+    """Start a manual backup (optional destinationId; default the managed Krova Cloud Storage destination).
 
-     Start a manual backup. Requires the `Backups` permissions and an API key scope per api-design/01
-    §2.4.
+     Start a manual backup (optional destinationId; default the managed Krova Cloud Storage destination).
+    Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -241,10 +241,10 @@ async def asyncio_detailed(
     | PostSpacesSpaceIdAppsAppBackupsResponse409
     | PostSpacesSpaceIdAppsAppBackupsResponse422
 ]:
-    """Start a manual backup.
+    """Start a manual backup (optional destinationId; default the managed Krova Cloud Storage destination).
 
-     Start a manual backup. Requires the `Backups` permissions and an API key scope per api-design/01
-    §2.4.
+     Start a manual backup (optional destinationId; default the managed Krova Cloud Storage destination).
+    Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -286,10 +286,10 @@ async def asyncio(
     | PostSpacesSpaceIdAppsAppBackupsResponse422
     | None
 ):
-    """Start a manual backup.
+    """Start a manual backup (optional destinationId; default the managed Krova Cloud Storage destination).
 
-     Start a manual backup. Requires the `Backups` permissions and an API key scope per api-design/01
-    §2.4.
+     Start a manual backup (optional destinationId; default the managed Krova Cloud Storage destination).
+    Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.

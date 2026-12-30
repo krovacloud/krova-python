@@ -117,10 +117,12 @@ def sync_detailed(
     | GetSpacesSpaceIdBackupDestinationsResponse403
     | GetSpacesSpaceIdBackupDestinationsResponse404
 ]:
-    """List backup destinations.
+    """List backup destinations, starting with the managed Krova Cloud Storage destination (kind platform,
+    isDefault true, managed true).
 
-     List backup destinations. Requires the `Backups` permissions and an API key scope per api-design/01
-    §2.4.
+     List backup destinations, starting with the managed Krova Cloud Storage destination (kind platform,
+    isDefault true, managed true). Requires the `Backups` permissions and an API key scope per api-
+    design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -156,10 +158,12 @@ def sync(
     | GetSpacesSpaceIdBackupDestinationsResponse404
     | None
 ):
-    """List backup destinations.
+    """List backup destinations, starting with the managed Krova Cloud Storage destination (kind platform,
+    isDefault true, managed true).
 
-     List backup destinations. Requires the `Backups` permissions and an API key scope per api-design/01
-    §2.4.
+     List backup destinations, starting with the managed Krova Cloud Storage destination (kind platform,
+    isDefault true, managed true). Requires the `Backups` permissions and an API key scope per api-
+    design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -189,10 +193,12 @@ async def asyncio_detailed(
     | GetSpacesSpaceIdBackupDestinationsResponse403
     | GetSpacesSpaceIdBackupDestinationsResponse404
 ]:
-    """List backup destinations.
+    """List backup destinations, starting with the managed Krova Cloud Storage destination (kind platform,
+    isDefault true, managed true).
 
-     List backup destinations. Requires the `Backups` permissions and an API key scope per api-design/01
-    §2.4.
+     List backup destinations, starting with the managed Krova Cloud Storage destination (kind platform,
+    isDefault true, managed true). Requires the `Backups` permissions and an API key scope per api-
+    design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -226,10 +232,12 @@ async def asyncio(
     | GetSpacesSpaceIdBackupDestinationsResponse404
     | None
 ):
-    """List backup destinations.
+    """List backup destinations, starting with the managed Krova Cloud Storage destination (kind platform,
+    isDefault true, managed true).
 
-     List backup destinations. Requires the `Backups` permissions and an API key scope per api-design/01
-    §2.4.
+     List backup destinations, starting with the managed Krova Cloud Storage destination (kind platform,
+    isDefault true, managed true). Requires the `Backups` permissions and an API key scope per api-
+    design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.

@@ -136,10 +136,10 @@ def sync_detailed(
     | PostSpacesSpaceIdAppsResponse409
     | PostSpacesSpaceIdAppsResponse422
 ]:
-    """Create a draft app, compose stack or database.
+    """Create a draft app, compose stack or database (optional port).
 
-     Create a draft app, compose stack or database. Requires the `Apps` permissions and an API key scope
-    per api-design/01 §2.4.
+     Create a draft app, compose stack or database (optional port). Requires the `Apps` permissions and
+    an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -180,10 +180,10 @@ def sync(
     | PostSpacesSpaceIdAppsResponse422
     | None
 ):
-    """Create a draft app, compose stack or database.
+    """Create a draft app, compose stack or database (optional port).
 
-     Create a draft app, compose stack or database. Requires the `Apps` permissions and an API key scope
-    per api-design/01 §2.4.
+     Create a draft app, compose stack or database (optional port). Requires the `Apps` permissions and
+    an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -218,10 +218,10 @@ async def asyncio_detailed(
     | PostSpacesSpaceIdAppsResponse409
     | PostSpacesSpaceIdAppsResponse422
 ]:
-    """Create a draft app, compose stack or database.
+    """Create a draft app, compose stack or database (optional port).
 
-     Create a draft app, compose stack or database. Requires the `Apps` permissions and an API key scope
-    per api-design/01 §2.4.
+     Create a draft app, compose stack or database (optional port). Requires the `Apps` permissions and
+    an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -260,10 +260,10 @@ async def asyncio(
     | PostSpacesSpaceIdAppsResponse422
     | None
 ):
-    """Create a draft app, compose stack or database.
+    """Create a draft app, compose stack or database (optional port).
 
-     Create a draft app, compose stack or database. Requires the `Apps` permissions and an API key scope
-    per api-design/01 §2.4.
+     Create a draft app, compose stack or database (optional port). Requires the `Apps` permissions and
+    an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.

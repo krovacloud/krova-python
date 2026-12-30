@@ -167,10 +167,11 @@ def sync_detailed(
     | PostSpacesSpaceIdBackupDestinationsDestinationIdTestResponse409
     | PostSpacesSpaceIdBackupDestinationsDestinationIdTestResponse422
 ]:
-    """Test a backup destination connection (session/OAuth only).
+    """Test a backup destination connection; the managed platform destination answers ok (session/OAuth
+    only).
 
-     Test a backup destination connection (session/OAuth only). Requires the `Backups` permissions and an
-    API key scope per api-design/01 §2.4.
+     Test a backup destination connection; the managed platform destination answers ok (session/OAuth
+    only). Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -214,10 +215,11 @@ def sync(
     | PostSpacesSpaceIdBackupDestinationsDestinationIdTestResponse422
     | None
 ):
-    """Test a backup destination connection (session/OAuth only).
+    """Test a backup destination connection; the managed platform destination answers ok (session/OAuth
+    only).
 
-     Test a backup destination connection (session/OAuth only). Requires the `Backups` permissions and an
-    API key scope per api-design/01 §2.4.
+     Test a backup destination connection; the managed platform destination answers ok (session/OAuth
+    only). Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -255,10 +257,11 @@ async def asyncio_detailed(
     | PostSpacesSpaceIdBackupDestinationsDestinationIdTestResponse409
     | PostSpacesSpaceIdBackupDestinationsDestinationIdTestResponse422
 ]:
-    """Test a backup destination connection (session/OAuth only).
+    """Test a backup destination connection; the managed platform destination answers ok (session/OAuth
+    only).
 
-     Test a backup destination connection (session/OAuth only). Requires the `Backups` permissions and an
-    API key scope per api-design/01 §2.4.
+     Test a backup destination connection; the managed platform destination answers ok (session/OAuth
+    only). Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -300,10 +303,11 @@ async def asyncio(
     | PostSpacesSpaceIdBackupDestinationsDestinationIdTestResponse422
     | None
 ):
-    """Test a backup destination connection (session/OAuth only).
+    """Test a backup destination connection; the managed platform destination answers ok (session/OAuth
+    only).
 
-     Test a backup destination connection (session/OAuth only). Requires the `Backups` permissions and an
-    API key scope per api-design/01 §2.4.
+     Test a backup destination connection; the managed platform destination answers ok (session/OAuth
+    only). Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.

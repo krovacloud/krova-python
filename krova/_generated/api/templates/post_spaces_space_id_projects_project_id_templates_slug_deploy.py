@@ -6,6 +6,9 @@ import httpx
 
 from ... import errors
 from ...client import AuthenticatedClient, Client
+from ...models.post_spaces_space_id_projects_project_id_templates_slug_deploy_body import (
+    PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployBody,
+)
 from ...models.post_spaces_space_id_projects_project_id_templates_slug_deploy_response_200 import (
     PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployResponse200,
 )
@@ -35,6 +38,7 @@ def _get_kwargs(
     project_id: str,
     slug: str,
     *,
+    body: PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployBody | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
@@ -49,6 +53,11 @@ def _get_kwargs(
             slug=quote(str(slug), safe=""),
         ),
     }
+
+    if not isinstance(body, Unset):
+        _kwargs["json"] = body.to_dict()
+
+    headers["Content-Type"] = "application/json"
 
     _kwargs["headers"] = headers
     return _kwargs
@@ -160,6 +169,7 @@ def sync_detailed(
     slug: str,
     *,
     client: AuthenticatedClient | Client,
+    body: PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployBody | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
 ) -> Response[
     PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployResponse200
@@ -170,16 +180,27 @@ def sync_detailed(
     | PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployResponse409
     | PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployResponse422
 ]:
-    """Deploy a stack template into a project.
+    """Deploy a stack template into a project; omit generated or defaulted inputs ({} when none are
+    required). Set databaseOnly: true to deploy only the database services of a services-kind template.
+    If requires exceeds the Cube, returns 409 template_requires_capacity with {requires, cube,
+    shortfall, growable, options, estimate}; send confirmRequires: true after the customer approves
+    growing the Cube (cap-limited growth returns 409 cap_limited/cap_reached; no host headroom returns
+    409 no_capacity/host_pressure).
 
-     Deploy a stack template into a project. Requires the `Templates` permissions and an API key scope
-    per api-design/01 §2.4.
+     Deploy a stack template into a project; omit generated or defaulted inputs ({} when none are
+    required). Set databaseOnly: true to deploy only the database services of a services-kind template.
+    If requires exceeds the Cube, returns 409 template_requires_capacity with {requires, cube,
+    shortfall, growable, options, estimate}; send confirmRequires: true after the customer approves
+    growing the Cube (cap-limited growth returns 409 cap_limited/cap_reached; no host headroom returns
+    409 no_capacity/host_pressure). Requires the `Templates` permissions and an API key scope per api-
+    design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
         project_id (str):  Example: projectId_1.
         slug (str):  Example: slug_1.
         idempotency_key (str | Unset):
+        body (PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployBody | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -193,6 +214,7 @@ def sync_detailed(
         space_id=space_id,
         project_id=project_id,
         slug=slug,
+        body=body,
         idempotency_key=idempotency_key,
     )
 
@@ -209,6 +231,7 @@ def sync(
     slug: str,
     *,
     client: AuthenticatedClient | Client,
+    body: PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployBody | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
 ) -> (
     PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployResponse200
@@ -220,16 +243,27 @@ def sync(
     | PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployResponse422
     | None
 ):
-    """Deploy a stack template into a project.
+    """Deploy a stack template into a project; omit generated or defaulted inputs ({} when none are
+    required). Set databaseOnly: true to deploy only the database services of a services-kind template.
+    If requires exceeds the Cube, returns 409 template_requires_capacity with {requires, cube,
+    shortfall, growable, options, estimate}; send confirmRequires: true after the customer approves
+    growing the Cube (cap-limited growth returns 409 cap_limited/cap_reached; no host headroom returns
+    409 no_capacity/host_pressure).
 
-     Deploy a stack template into a project. Requires the `Templates` permissions and an API key scope
-    per api-design/01 §2.4.
+     Deploy a stack template into a project; omit generated or defaulted inputs ({} when none are
+    required). Set databaseOnly: true to deploy only the database services of a services-kind template.
+    If requires exceeds the Cube, returns 409 template_requires_capacity with {requires, cube,
+    shortfall, growable, options, estimate}; send confirmRequires: true after the customer approves
+    growing the Cube (cap-limited growth returns 409 cap_limited/cap_reached; no host headroom returns
+    409 no_capacity/host_pressure). Requires the `Templates` permissions and an API key scope per api-
+    design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
         project_id (str):  Example: projectId_1.
         slug (str):  Example: slug_1.
         idempotency_key (str | Unset):
+        body (PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployBody | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -244,6 +278,7 @@ def sync(
         project_id=project_id,
         slug=slug,
         client=client,
+        body=body,
         idempotency_key=idempotency_key,
     ).parsed
 
@@ -254,6 +289,7 @@ async def asyncio_detailed(
     slug: str,
     *,
     client: AuthenticatedClient | Client,
+    body: PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployBody | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
 ) -> Response[
     PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployResponse200
@@ -264,16 +300,27 @@ async def asyncio_detailed(
     | PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployResponse409
     | PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployResponse422
 ]:
-    """Deploy a stack template into a project.
+    """Deploy a stack template into a project; omit generated or defaulted inputs ({} when none are
+    required). Set databaseOnly: true to deploy only the database services of a services-kind template.
+    If requires exceeds the Cube, returns 409 template_requires_capacity with {requires, cube,
+    shortfall, growable, options, estimate}; send confirmRequires: true after the customer approves
+    growing the Cube (cap-limited growth returns 409 cap_limited/cap_reached; no host headroom returns
+    409 no_capacity/host_pressure).
 
-     Deploy a stack template into a project. Requires the `Templates` permissions and an API key scope
-    per api-design/01 §2.4.
+     Deploy a stack template into a project; omit generated or defaulted inputs ({} when none are
+    required). Set databaseOnly: true to deploy only the database services of a services-kind template.
+    If requires exceeds the Cube, returns 409 template_requires_capacity with {requires, cube,
+    shortfall, growable, options, estimate}; send confirmRequires: true after the customer approves
+    growing the Cube (cap-limited growth returns 409 cap_limited/cap_reached; no host headroom returns
+    409 no_capacity/host_pressure). Requires the `Templates` permissions and an API key scope per api-
+    design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
         project_id (str):  Example: projectId_1.
         slug (str):  Example: slug_1.
         idempotency_key (str | Unset):
+        body (PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployBody | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -287,6 +334,7 @@ async def asyncio_detailed(
         space_id=space_id,
         project_id=project_id,
         slug=slug,
+        body=body,
         idempotency_key=idempotency_key,
     )
 
@@ -301,6 +349,7 @@ async def asyncio(
     slug: str,
     *,
     client: AuthenticatedClient | Client,
+    body: PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployBody | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
 ) -> (
     PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployResponse200
@@ -312,16 +361,27 @@ async def asyncio(
     | PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployResponse422
     | None
 ):
-    """Deploy a stack template into a project.
+    """Deploy a stack template into a project; omit generated or defaulted inputs ({} when none are
+    required). Set databaseOnly: true to deploy only the database services of a services-kind template.
+    If requires exceeds the Cube, returns 409 template_requires_capacity with {requires, cube,
+    shortfall, growable, options, estimate}; send confirmRequires: true after the customer approves
+    growing the Cube (cap-limited growth returns 409 cap_limited/cap_reached; no host headroom returns
+    409 no_capacity/host_pressure).
 
-     Deploy a stack template into a project. Requires the `Templates` permissions and an API key scope
-    per api-design/01 §2.4.
+     Deploy a stack template into a project; omit generated or defaulted inputs ({} when none are
+    required). Set databaseOnly: true to deploy only the database services of a services-kind template.
+    If requires exceeds the Cube, returns 409 template_requires_capacity with {requires, cube,
+    shortfall, growable, options, estimate}; send confirmRequires: true after the customer approves
+    growing the Cube (cap-limited growth returns 409 cap_limited/cap_reached; no host headroom returns
+    409 no_capacity/host_pressure). Requires the `Templates` permissions and an API key scope per api-
+    design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
         project_id (str):  Example: projectId_1.
         slug (str):  Example: slug_1.
         idempotency_key (str | Unset):
+        body (PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployBody | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -337,6 +397,7 @@ async def asyncio(
             project_id=project_id,
             slug=slug,
             client=client,
+            body=body,
             idempotency_key=idempotency_key,
         )
     ).parsed

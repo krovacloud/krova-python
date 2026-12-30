@@ -548,7 +548,7 @@
           "serverDomain": {
             "type": "string",
             "nullable": true,
-            "description": "The hostname of the server currently hosting this Cube (e.g. `mango.krova.cloud`), shared by every Cube on that server. This is NOT the Cube's own SSH target \u2014 use `host` from GET .../ssh for that, which is the Cube's own stable hostname and survives migration to another server. Null when the Cube has no server assigned. Only present on the single-Cube GET; list and create responses omit it."
+            "description": "The hostname of the server currently hosting this Cube (e.g. `mango.krova.cloud`), shared by every Cube on that server. This is NOT the Cube's own SSH target — use `host` from GET .../ssh for that, which is the Cube's own stable hostname and survives migration to another server. Null when the Cube has no server assigned. Only present on the single-Cube GET; list and create responses omit it."
           },
           "terminationProtection": {
             "type": "boolean",
@@ -908,7 +908,7 @@
           "mustBeGrey": false,
           "proxyOk": true,
           "state": "found",
-          "detail": "Found \u2014 this name points at Krova."
+          "detail": "Found — this name points at Krova."
         },
         "properties": {
           "id": {
@@ -1301,7 +1301,7 @@
           "host": {
             "type": "string",
             "nullable": true,
-            "description": "Where to connect for this mapping: `host:hostPort`. The Cube's own stable hostname, which survives migration to another server, falling back to the server's public IP when the Cube has no DNS record yet. Identical to `host` from GET .../ssh, and the same value for every mapping on a Cube. Null only when the Cube has no server assigned, in which case there is nowhere to connect. Do NOT use `serverDomain` from the Cube object \u2014 that is the current physical host and changes when the Cube moves."
+            "description": "Where to connect for this mapping: `host:hostPort`. The Cube's own stable hostname, which survives migration to another server, falling back to the server's public IP when the Cube has no DNS record yet. Identical to `host` from GET .../ssh, and the same value for every mapping on a Cube. Null only when the Cube has no server assigned, in which case there is nowhere to connect. Do NOT use `serverDomain` from the Cube object — that is the current physical host and changes when the Cube moves."
           },
           "hostPort": {
             "type": "integer"
@@ -2253,7 +2253,7 @@
           "Apps"
         ],
         "summary": "List app summaries (cursor pagination, filters).",
-        "description": "List app summaries (cursor pagination, filters). Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "List app summaries (cursor pagination, filters). Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -2467,8 +2467,8 @@
         "tags": [
           "Apps"
         ],
-        "summary": "Create a draft app, compose stack or database.",
-        "description": "Create a draft app, compose stack or database. Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "summary": "Create a draft app, compose stack or database (optional port).",
+        "description": "Create a draft app, compose stack or database (optional port). Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -2700,7 +2700,7 @@
           "Apps"
         ],
         "summary": "Sold size, overage estimate, cap (money fields need billing.view).",
-        "description": "Sold size, overage estimate, cap (money fields need billing.view). Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Sold size, overage estimate, cap (money fields need billing.view). Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -2860,7 +2860,7 @@
           "Apps"
         ],
         "summary": "Full app spec.",
-        "description": "Full app spec. Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Full app spec. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -3026,8 +3026,8 @@
         "tags": [
           "Apps"
         ],
-        "summary": "Update spec fields (requires revision).",
-        "description": "Update spec fields (requires revision). Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "summary": "Update spec fields incl. port (requires revision).",
+        "description": "Update spec fields incl. port (requires revision). Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -3266,7 +3266,7 @@
           "Apps"
         ],
         "summary": "Delete app (typed confirm = app name).",
-        "description": "Delete app (typed confirm = app name). Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Delete app (typed confirm = app name). Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -3510,13 +3510,182 @@
         }
       }
     },
+    "/spaces/{spaceId}/apps/{app}/ports": {
+      "get": {
+        "tags": [
+          "Apps"
+        ],
+        "summary": "List exposed app ports (container port + service, primary first).",
+        "description": "List exposed app ports (container port + service, primary first). Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "space_1"
+            }
+          },
+          {
+            "name": "app",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "app_1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "example": {
+                    "items": [],
+                    "nextCursor": null
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/spaces/{spaceId}/apps/{app}/start": {
       "post": {
         "tags": [
           "Apps"
         ],
         "summary": "Start containers.",
-        "description": "Start containers. Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Start containers. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -3757,7 +3926,7 @@
           "Apps"
         ],
         "summary": "Stop containers (confirm: true).",
-        "description": "Stop containers (confirm: true). Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Stop containers (confirm: true). Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -3998,7 +4167,7 @@
           "Apps"
         ],
         "summary": "Restart containers.",
-        "description": "Restart containers. Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Restart containers. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -4239,7 +4408,7 @@
           "Apps"
         ],
         "summary": "Redeploy a prior succeeded deployment (confirm: true).",
-        "description": "Redeploy a prior succeeded deployment (confirm: true). Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Redeploy a prior succeeded deployment (confirm: true). Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -4480,7 +4649,7 @@
           "Deployments"
         ],
         "summary": "List deployments for an app.",
-        "description": "List deployments for an app. Requires the `Deployments` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "List deployments newest first with the applicable step timeline, timings and duration, trigger and actor, source repo/branch/commit or image and digest, release number and short digest, verify result, and mapped error copy. Requires the `Deployments` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -4529,8 +4698,413 @@
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true,
+                        "description": "A deployment with its applicable step timeline, duration, trigger and actor, source repo/branch/commit or image and digest, release number and short digest, verify result, and mapped error copy. Never includes environment values or tokens.",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "appId": {
+                            "type": "string"
+                          },
+                          "appName": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "queued",
+                              "building",
+                              "deploying",
+                              "succeeded",
+                              "failed",
+                              "cancelled"
+                            ]
+                          },
+                          "phase": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "durationMs": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "timings": {
+                            "type": "object",
+                            "additionalProperties": true
+                          },
+                          "steps": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "key",
+                                "label",
+                                "state"
+                              ],
+                              "properties": {
+                                "key": {
+                                  "type": "string",
+                                  "enum": [
+                                    "build",
+                                    "publish",
+                                    "start",
+                                    "verify",
+                                    "live"
+                                  ]
+                                },
+                                "label": {
+                                  "type": "string"
+                                },
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "pending",
+                                    "current",
+                                    "done",
+                                    "failed",
+                                    "skipped"
+                                  ]
+                                }
+                              }
+                            }
+                          },
+                          "currentStep": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "failedStep": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "trigger": {
+                            "type": "object",
+                            "additionalProperties": true
+                          },
+                          "actor": {
+                            "type": "object",
+                            "additionalProperties": true
+                          },
+                          "sourceDetail": {
+                            "type": "object",
+                            "additionalProperties": true
+                          },
+                          "release": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "additionalProperties": true
+                          },
+                          "releaseNumber": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "rollbackOf": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "additionalProperties": true
+                          },
+                          "attempt": {
+                            "type": "integer"
+                          },
+                          "errorCode": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "errorMessage": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "error": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "additionalProperties": true
+                          },
+                          "verify": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "additionalProperties": true
+                          },
+                          "verifyState": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "servedProbeAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          }
+                        },
+                        "example": {
+                          "id": "dep_1",
+                          "appId": "app_1",
+                          "appName": "atlas-web",
+                          "status": "succeeded",
+                          "phase": null,
+                          "source": {
+                            "type": "git",
+                            "provider": "github",
+                            "owner": "acme",
+                            "repo": "atlas-web",
+                            "ref": "main"
+                          },
+                          "message": null,
+                          "createdAt": "2026-12-29T10:00:00.000Z",
+                          "startedAt": "2026-12-29T10:00:02.000Z",
+                          "finishedAt": "2026-12-29T10:01:44.000Z",
+                          "servedProbeAt": "2026-12-29T10:01:42.000Z",
+                          "durationMs": 102000,
+                          "timings": {
+                            "queuedAt": "2026-12-29T10:00:00.000Z",
+                            "startedAt": "2026-12-29T10:00:02.000Z",
+                            "finishedAt": "2026-12-29T10:01:44.000Z",
+                            "durationMs": 102000
+                          },
+                          "steps": [
+                            {
+                              "key": "build",
+                              "label": "Build",
+                              "state": "done"
+                            },
+                            {
+                              "key": "publish",
+                              "label": "Publish",
+                              "state": "done"
+                            },
+                            {
+                              "key": "start",
+                              "label": "Start",
+                              "state": "done"
+                            },
+                            {
+                              "key": "verify",
+                              "label": "Verify",
+                              "state": "done"
+                            },
+                            {
+                              "key": "live",
+                              "label": "Live",
+                              "state": "done"
+                            }
+                          ],
+                          "currentStep": null,
+                          "failedStep": null,
+                          "trigger": {
+                            "kind": "auto_deploy",
+                            "label": "GitHub push",
+                            "repository": "acme/atlas-web",
+                            "branch": "main",
+                            "commit": "c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3",
+                            "via": "github"
+                          },
+                          "actor": {
+                            "kind": "webhook",
+                            "label": "GitHub webhook",
+                            "userId": null,
+                            "name": null
+                          },
+                          "sourceDetail": {
+                            "kind": "git",
+                            "provider": "github",
+                            "repository": "acme/atlas-web",
+                            "branch": "main",
+                            "commit": "c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3",
+                            "shortCommit": "c41f2ab",
+                            "image": null,
+                            "digest": null,
+                            "shortDigest": null
+                          },
+                          "releaseId": "rel_1",
+                          "release": {
+                            "id": "rel_1",
+                            "number": 4821,
+                            "imageDigest": "sha256:9c27f8d1e4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1",
+                            "shortDigest": "9c27f8d1e4a5",
+                            "imageRef": "registry.krova.cloud/apps/atlas-web",
+                            "sourceCommit": "c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3",
+                            "shortCommit": "c41f2ab"
+                          },
+                          "releaseNumber": 4821,
+                          "rollbackOf": null,
+                          "attempt": 1,
+                          "errorCode": null,
+                          "errorMessage": null,
+                          "error": null,
+                          "verify": {
+                            "state": "passed",
+                            "hostname": "atlas-web.k3f9.a04.2sc.dev",
+                            "via": "edge",
+                            "attempts": 1,
+                            "lastHttpStatus": 200,
+                            "lastErrorCode": null,
+                            "durationMs": 420
+                          },
+                          "verifyState": "passed",
+                          "verifyHostname": "atlas-web.k3f9.a04.2sc.dev",
+                          "verifyVia": "edge",
+                          "verifyAttempts": 1,
+                          "verifyLastHttpStatus": 200,
+                          "verifyLastErrorCode": null
+                        }
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
                   "example": {
-                    "items": [],
+                    "items": [
+                      {
+                        "id": "dep_1",
+                        "appId": "app_1",
+                        "appName": "atlas-web",
+                        "status": "succeeded",
+                        "phase": null,
+                        "source": {
+                          "type": "git",
+                          "provider": "github",
+                          "owner": "acme",
+                          "repo": "atlas-web",
+                          "ref": "main"
+                        },
+                        "message": null,
+                        "createdAt": "2026-12-29T10:00:00.000Z",
+                        "startedAt": "2026-12-29T10:00:02.000Z",
+                        "finishedAt": "2026-12-29T10:01:44.000Z",
+                        "servedProbeAt": "2026-12-29T10:01:42.000Z",
+                        "durationMs": 102000,
+                        "timings": {
+                          "queuedAt": "2026-12-29T10:00:00.000Z",
+                          "startedAt": "2026-12-29T10:00:02.000Z",
+                          "finishedAt": "2026-12-29T10:01:44.000Z",
+                          "durationMs": 102000
+                        },
+                        "steps": [
+                          {
+                            "key": "build",
+                            "label": "Build",
+                            "state": "done"
+                          },
+                          {
+                            "key": "publish",
+                            "label": "Publish",
+                            "state": "done"
+                          },
+                          {
+                            "key": "start",
+                            "label": "Start",
+                            "state": "done"
+                          },
+                          {
+                            "key": "verify",
+                            "label": "Verify",
+                            "state": "done"
+                          },
+                          {
+                            "key": "live",
+                            "label": "Live",
+                            "state": "done"
+                          }
+                        ],
+                        "currentStep": null,
+                        "failedStep": null,
+                        "trigger": {
+                          "kind": "auto_deploy",
+                          "label": "GitHub push",
+                          "repository": "acme/atlas-web",
+                          "branch": "main",
+                          "commit": "c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3",
+                          "via": "github"
+                        },
+                        "actor": {
+                          "kind": "webhook",
+                          "label": "GitHub webhook",
+                          "userId": null,
+                          "name": null
+                        },
+                        "sourceDetail": {
+                          "kind": "git",
+                          "provider": "github",
+                          "repository": "acme/atlas-web",
+                          "branch": "main",
+                          "commit": "c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3",
+                          "shortCommit": "c41f2ab",
+                          "image": null,
+                          "digest": null,
+                          "shortDigest": null
+                        },
+                        "releaseId": "rel_1",
+                        "release": {
+                          "id": "rel_1",
+                          "number": 4821,
+                          "imageDigest": "sha256:9c27f8d1e4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1",
+                          "shortDigest": "9c27f8d1e4a5",
+                          "imageRef": "registry.krova.cloud/apps/atlas-web",
+                          "sourceCommit": "c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3",
+                          "shortCommit": "c41f2ab"
+                        },
+                        "releaseNumber": 4821,
+                        "rollbackOf": null,
+                        "attempt": 1,
+                        "errorCode": null,
+                        "errorMessage": null,
+                        "error": null,
+                        "verify": {
+                          "state": "passed",
+                          "hostname": "atlas-web.k3f9.a04.2sc.dev",
+                          "via": "edge",
+                          "attempts": 1,
+                          "lastHttpStatus": 200,
+                          "lastErrorCode": null,
+                          "durationMs": 420
+                        },
+                        "verifyState": "passed",
+                        "verifyHostname": "atlas-web.k3f9.a04.2sc.dev",
+                        "verifyVia": "edge",
+                        "verifyAttempts": 1,
+                        "verifyLastHttpStatus": 200,
+                        "verifyLastErrorCode": null
+                      }
+                    ],
                     "nextCursor": null
                   }
                 }
@@ -4668,7 +5242,7 @@
           "Deployments"
         ],
         "summary": "Deploy / redeploy.",
-        "description": "Deploy / redeploy. Requires the `Deployments` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Deploy / redeploy. Requires the `Deployments` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -4909,7 +5483,7 @@
           "Deployments"
         ],
         "summary": "List deployments.",
-        "description": "List deployments. Requires the `Deployments` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "List deployments newest first with the same truthful summary fields as the app deployment list: steps, duration, trigger and actor, source detail, release, verify result and mapped error copy. Requires the `Deployments` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -4967,8 +5541,413 @@
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true,
+                        "description": "A deployment with its applicable step timeline, duration, trigger and actor, source repo/branch/commit or image and digest, release number and short digest, verify result, and mapped error copy. Never includes environment values or tokens.",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "appId": {
+                            "type": "string"
+                          },
+                          "appName": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "queued",
+                              "building",
+                              "deploying",
+                              "succeeded",
+                              "failed",
+                              "cancelled"
+                            ]
+                          },
+                          "phase": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "durationMs": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "timings": {
+                            "type": "object",
+                            "additionalProperties": true
+                          },
+                          "steps": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "key",
+                                "label",
+                                "state"
+                              ],
+                              "properties": {
+                                "key": {
+                                  "type": "string",
+                                  "enum": [
+                                    "build",
+                                    "publish",
+                                    "start",
+                                    "verify",
+                                    "live"
+                                  ]
+                                },
+                                "label": {
+                                  "type": "string"
+                                },
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "pending",
+                                    "current",
+                                    "done",
+                                    "failed",
+                                    "skipped"
+                                  ]
+                                }
+                              }
+                            }
+                          },
+                          "currentStep": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "failedStep": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "trigger": {
+                            "type": "object",
+                            "additionalProperties": true
+                          },
+                          "actor": {
+                            "type": "object",
+                            "additionalProperties": true
+                          },
+                          "sourceDetail": {
+                            "type": "object",
+                            "additionalProperties": true
+                          },
+                          "release": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "additionalProperties": true
+                          },
+                          "releaseNumber": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "rollbackOf": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "additionalProperties": true
+                          },
+                          "attempt": {
+                            "type": "integer"
+                          },
+                          "errorCode": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "errorMessage": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "error": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "additionalProperties": true
+                          },
+                          "verify": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "additionalProperties": true
+                          },
+                          "verifyState": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "servedProbeAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          }
+                        },
+                        "example": {
+                          "id": "dep_1",
+                          "appId": "app_1",
+                          "appName": "atlas-web",
+                          "status": "succeeded",
+                          "phase": null,
+                          "source": {
+                            "type": "git",
+                            "provider": "github",
+                            "owner": "acme",
+                            "repo": "atlas-web",
+                            "ref": "main"
+                          },
+                          "message": null,
+                          "createdAt": "2026-12-29T10:00:00.000Z",
+                          "startedAt": "2026-12-29T10:00:02.000Z",
+                          "finishedAt": "2026-12-29T10:01:44.000Z",
+                          "servedProbeAt": "2026-12-29T10:01:42.000Z",
+                          "durationMs": 102000,
+                          "timings": {
+                            "queuedAt": "2026-12-29T10:00:00.000Z",
+                            "startedAt": "2026-12-29T10:00:02.000Z",
+                            "finishedAt": "2026-12-29T10:01:44.000Z",
+                            "durationMs": 102000
+                          },
+                          "steps": [
+                            {
+                              "key": "build",
+                              "label": "Build",
+                              "state": "done"
+                            },
+                            {
+                              "key": "publish",
+                              "label": "Publish",
+                              "state": "done"
+                            },
+                            {
+                              "key": "start",
+                              "label": "Start",
+                              "state": "done"
+                            },
+                            {
+                              "key": "verify",
+                              "label": "Verify",
+                              "state": "done"
+                            },
+                            {
+                              "key": "live",
+                              "label": "Live",
+                              "state": "done"
+                            }
+                          ],
+                          "currentStep": null,
+                          "failedStep": null,
+                          "trigger": {
+                            "kind": "auto_deploy",
+                            "label": "GitHub push",
+                            "repository": "acme/atlas-web",
+                            "branch": "main",
+                            "commit": "c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3",
+                            "via": "github"
+                          },
+                          "actor": {
+                            "kind": "webhook",
+                            "label": "GitHub webhook",
+                            "userId": null,
+                            "name": null
+                          },
+                          "sourceDetail": {
+                            "kind": "git",
+                            "provider": "github",
+                            "repository": "acme/atlas-web",
+                            "branch": "main",
+                            "commit": "c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3",
+                            "shortCommit": "c41f2ab",
+                            "image": null,
+                            "digest": null,
+                            "shortDigest": null
+                          },
+                          "releaseId": "rel_1",
+                          "release": {
+                            "id": "rel_1",
+                            "number": 4821,
+                            "imageDigest": "sha256:9c27f8d1e4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1",
+                            "shortDigest": "9c27f8d1e4a5",
+                            "imageRef": "registry.krova.cloud/apps/atlas-web",
+                            "sourceCommit": "c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3",
+                            "shortCommit": "c41f2ab"
+                          },
+                          "releaseNumber": 4821,
+                          "rollbackOf": null,
+                          "attempt": 1,
+                          "errorCode": null,
+                          "errorMessage": null,
+                          "error": null,
+                          "verify": {
+                            "state": "passed",
+                            "hostname": "atlas-web.k3f9.a04.2sc.dev",
+                            "via": "edge",
+                            "attempts": 1,
+                            "lastHttpStatus": 200,
+                            "lastErrorCode": null,
+                            "durationMs": 420
+                          },
+                          "verifyState": "passed",
+                          "verifyHostname": "atlas-web.k3f9.a04.2sc.dev",
+                          "verifyVia": "edge",
+                          "verifyAttempts": 1,
+                          "verifyLastHttpStatus": 200,
+                          "verifyLastErrorCode": null
+                        }
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
                   "example": {
-                    "items": [],
+                    "items": [
+                      {
+                        "id": "dep_1",
+                        "appId": "app_1",
+                        "appName": "atlas-web",
+                        "status": "succeeded",
+                        "phase": null,
+                        "source": {
+                          "type": "git",
+                          "provider": "github",
+                          "owner": "acme",
+                          "repo": "atlas-web",
+                          "ref": "main"
+                        },
+                        "message": null,
+                        "createdAt": "2026-12-29T10:00:00.000Z",
+                        "startedAt": "2026-12-29T10:00:02.000Z",
+                        "finishedAt": "2026-12-29T10:01:44.000Z",
+                        "servedProbeAt": "2026-12-29T10:01:42.000Z",
+                        "durationMs": 102000,
+                        "timings": {
+                          "queuedAt": "2026-12-29T10:00:00.000Z",
+                          "startedAt": "2026-12-29T10:00:02.000Z",
+                          "finishedAt": "2026-12-29T10:01:44.000Z",
+                          "durationMs": 102000
+                        },
+                        "steps": [
+                          {
+                            "key": "build",
+                            "label": "Build",
+                            "state": "done"
+                          },
+                          {
+                            "key": "publish",
+                            "label": "Publish",
+                            "state": "done"
+                          },
+                          {
+                            "key": "start",
+                            "label": "Start",
+                            "state": "done"
+                          },
+                          {
+                            "key": "verify",
+                            "label": "Verify",
+                            "state": "done"
+                          },
+                          {
+                            "key": "live",
+                            "label": "Live",
+                            "state": "done"
+                          }
+                        ],
+                        "currentStep": null,
+                        "failedStep": null,
+                        "trigger": {
+                          "kind": "auto_deploy",
+                          "label": "GitHub push",
+                          "repository": "acme/atlas-web",
+                          "branch": "main",
+                          "commit": "c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3",
+                          "via": "github"
+                        },
+                        "actor": {
+                          "kind": "webhook",
+                          "label": "GitHub webhook",
+                          "userId": null,
+                          "name": null
+                        },
+                        "sourceDetail": {
+                          "kind": "git",
+                          "provider": "github",
+                          "repository": "acme/atlas-web",
+                          "branch": "main",
+                          "commit": "c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3",
+                          "shortCommit": "c41f2ab",
+                          "image": null,
+                          "digest": null,
+                          "shortDigest": null
+                        },
+                        "releaseId": "rel_1",
+                        "release": {
+                          "id": "rel_1",
+                          "number": 4821,
+                          "imageDigest": "sha256:9c27f8d1e4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1",
+                          "shortDigest": "9c27f8d1e4a5",
+                          "imageRef": "registry.krova.cloud/apps/atlas-web",
+                          "sourceCommit": "c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3",
+                          "shortCommit": "c41f2ab"
+                        },
+                        "releaseNumber": 4821,
+                        "rollbackOf": null,
+                        "attempt": 1,
+                        "errorCode": null,
+                        "errorMessage": null,
+                        "error": null,
+                        "verify": {
+                          "state": "passed",
+                          "hostname": "atlas-web.k3f9.a04.2sc.dev",
+                          "via": "edge",
+                          "attempts": 1,
+                          "lastHttpStatus": 200,
+                          "lastErrorCode": null,
+                          "durationMs": 420
+                        },
+                        "verifyState": "passed",
+                        "verifyHostname": "atlas-web.k3f9.a04.2sc.dev",
+                        "verifyVia": "edge",
+                        "verifyAttempts": 1,
+                        "verifyLastHttpStatus": 200,
+                        "verifyLastErrorCode": null
+                      }
+                    ],
                     "nextCursor": null
                   }
                 }
@@ -5108,7 +6087,7 @@
           "Deployments"
         ],
         "summary": "Deployment detail.",
-        "description": "Deployment detail. Requires the `Deployments` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Read one deployment with its step timeline, timings and duration, trigger and actor, source detail, release number and short digest, verify result, and error code with plain copy and one next step. Requires the `Deployments` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -5136,9 +6115,280 @@
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "additionalProperties": true,
+                  "description": "A deployment with its applicable step timeline, duration, trigger and actor, source repo/branch/commit or image and digest, release number and short digest, verify result, and mapped error copy. Never includes environment values or tokens.",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "appId": {
+                      "type": "string"
+                    },
+                    "appName": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "queued",
+                        "building",
+                        "deploying",
+                        "succeeded",
+                        "failed",
+                        "cancelled"
+                      ]
+                    },
+                    "phase": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "durationMs": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "timings": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "steps": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "key",
+                          "label",
+                          "state"
+                        ],
+                        "properties": {
+                          "key": {
+                            "type": "string",
+                            "enum": [
+                              "build",
+                              "publish",
+                              "start",
+                              "verify",
+                              "live"
+                            ]
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "current",
+                              "done",
+                              "failed",
+                              "skipped"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "currentStep": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "failedStep": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "trigger": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "actor": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "sourceDetail": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "release": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "additionalProperties": true
+                    },
+                    "releaseNumber": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "rollbackOf": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "additionalProperties": true
+                    },
+                    "attempt": {
+                      "type": "integer"
+                    },
+                    "errorCode": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "errorMessage": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "error": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "additionalProperties": true
+                    },
+                    "verify": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "additionalProperties": true
+                    },
+                    "verifyState": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "servedProbeAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  },
                   "example": {
-                    "items": [],
-                    "nextCursor": null
+                    "id": "dep_1",
+                    "appId": "app_1",
+                    "appName": "atlas-web",
+                    "status": "succeeded",
+                    "phase": null,
+                    "source": {
+                      "type": "git",
+                      "provider": "github",
+                      "owner": "acme",
+                      "repo": "atlas-web",
+                      "ref": "main"
+                    },
+                    "message": null,
+                    "createdAt": "2026-12-29T10:00:00.000Z",
+                    "startedAt": "2026-12-29T10:00:02.000Z",
+                    "finishedAt": "2026-12-29T10:01:44.000Z",
+                    "servedProbeAt": "2026-12-29T10:01:42.000Z",
+                    "durationMs": 102000,
+                    "timings": {
+                      "queuedAt": "2026-12-29T10:00:00.000Z",
+                      "startedAt": "2026-12-29T10:00:02.000Z",
+                      "finishedAt": "2026-12-29T10:01:44.000Z",
+                      "durationMs": 102000
+                    },
+                    "steps": [
+                      {
+                        "key": "build",
+                        "label": "Build",
+                        "state": "done"
+                      },
+                      {
+                        "key": "publish",
+                        "label": "Publish",
+                        "state": "done"
+                      },
+                      {
+                        "key": "start",
+                        "label": "Start",
+                        "state": "done"
+                      },
+                      {
+                        "key": "verify",
+                        "label": "Verify",
+                        "state": "done"
+                      },
+                      {
+                        "key": "live",
+                        "label": "Live",
+                        "state": "done"
+                      }
+                    ],
+                    "currentStep": null,
+                    "failedStep": null,
+                    "trigger": {
+                      "kind": "auto_deploy",
+                      "label": "GitHub push",
+                      "repository": "acme/atlas-web",
+                      "branch": "main",
+                      "commit": "c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3",
+                      "via": "github"
+                    },
+                    "actor": {
+                      "kind": "webhook",
+                      "label": "GitHub webhook",
+                      "userId": null,
+                      "name": null
+                    },
+                    "sourceDetail": {
+                      "kind": "git",
+                      "provider": "github",
+                      "repository": "acme/atlas-web",
+                      "branch": "main",
+                      "commit": "c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3",
+                      "shortCommit": "c41f2ab",
+                      "image": null,
+                      "digest": null,
+                      "shortDigest": null
+                    },
+                    "releaseId": "rel_1",
+                    "release": {
+                      "id": "rel_1",
+                      "number": 4821,
+                      "imageDigest": "sha256:9c27f8d1e4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1",
+                      "shortDigest": "9c27f8d1e4a5",
+                      "imageRef": "registry.krova.cloud/apps/atlas-web",
+                      "sourceCommit": "c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3",
+                      "shortCommit": "c41f2ab"
+                    },
+                    "releaseNumber": 4821,
+                    "rollbackOf": null,
+                    "attempt": 1,
+                    "errorCode": null,
+                    "errorMessage": null,
+                    "error": null,
+                    "verify": {
+                      "state": "passed",
+                      "hostname": "atlas-web.k3f9.a04.2sc.dev",
+                      "via": "edge",
+                      "attempts": 1,
+                      "lastHttpStatus": 200,
+                      "lastErrorCode": null,
+                      "durationMs": 420
+                    },
+                    "verifyState": "passed",
+                    "verifyHostname": "atlas-web.k3f9.a04.2sc.dev",
+                    "verifyVia": "edge",
+                    "verifyAttempts": 1,
+                    "verifyLastHttpStatus": 200,
+                    "verifyLastErrorCode": null
                   }
                 }
               }
@@ -5276,8 +6526,8 @@
         "tags": [
           "Deployments"
         ],
-        "summary": "Deployment log tail.",
-        "description": "Deployment log tail. Requires the `Deployments` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "summary": "Deployment log page (build and deploy stages with timestamps; poll until done; 100k character cap).",
+        "description": "Deployment log page (build and deploy stages with timestamps; poll until done; 100k character cap). Requires the `Deployments` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -5301,23 +6551,75 @@
             "name": "limit",
             "in": "query",
             "required": false,
-            "description": "Maximum items to return.",
+            "description": "Number of recent log lines (default 200, max 500); tail takes precedence when both are sent.",
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 200,
-              "default": 20
+              "maximum": 500,
+              "default": 200
+            }
+          },
+          {
+            "name": "tail",
+            "in": "query",
+            "required": false,
+            "description": "Number of recent log lines (default 200, max 500).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 200
             }
           },
           {
             "name": "afterLine",
             "in": "query",
             "required": false,
-            "description": "Return log lines after this line number.",
+            "description": "Return log lines after this line number (poll cursor). Mutually exclusive with beforeLine.",
             "schema": {
               "type": "integer",
               "minimum": 0,
               "default": 0
+            }
+          },
+          {
+            "name": "beforeLine",
+            "in": "query",
+            "required": false,
+            "description": "Return log lines before this line number (load older). Mutually exclusive with afterLine.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "maxChars",
+            "in": "query",
+            "required": false,
+            "description": "Maximum total line text characters in the page (default and max 100000). truncated is true when the page was cut.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 100000
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "description": "Log window start: 15m, 1h, 6h, 24h or an ISO 8601 timestamp. Omit for no lower time bound.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "description": "Log window end: an ISO 8601 timestamp.",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -5328,9 +6630,122 @@
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "deploymentId",
+                    "lines",
+                    "nextLine",
+                    "oldestLine",
+                    "newestLine",
+                    "maxLine",
+                    "reset",
+                    "truncated",
+                    "done",
+                    "retentionHours"
+                  ],
+                  "properties": {
+                    "deploymentId": {
+                      "type": "string"
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "line",
+                          "at",
+                          "stream",
+                          "text"
+                        ],
+                        "properties": {
+                          "line": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "stream": {
+                            "type": "string",
+                            "enum": [
+                              "stdout",
+                              "stderr",
+                              "system",
+                              "combined"
+                            ]
+                          },
+                          "service": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "phase": {
+                            "type": "string"
+                          },
+                          "stage": {
+                            "type": "string",
+                            "enum": [
+                              "build",
+                              "deploy"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "nextLine": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "oldestLine": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "newestLine": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "maxLine": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "reset": {
+                      "type": "boolean"
+                    },
+                    "truncated": {
+                      "type": "boolean"
+                    },
+                    "done": {
+                      "type": "boolean"
+                    },
+                    "retentionHours": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
                   "example": {
-                    "items": [],
-                    "nextCursor": null
+                    "deploymentId": "dep_1",
+                    "lines": [
+                      {
+                        "line": 1,
+                        "at": "2026-12-29T10:00:00.000Z",
+                        "stream": "system",
+                        "text": "Building image",
+                        "stage": "build"
+                      }
+                    ],
+                    "nextLine": 2,
+                    "oldestLine": 1,
+                    "newestLine": 1,
+                    "maxLine": 1,
+                    "reset": false,
+                    "truncated": false,
+                    "done": false,
+                    "retentionHours": null
                   }
                 }
               }
@@ -5469,7 +6884,7 @@
           "Deployments"
         ],
         "summary": "Cancel a queued or running deployment.",
-        "description": "Cancel a queued or running deployment. Requires the `Deployments` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Cancel a queued or running deployment. Requires the `Deployments` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -5710,7 +7125,7 @@
           "Env"
         ],
         "summary": "Env key names only.",
-        "description": "Env key names only. Requires the `Env` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Env key names only. Requires the `Env` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -5877,7 +7292,7 @@
           "Env"
         ],
         "summary": "Merge-only env write (set/unset).",
-        "description": "Merge-only env write (set/unset). Requires the `Env` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Merge-only env write (set/unset). Requires the `Env` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -6118,7 +7533,7 @@
           "Domains"
         ],
         "summary": "List app domains.",
-        "description": "List app domains. Requires the `Domains` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "List app domains. Requires the `Domains` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -6284,8 +7699,8 @@
         "tags": [
           "Domains"
         ],
-        "summary": "Attach a custom domain.",
-        "description": "Attach a custom domain. Requires the `Domains` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "summary": "Attach a custom domain to a chosen app port (default primary).",
+        "description": "Attach a custom domain to a chosen app port (default primary). Requires the `Domains` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -6526,7 +7941,7 @@
           "Domains"
         ],
         "summary": "Detach a custom domain.",
-        "description": "Detach a custom domain. Requires the `Domains` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Detach a custom domain. Requires the `Domains` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -6775,7 +8190,7 @@
           "Domains"
         ],
         "summary": "Re-check domain DNS and route.",
-        "description": "Re-check domain DNS and route. Requires the `Domains` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Re-check domain DNS and route. Requires the `Domains` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -7019,13 +8434,1253 @@
         }
       }
     },
+    "/spaces/{spaceId}/apps/{app}/quick-tunnel": {
+      "get": {
+        "tags": [
+          "Domains"
+        ],
+        "summary": "Current temporary public link (Cloudflare Quick Tunnel): state, public URL, expiry, target container port, and the app's tcp port options.",
+        "description": "Current temporary public link (Cloudflare Quick Tunnel): state, public URL, expiry, target container port, and the app's tcp port options. Requires the `Domains` permissions and an API key scope per api-design/01 §2.4.",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "space_1"
+            }
+          },
+          {
+            "name": "app",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "app_1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "example": {
+                    "items": [],
+                    "nextCursor": null
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Domains"
+        ],
+        "summary": "Start a temporary public link for testing (cloudflared quick tunnel; optional ttlSeconds default 1 h max 24 h; optional port or appPortId, default the primary tcp port).",
+        "description": "Start a temporary public link for testing (cloudflared quick tunnel; optional ttlSeconds default 1 h max 24 h; optional port or appPortId, default the primary tcp port). Requires the `Domains` permissions and an API key scope per api-design/01 §2.4.",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "space_1"
+            }
+          },
+          {
+            "name": "app",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "app_1"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "description": "Optional unique key for a safe retry. Replays return the original response for 24 hours."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "example": {
+                    "ok": true,
+                    "id": "task_1"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Domains"
+        ],
+        "summary": "Stop the temporary public link and remove it from the Cube.",
+        "description": "Stop the temporary public link and remove it from the Cube. Requires the `Domains` permissions and an API key scope per api-design/01 §2.4.",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "space_1"
+            }
+          },
+          {
+            "name": "app",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "app_1"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "description": "Optional unique key for a safe retry. Replays return the original response for 24 hours."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "example": {
+                    "deleted": true
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/spaces/{spaceId}/apps/{app}/quick-tunnel/restart": {
+      "post": {
+        "tags": [
+          "Domains"
+        ],
+        "summary": "Replace the temporary public link with a new one and URL (same optional ttlSeconds/port/appPortId body).",
+        "description": "Replace the temporary public link with a new one and URL (same optional ttlSeconds/port/appPortId body). Requires the `Domains` permissions and an API key scope per api-design/01 §2.4.",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "space_1"
+            }
+          },
+          {
+            "name": "app",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "app_1"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "description": "Optional unique key for a safe retry. Replays return the original response for 24 hours."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "example": {
+                    "ok": true,
+                    "id": "task_1"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/spaces/{spaceId}/apps/{app}/logs": {
+      "get": {
+        "tags": [
+          "Apps"
+        ],
+        "summary": "Runtime log page (structured lines with timestamps and streams; poll, no stream; 100k character cap).",
+        "description": "Runtime log page (structured lines with timestamps and streams; poll, no stream; 100k character cap). Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "space_1"
+            }
+          },
+          {
+            "name": "app",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "app_1"
+            }
+          },
+          {
+            "name": "tail",
+            "in": "query",
+            "required": false,
+            "description": "Number of recent log lines (default 200, max 500).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 200
+            }
+          },
+          {
+            "name": "afterLine",
+            "in": "query",
+            "required": false,
+            "description": "Return log lines after this line number (poll cursor). Mutually exclusive with beforeLine.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "beforeLine",
+            "in": "query",
+            "required": false,
+            "description": "Return log lines before this line number (load older). Mutually exclusive with afterLine.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "maxChars",
+            "in": "query",
+            "required": false,
+            "description": "Maximum total line text characters in the page (default and max 100000). truncated is true when the page was cut.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 100000
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "description": "Log window start: 15m, 1h, 6h, 24h or an ISO 8601 timestamp. Omit for no lower time bound.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "description": "Log window end: an ISO 8601 timestamp.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "service",
+            "in": "query",
+            "required": false,
+            "description": "Compose service name to read (app logs only; lines from every target when omitted).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "appId",
+                    "lines",
+                    "nextLine",
+                    "oldestLine",
+                    "newestLine",
+                    "maxLine",
+                    "reset",
+                    "truncated",
+                    "done",
+                    "retentionHours"
+                  ],
+                  "properties": {
+                    "appId": {
+                      "type": "string"
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "line",
+                          "at",
+                          "stream",
+                          "text"
+                        ],
+                        "properties": {
+                          "line": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "stream": {
+                            "type": "string",
+                            "enum": [
+                              "stdout",
+                              "stderr",
+                              "system",
+                              "combined"
+                            ]
+                          },
+                          "service": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "phase": {
+                            "type": "string"
+                          },
+                          "stage": {
+                            "type": "string",
+                            "enum": [
+                              "build",
+                              "deploy"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "nextLine": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "oldestLine": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "newestLine": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "maxLine": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "reset": {
+                      "type": "boolean"
+                    },
+                    "truncated": {
+                      "type": "boolean"
+                    },
+                    "done": {
+                      "type": "boolean"
+                    },
+                    "retentionHours": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "example": {
+                    "appId": "app_1",
+                    "lines": [
+                      {
+                        "line": 1,
+                        "at": "2026-12-29T10:00:00.000Z",
+                        "stream": "stdout",
+                        "text": "listening on :3000"
+                      }
+                    ],
+                    "nextLine": 2,
+                    "oldestLine": 1,
+                    "newestLine": 1,
+                    "maxLine": 1,
+                    "reset": false,
+                    "truncated": false,
+                    "done": true,
+                    "retentionHours": 1
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/spaces/{spaceId}/apps/{app}/usage": {
       "get": {
         "tags": [
           "Usage"
         ],
         "summary": "Workspace usage for the app's Cube.",
-        "description": "Workspace usage for the app's Cube. Requires the `Usage` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Workspace usage for the app's Cube. Requires the `Usage` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -7194,7 +9849,7 @@
           "Backups"
         ],
         "summary": "List backups.",
-        "description": "List backups. Requires the `Backups` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "List backups. Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -7360,8 +10015,8 @@
         "tags": [
           "Backups"
         ],
-        "summary": "Start a manual backup.",
-        "description": "Start a manual backup. Requires the `Backups` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "summary": "Start a manual backup (optional destinationId; default the managed Krova Cloud Storage destination).",
+        "description": "Start a manual backup (optional destinationId; default the managed Krova Cloud Storage destination). Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -7602,7 +10257,7 @@
           "Backups"
         ],
         "summary": "Backup detail.",
-        "description": "Backup detail. Requires the `Backups` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Backup detail. Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -7778,7 +10433,7 @@
           "Backups"
         ],
         "summary": "Delete a backup (confirm: true).",
-        "description": "Delete a backup (confirm: true). Requires the `Backups` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Delete a backup (confirm: true). Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -8026,8 +10681,8 @@
         "tags": [
           "Backups"
         ],
-        "summary": "List backup destinations.",
-        "description": "List backup destinations. Requires the `Backups` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "summary": "List backup destinations, starting with the managed Krova Cloud Storage destination (kind platform, isDefault true, managed true).",
+        "description": "List backup destinations, starting with the managed Krova Cloud Storage destination (kind platform, isDefault true, managed true). Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -8184,8 +10839,8 @@
         "tags": [
           "Backups"
         ],
-        "summary": "Create a backup destination (secret never returned).",
-        "description": "Create a backup destination (secret never returned). Requires the `Backups` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "summary": "Create a custom S3-compatible backup destination (secret never returned; the platform destination is created automatically and cannot be created here).",
+        "description": "Create a custom S3-compatible backup destination (secret never returned; the platform destination is created automatically and cannot be created here). Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -8416,8 +11071,8 @@
         "tags": [
           "Backups"
         ],
-        "summary": "Update a backup destination.",
-        "description": "Update a backup destination. Requires the `Backups` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "summary": "Update a custom backup destination (the managed platform destination is refused with 409 backup_destination_managed).",
+        "description": "Update a custom backup destination (the managed platform destination is refused with 409 backup_destination_managed). Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -8655,8 +11310,8 @@
         "tags": [
           "Backups"
         ],
-        "summary": "Delete a backup destination.",
-        "description": "Delete a backup destination. Requires the `Backups` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "summary": "Delete a custom backup destination (the managed platform destination is refused with 409 backup_destination_managed).",
+        "description": "Delete a custom backup destination (the managed platform destination is refused with 409 backup_destination_managed). Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -8895,8 +11550,8 @@
         "tags": [
           "Backups"
         ],
-        "summary": "Test a backup destination connection (session/OAuth only).",
-        "description": "Test a backup destination connection (session/OAuth only). Requires the `Backups` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "summary": "Test a backup destination connection; the managed platform destination answers ok (session/OAuth only).",
+        "description": "Test a backup destination connection; the managed platform destination answers ok (session/OAuth only). Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -9137,7 +11792,7 @@
           "Apps"
         ],
         "summary": "Database credentials (session/OAuth only; audit db.credentials.read).",
-        "description": "Database credentials (session/OAuth only; audit db.credentials.read). Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Database credentials (session/OAuth only; audit db.credentials.read). Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -9306,7 +11961,7 @@
           "Apps"
         ],
         "summary": "Rotate the database password (confirm: true; session/OAuth only).",
-        "description": "Rotate the database password (confirm: true; session/OAuth only). Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Rotate the database password (confirm: true; session/OAuth only). Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -9547,7 +12202,7 @@
           "Apps"
         ],
         "summary": "Enable external database access with an allowlist (typed confirm; session/OAuth only).",
-        "description": "Enable external database access with an allowlist (typed confirm; session/OAuth only). Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Enable external database access with an allowlist (typed confirm; session/OAuth only). Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -9786,7 +12441,7 @@
           "Apps"
         ],
         "summary": "Disable external database access (confirm: true; session/OAuth only).",
-        "description": "Disable external database access (confirm: true; session/OAuth only). Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Disable external database access (confirm: true; session/OAuth only). Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -10026,7 +12681,7 @@
           "Apps"
         ],
         "summary": "List app links to a database.",
-        "description": "List app links to a database. Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "List app links to a database. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -10193,7 +12848,7 @@
           "Apps"
         ],
         "summary": "Link a database to an app env key.",
-        "description": "Link a database to an app env key. Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Link a database to an app env key. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -10434,7 +13089,7 @@
           "Apps"
         ],
         "summary": "Unlink a database from an app.",
-        "description": "Unlink a database from an app. Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Unlink a database from an app. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -10683,7 +13338,7 @@
           "Backups"
         ],
         "summary": "Restore a backup (confirm: restore).",
-        "description": "Restore a backup (confirm: restore). Requires the `Backups` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Restore a backup (confirm: restore). Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -10927,13 +13582,360 @@
         }
       }
     },
+    "/spaces/{spaceId}/apps/{app}/restores": {
+      "get": {
+        "tags": [
+          "Backups"
+        ],
+        "summary": "List restore runs for an app.",
+        "description": "List restore runs for an app. Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "space_1"
+            }
+          },
+          {
+            "name": "app",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "app_1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "example": {
+                    "items": [],
+                    "nextCursor": null
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/spaces/{spaceId}/apps/{app}/restores/{restoreId}": {
+      "get": {
+        "tags": [
+          "Backups"
+        ],
+        "summary": "Restore run status.",
+        "description": "Restore run status. Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "space_1"
+            }
+          },
+          {
+            "name": "app",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "app_1"
+            }
+          },
+          {
+            "name": "restoreId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "restoreId_1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "example": {
+                    "items": [],
+                    "nextCursor": null
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/spaces/{spaceId}/apps/{app}/backup-policies": {
       "get": {
         "tags": [
           "Backups"
         ],
         "summary": "List backup policies.",
-        "description": "List backup policies. Requires the `Backups` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "List backup policies. Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -11099,8 +14101,8 @@
         "tags": [
           "Backups"
         ],
-        "summary": "Create a backup policy.",
-        "description": "Create a backup policy. Requires the `Backups` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "summary": "Create a backup policy (optional destinationId; default the managed Krova Cloud Storage destination).",
+        "description": "Create a backup policy (optional destinationId; default the managed Krova Cloud Storage destination). Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -11340,8 +14342,8 @@
         "tags": [
           "Backups"
         ],
-        "summary": "Update a backup policy.",
-        "description": "Update a backup policy. Requires the `Backups` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "summary": "Update a backup policy (optional destinationId; null or empty resets to Krova Cloud Storage).",
+        "description": "Update a backup policy (optional destinationId; null or empty resets to Krova Cloud Storage). Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -11589,7 +14591,7 @@
           "Backups"
         ],
         "summary": "Delete a backup policy.",
-        "description": "Delete a backup policy. Requires the `Backups` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Delete a backup policy. Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -11838,7 +14840,7 @@
           "Apps"
         ],
         "summary": "List live preview deployments.",
-        "description": "List live preview deployments. Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "List live preview deployments. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -12005,7 +15007,7 @@
           "Apps"
         ],
         "summary": "Create a preview deployment and its private link (link shown once).",
-        "description": "Create a preview deployment and its private link (link shown once). Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Create a preview deployment and its private link (link shown once). Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -12246,7 +15248,7 @@
           "Apps"
         ],
         "summary": "Preview detail.",
-        "description": "Preview detail. Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Preview detail. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -12413,7 +15415,7 @@
           "Apps"
         ],
         "summary": "Delete a preview (confirm=true; never MCP).",
-        "description": "Delete a preview (confirm=true; never MCP). Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Delete a preview (confirm=true; never MCP). Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -12663,7 +15665,7 @@
           "Apps"
         ],
         "summary": "Rotate the private preview link (shown once).",
-        "description": "Rotate the private preview link (shown once). Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Rotate the private preview link (shown once). Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -12902,7 +15904,7 @@
           "Apps"
         ],
         "summary": "Revoke the private preview link.",
-        "description": "Revoke the private preview link. Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Revoke the private preview link. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -13142,7 +16144,7 @@
           "Schedules"
         ],
         "summary": "List service schedules.",
-        "description": "List service schedules. Requires the `Schedules` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "List service schedules. Requires the `Schedules` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -13309,7 +16311,7 @@
           "Schedules"
         ],
         "summary": "Create a service schedule.",
-        "description": "Create a service schedule. Requires the `Schedules` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Create a service schedule. Requires the `Schedules` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -13550,7 +16552,7 @@
           "Schedules"
         ],
         "summary": "Update a schedule.",
-        "description": "Update a schedule. Requires the `Schedules` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Update a schedule. Requires the `Schedules` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -13798,7 +16800,7 @@
           "Schedules"
         ],
         "summary": "Delete a schedule.",
-        "description": "Delete a schedule. Requires the `Schedules` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Delete a schedule. Requires the `Schedules` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -14047,7 +17049,7 @@
           "Schedules"
         ],
         "summary": "Run a schedule now.",
-        "description": "Run a schedule now. Requires the `Schedules` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Run a schedule now. Requires the `Schedules` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -14297,7 +17299,7 @@
           "Schedules"
         ],
         "summary": "List schedule runs.",
-        "description": "List schedule runs. Requires the `Schedules` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "List schedule runs. Requires the `Schedules` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -14475,7 +17477,7 @@
           "Apps"
         ],
         "summary": "Mint a 5-minute terminal/files app token (scoped keys only; never MCP).",
-        "description": "Mint a 5-minute terminal/files app token (scoped keys only; never MCP). Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Mint a 5-minute terminal/files app token (scoped keys only; never MCP). Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -14762,7 +17764,7 @@
           "Apps"
         ],
         "summary": "List files or mounts in an app.",
-        "description": "List files or mounts in an app. Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "List files or mounts in an app. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -14965,7 +17967,7 @@
           "Apps"
         ],
         "summary": "Upload a file (multipart).",
-        "description": "Upload a file (multipart). Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Upload a file (multipart). Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -15194,7 +18196,7 @@
           "Apps"
         ],
         "summary": "Delete a file.",
-        "description": "Delete a file. Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Delete a file. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -15434,7 +18436,7 @@
           "Apps"
         ],
         "summary": "Read a text file.",
-        "description": "Read a text file. Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Read a text file. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -15619,7 +18621,7 @@
           "Apps"
         ],
         "summary": "Write a text file.",
-        "description": "Write a text file. Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Write a text file. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -15860,7 +18862,7 @@
           "Apps"
         ],
         "summary": "Download a file.",
-        "description": "Download a file. Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Download a file. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -16047,7 +19049,7 @@
           "Apps"
         ],
         "summary": "Create a folder.",
-        "description": "Create a folder. Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Create a folder. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -16288,7 +19290,7 @@
           "Apps"
         ],
         "summary": "Rename or move a file.",
-        "description": "Rename or move a file. Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Rename or move a file. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -16529,7 +19531,7 @@
           "Apps"
         ],
         "summary": "List file roots.",
-        "description": "List file roots. Requires the `Apps` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "List file roots. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -16698,7 +19700,7 @@
           "Projects"
         ],
         "summary": "List projects with counts.",
-        "description": "List projects with counts. Requires the `cube` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "List projects with counts. Requires the `cube` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -16886,7 +19888,7 @@
           "Projects"
         ],
         "summary": "Create a project.",
-        "description": "Create a project. Requires the `cube` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Create a project. Requires the `cube` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -17118,7 +20120,7 @@
           "Projects"
         ],
         "summary": "Project detail.",
-        "description": "Project detail. Requires the `cube` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Project detail. Requires the `cube` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -17285,7 +20287,7 @@
           "Projects"
         ],
         "summary": "Rename or describe a project.",
-        "description": "Rename or describe a project. Requires the `cube` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Rename or describe a project. Requires the `cube` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -17524,7 +20526,7 @@
           "Projects"
         ],
         "summary": "Delete an empty project (typed confirm = project name; last project protected).",
-        "description": "Delete an empty project (typed confirm = project name; last project protected). Requires the `cube` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Delete an empty project (typed confirm = project name; last project protected). Requires the `cube` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -17764,7 +20766,7 @@
           "Projects"
         ],
         "summary": "Apps in a project.",
-        "description": "Apps in a project. Requires the `cube` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Apps in a project. Requires the `cube` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -17963,7 +20965,7 @@
           "Projects"
         ],
         "summary": "Databases in a project.",
-        "description": "Databases in a project. Requires the `cube` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Databases in a project. Requires the `cube` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -18132,7 +21134,7 @@
           "Cube"
         ],
         "summary": "Read-only current size, auto-scale state, usage, limits and estimate.",
-        "description": "Read-only current size, auto-scale state, usage, limits and estimate. Requires the `Cube` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Read-only current size, auto-scale state, usage, limits and estimate. Requires the `Cube` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -18292,7 +21294,7 @@
           "Cube"
         ],
         "summary": "Read-only size change history.",
-        "description": "Read-only size change history. Requires the `Cube` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Read-only size change history. Requires the `Cube` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -18473,7 +21475,7 @@
           "Cube"
         ],
         "summary": "Read usage-based scaling switch and spend cap.",
-        "description": "Read usage-based scaling switch and spend cap. Requires the `Cube` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Read usage-based scaling switch and spend cap. Requires the `Cube` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -18631,7 +21633,7 @@
           "Cube"
         ],
         "summary": "Set usage-based scaling switch and/or spend cap (session/OAuth only).",
-        "description": "Set usage-based scaling switch and/or spend cap (session/OAuth only). Requires the `Cube` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Set usage-based scaling switch and/or spend cap (session/OAuth only). Requires the `Cube` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -18863,7 +21865,7 @@
           "Cube"
         ],
         "summary": "Toggle usage-based scaling and/or its cap (session/OAuth only).",
-        "description": "Toggle usage-based scaling and/or its cap (session/OAuth only). Requires the `Cube` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Toggle usage-based scaling and/or its cap (session/OAuth only). Requires the `Cube` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -19095,7 +22097,7 @@
           "Cube"
         ],
         "summary": "Platform update auto/window settings (session/OAuth only).",
-        "description": "Platform update auto/window settings (session/OAuth only). Requires the `Cube` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Platform update auto/window settings (session/OAuth only). Requires the `Cube` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -19327,7 +22329,7 @@
           "Cube"
         ],
         "summary": "Apply a platform update now (confirm: true; session/OAuth only).",
-        "description": "Apply a platform update now (confirm: true; session/OAuth only). Requires the `Cube` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Apply a platform update now (confirm: true; session/OAuth only). Requires the `Cube` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -19559,7 +22561,7 @@
           "Cube"
         ],
         "summary": "Platform update history (no version strings).",
-        "description": "Platform update history (no version strings). Requires the `Cube` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "description": "Platform update history (no version strings). Requires the `Cube` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -19715,8 +22717,8 @@
     },
     "/spaces/{spaceId}/templates": {
       "get": {
-        "summary": "List snapshot templates",
-        "description": "The space's templates, newest first, paginated (`page`/`limit`, default 10, max 100), as snapshot objects with `isTemplate` true. A template is a snapshot you mark as a starting point for new Cubes (create one with `snapshotId` on POST /spaces/{spaceId}/cubes). It stays tied to the Cube it was taken from: deleting that Cube deletes its snapshots, templates included. Only a manual snapshot can be a template, so templates count against the plan's manual-snapshot limit, and retention (which only ever removes automatic snapshots) never removes one: it is kept until you delete it or its Cube. Needs the `cube.view` permission; a member limited to some Cubes sees only the templates of those Cubes. To create a Cube from one, send its `id` as `snapshotId` on POST /spaces/{spaceId}/cubes. To clear the mark, set labels or delete one, use the snapshot routes with its `sourceCubeId`. Send `label=key=value` (repeatable, ANDed) to find templates by label, for example a template built for one setup hash: the list holds only the templates that carry every pair. While Krova is still applying an update that adds snapshot labels, a filtered list answers 503 with `Retry-After`; it is never returned unfiltered.",
+        "summary": "List snapshot templates or the app-platform stack template catalogue",
+        "description": "The space's templates, newest first, paginated (`page`/`limit`, default 10, max 100), as snapshot objects with `isTemplate` true. A template is a snapshot you mark as a starting point for new Cubes (create one with `snapshotId` on POST /spaces/{spaceId}/cubes). It stays tied to the Cube it was taken from: deleting that Cube deletes its snapshots, templates included. Only a manual snapshot can be a template, so templates count against the plan's manual-snapshot limit, and retention (which only ever removes automatic snapshots) never removes one: it is kept until you delete it or its Cube. In an app-platform workspace the list is the stack template catalogue: each item carries `requires` ({vcpu, ramMb, diskGb}), `heavy`, `cube` ({vcpus, ramMb, diskGb}), `fitsCurrentCube` and `shortfall` ({vcpu, ramMb, diskGb}), and `category`/`q` filter that catalogue. Needs the `cube.view` permission; a member limited to some Cubes sees only the templates of those Cubes. To create a Cube from one, send its `id` as `snapshotId` on POST /spaces/{spaceId}/cubes. To clear the mark, set labels or delete one, use the snapshot routes with its `sourceCubeId`. Send `label=key=value` (repeatable, ANDed) to find templates by label, for example a template built for one setup hash: the list holds only the templates that carry every pair. While Krova is still applying an update that adds snapshot labels, a filtered list answers 503 with `Retry-After`; it is never returned unfiltered.",
         "tags": [
           "Snapshots"
         ],
@@ -19843,8 +22845,8 @@
         "tags": [
           "Templates"
         ],
-        "summary": "Template detail.",
-        "description": "Template detail. Requires the `Templates` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "summary": "Template detail with requires, heavy, cube capacity fitness, shortfall and readyForCube; inputs carry required, secret and generated.",
+        "description": "Template detail with requires, heavy, cube capacity fitness, shortfall and readyForCube; inputs carry required, secret and generated. Requires the `Templates` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -20022,8 +23024,8 @@
         "tags": [
           "Templates"
         ],
-        "summary": "Deploy a stack template into a project.",
-        "description": "Deploy a stack template into a project. Requires the `Templates` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "summary": "Deploy a stack template into a project; omit generated or defaulted inputs ({} when none are required). Set databaseOnly: true to deploy only the database services of a services-kind template. If requires exceeds the Cube, returns 409 template_requires_capacity with {requires, cube, shortfall, growable, options, estimate}; send confirmRequires: true after the customer approves growing the Cube (cap-limited growth returns 409 cap_limited/cap_reached; no host headroom returns 409 no_capacity/host_pressure).",
+        "description": "Deploy a stack template into a project; omit generated or defaulted inputs ({} when none are required). Set databaseOnly: true to deploy only the database services of a services-kind template. If requires exceeds the Cube, returns 409 template_requires_capacity with {requires, cube, shortfall, growable, options, estimate}; send confirmRequires: true after the customer approves growing the Cube (cap-limited growth returns 409 cap_limited/cap_reached; no host headroom returns 409 no_capacity/host_pressure). Requires the `Templates` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -20050,6 +23052,441 @@
             "schema": {
               "type": "string",
               "example": "slug_1"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "description": "Optional unique key for a safe retry. Replays return the original response for 24 hours."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "inputs": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "description": "Template input values by key. Secret values are encrypted and never echoed."
+                  },
+                  "databaseOnly": {
+                    "type": "boolean",
+                    "description": "Deploy only the database services of a services-kind template that also has app services. Requires the database subset to fit the Cube; the capacity check uses the database services' limits. Returns 422 `invalid_input` with reason `database_only_unavailable` when the template has no database-only subset."
+                  },
+                  "confirmRequires": {
+                    "type": "boolean",
+                    "description": "Set true after the customer confirms growing the Cube to the template's required resources (billed hourly above the included block). Without it, a template that needs more than the Cube currently has returns 409 `template_requires_capacity` with {requires, cube, shortfall, growable, options, estimate}."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "example": {
+                    "ok": true,
+                    "id": "task_1"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/spaces/{spaceId}/template-runs/{templateRunId}": {
+      "get": {
+        "tags": [
+          "Templates"
+        ],
+        "summary": "Template run status.",
+        "description": "Template run status. Requires the `Templates` permissions and an API key scope per api-design/01 §2.4.",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "space_1"
+            }
+          },
+          {
+            "name": "templateRunId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "templateRunId_1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "example": {
+                    "items": [],
+                    "nextCursor": null
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "That app was not found."
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "app_not_found"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "example": {
+                        "field": "name"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/spaces/{spaceId}/template-runs/{templateRunId}/retry": {
+      "post": {
+        "tags": [
+          "Templates"
+        ],
+        "summary": "Retry failed services in a run.",
+        "description": "Retry failed services in a run. Requires the `Templates` permissions and an API key scope per api-design/01 §2.4.",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "space_1"
+            }
+          },
+          {
+            "name": "templateRunId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "templateRunId_1"
             }
           },
           {
@@ -20267,182 +23704,13 @@
         }
       }
     },
-    "/spaces/{spaceId}/template-runs/{templateRunId}": {
-      "get": {
-        "tags": [
-          "Templates"
-        ],
-        "summary": "Template run status.",
-        "description": "Template run status. Requires the `Templates` permissions and an API key scope per api-design/01 \u00a72.4.",
-        "parameters": [
-          {
-            "name": "spaceId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "space_1"
-            }
-          },
-          {
-            "name": "templateRunId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "templateRunId_1"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "example": {
-                    "items": [],
-                    "nextCursor": null
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "string",
-                      "example": "That app was not found."
-                    },
-                    "code": {
-                      "type": "string",
-                      "example": "app_not_found"
-                    },
-                    "details": {
-                      "type": "object",
-                      "additionalProperties": true,
-                      "example": {
-                        "field": "name"
-                      }
-                    }
-                  },
-                  "required": [
-                    "error",
-                    "code"
-                  ]
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "string",
-                      "example": "That app was not found."
-                    },
-                    "code": {
-                      "type": "string",
-                      "example": "app_not_found"
-                    },
-                    "details": {
-                      "type": "object",
-                      "additionalProperties": true,
-                      "example": {
-                        "field": "name"
-                      }
-                    }
-                  },
-                  "required": [
-                    "error",
-                    "code"
-                  ]
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "string",
-                      "example": "That app was not found."
-                    },
-                    "code": {
-                      "type": "string",
-                      "example": "app_not_found"
-                    },
-                    "details": {
-                      "type": "object",
-                      "additionalProperties": true,
-                      "example": {
-                        "field": "name"
-                      }
-                    }
-                  },
-                  "required": [
-                    "error",
-                    "code"
-                  ]
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Refusal: `{ error, code, details? }` (see `APP_PLATFORM_ERRORS`).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "string",
-                      "example": "That app was not found."
-                    },
-                    "code": {
-                      "type": "string",
-                      "example": "app_not_found"
-                    },
-                    "details": {
-                      "type": "object",
-                      "additionalProperties": true,
-                      "example": {
-                        "field": "name"
-                      }
-                    }
-                  },
-                  "required": [
-                    "error",
-                    "code"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/spaces/{spaceId}/template-runs/{templateRunId}/retry": {
+    "/spaces/{spaceId}/template-runs/{templateRunId}/cancel": {
       "post": {
         "tags": [
           "Templates"
         ],
-        "summary": "Retry failed services in a run.",
-        "description": "Retry failed services in a run. Requires the `Templates` permissions and an API key scope per api-design/01 \u00a72.4.",
+        "summary": "Cancel a queued or deploying template run (confirm: true).",
+        "description": "Cancel a queued or deploying template run (confirm: true). Requires the `Templates` permissions and an API key scope per api-design/01 §2.4.",
         "parameters": [
           {
             "name": "spaceId",
@@ -20769,7 +24037,7 @@
                     "rates": {
                       "vcpuPerHour": 0.0012,
                       "ramGbPerHour": 0.0026,
-                      "diskGbPerHour": 6e-05
+                      "diskGbPerHour": 0.00006
                     },
                     "tiers": [
                       {
@@ -21341,7 +24609,7 @@
         },
         "responses": {
           "200": {
-            "description": "Approved \u2014 API key minted (returned once)",
+            "description": "Approved — API key minted (returned once)",
             "content": {
               "application/json": {
                 "schema": {
@@ -21354,7 +24622,7 @@
                     "apiKey": {
                       "type": "string",
                       "example": "kro_vT8mQ2xLr5ZcHn0aWd7Ye3JbGf9SiUk6OqA1zRp4NhX",
-                      "description": "The full API key. Shown once and never returned again \u2014 store it securely."
+                      "description": "The full API key. Shown once and never returned again — store it securely."
                     },
                     "spaceId": {
                       "type": "string",
@@ -21376,7 +24644,7 @@
             "description": "The device code expired, was already consumed, or is unknown"
           },
           "428": {
-            "description": "Authorization still pending \u2014 keep polling at the given interval"
+            "description": "Authorization still pending — keep polling at the given interval"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -21844,7 +25112,7 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64,
-                    "description": "New display name. 1\u201364 printable characters after trimming, the same rule as Cube creation."
+                    "description": "New display name. 1–64 printable characters after trimming, the same rule as Cube creation."
                   },
                   "terminationProtection": {
                     "type": "boolean",
@@ -22719,7 +25987,7 @@
     "/spaces/{spaceId}/cubes/{cubeId}/restart": {
       "post": {
         "summary": "Restart a running Cube",
-        "description": "Cold-restarts the Cube: the hypervisor process is stopped and relaunched, so the Cube boots against the host's current kernel. This is how a Cube picks up a refreshed guest kernel after a platform image update \u2014 a `reboot` issued inside the Cube cannot do it, because the kernel is supplied externally by the host. Disk state is preserved; only the kernel changes. Cube must be `running` (a stopped Cube already picks up the latest kernel when started). Concurrent restarts of the same Cube are rejected with 409 rather than queued twice. The response carries `success: true` and the Cube, in the same format as `GET` returns it. The change is applied by a background job, so `cube.state` is the state at the moment of the response: a power-off still reads `running` and a start still reads `stopped` until the job begins. Poll `GET` or use the Cube webhooks to follow it to the end.",
+        "description": "Cold-restarts the Cube: the hypervisor process is stopped and relaunched, so the Cube boots against the host's current kernel. This is how a Cube picks up a refreshed guest kernel after a platform image update — a `reboot` issued inside the Cube cannot do it, because the kernel is supplied externally by the host. Disk state is preserved; only the kernel changes. Cube must be `running` (a stopped Cube already picks up the latest kernel when started). Concurrent restarts of the same Cube are rejected with 409 rather than queued twice. The response carries `success: true` and the Cube, in the same format as `GET` returns it. The change is applied by a background job, so `cube.state` is the state at the moment of the response: a power-off still reads `running` and a start still reads `stopped` until the job begins. Poll `GET` or use the Cube webhooks to follow it to the end.",
         "tags": [
           "Cubes"
         ],
@@ -23056,7 +26324,7 @@
     "/spaces/{spaceId}/cubes/{cubeId}/ssh-port": {
       "put": {
         "summary": "Change a Cube's SSH port",
-        "description": "Sets the port INSIDE the Cube that SSH is forwarded to \u2014 NOT the host port you connect to. The host port is allocated by Krova and is unchanged by this call. Pointing this at a port nothing is listening on inside the Cube will make SSH unreachable; the default is 22. The change is applied atomically (the old port mapping is replaced).",
+        "description": "Sets the port INSIDE the Cube that SSH is forwarded to — NOT the host port you connect to. The host port is allocated by Krova and is unchanged by this call. Pointing this at a port nothing is listening on inside the Cube will make SSH unreachable; the default is 22. The change is applied atomically (the old port mapping is replaced).",
         "tags": [
           "Cubes"
         ],
@@ -23145,7 +26413,7 @@
     "/spaces/{spaceId}/cubes/{cubeId}/ssh": {
       "get": {
         "summary": "Get a Cube's SSH connection info",
-        "description": "Host (server public IPv4), host SSH port, login user, and the Cube's captured SSH host public keys. **Use `user` rather than assuming a username** \u2014 it is `ubuntu` or `debian` on Cubes created from images that ship a default user, and `root` on Cubes created before that change or imported from an archive that has none. `hostKeys` is empty only until Krova has made its first check of the Cube; clients fall back to trust-on-first-use until then, and pin strictly afterwards.",
+        "description": "Host (server public IPv4), host SSH port, login user, and the Cube's captured SSH host public keys. **Use `user` rather than assuming a username** — it is `ubuntu` or `debian` on Cubes created from images that ship a default user, and `root` on Cubes created before that change or imported from an archive that has none. `hostKeys` is empty only until Krova has made its first check of the Cube; clients fall back to trust-on-first-use until then, and pin strictly afterwards.",
         "tags": [
           "Cubes"
         ],
@@ -23641,7 +26909,7 @@
                       "enforced",
                       "app_managed"
                     ],
-                    "description": "enforced = proxy sets platform security headers (HSTS, X-Frame-Options, \u2026); app_managed = the app's own headers pass through. Default enforced."
+                    "description": "enforced = proxy sets platform security headers (HSTS, X-Frame-Options, …); app_managed = the app's own headers pass through. Default enforced."
                   },
                   "responseHeaderTimeoutSecs": {
                     "type": "integer",
@@ -23784,7 +27052,7 @@
                     "items": {
                       "type": "string"
                     },
-                    "description": "Visitor IP/CIDR allow-list (v4+v6). Non-empty \u21d2 only these reach the app. Null/empty = open."
+                    "description": "Visitor IP/CIDR allow-list (v4+v6). Non-empty ⇒ only these reach the app. Null/empty = open."
                   },
                   "ipDenyList": {
                     "type": "array",
@@ -23793,7 +27061,7 @@
                     "items": {
                       "type": "string"
                     },
-                    "description": "Visitor IP/CIDR deny-list (v4+v6) \u2192 403. Null/empty = none."
+                    "description": "Visitor IP/CIDR deny-list (v4+v6) → 403. Null/empty = none."
                   },
                   "basicAuthUser": {
                     "type": "string",
@@ -23803,7 +27071,7 @@
                   "basicAuthPassword": {
                     "type": "string",
                     "writeOnly": true,
-                    "description": "Plaintext Basic Auth password \u2014 bcrypt-hashed server-side, never stored or returned. Required when setting basicAuthUser."
+                    "description": "Plaintext Basic Auth password — bcrypt-hashed server-side, never stored or returned. Required when setting basicAuthUser."
                   }
                 }
               }
@@ -23854,7 +27122,7 @@
     "/spaces/{spaceId}/cubes/{cubeId}/domains/{mappingId}/records": {
       "get": {
         "summary": "DNS records this domain needs, with their live status",
-        "description": "Every record required for the domain to work, each checked against live DNS. Poll this after publishing them.\n\n`state` is per record: `found`, `missing` (not published yet \u2014 the expected state before you add it, never an error), `mismatch` (something else is there), or `unknown` (we could not check \u2014 never a statement about your DNS). `summary.complete` is true only when every record is `found`.\n\nA wildcard needs three records; an exact host needs one. Each call performs live DNS lookups and is rate limited.",
+        "description": "Every record required for the domain to work, each checked against live DNS. Poll this after publishing them.\n\n`state` is per record: `found`, `missing` (not published yet — the expected state before you add it, never an error), `mismatch` (something else is there), or `unknown` (we could not check — never a statement about your DNS). `summary.complete` is true only when every record is `found`.\n\nA wildcard needs three records; an exact host needs one. Each call performs live DNS lookups and is rate limited.",
         "tags": [
           "Domains"
         ],
@@ -23958,7 +27226,7 @@
     "/spaces/{spaceId}/cubes/{cubeId}/domains/{mappingId}": {
       "patch": {
         "summary": "Update a custom domain's proxy settings",
-        "description": "Partial update \u2014 only the fields you send change; omitted fields are left as-is. The Basic Auth password is write-only and bcrypt-hashed server-side.",
+        "description": "Partial update — only the fields you send change; omitted fields are left as-is. The Basic Auth password is write-only and bcrypt-hashed server-side.",
         "tags": [
           "Domains"
         ],
@@ -24001,7 +27269,7 @@
                       "enforced",
                       "app_managed"
                     ],
-                    "description": "enforced = proxy sets platform security headers (HSTS, X-Frame-Options, \u2026); app_managed = the app's own headers pass through. Default enforced."
+                    "description": "enforced = proxy sets platform security headers (HSTS, X-Frame-Options, …); app_managed = the app's own headers pass through. Default enforced."
                   },
                   "responseHeaderTimeoutSecs": {
                     "type": "integer",
@@ -24144,7 +27412,7 @@
                     "items": {
                       "type": "string"
                     },
-                    "description": "Visitor IP/CIDR allow-list (v4+v6). Non-empty \u21d2 only these reach the app. Null/empty = open."
+                    "description": "Visitor IP/CIDR allow-list (v4+v6). Non-empty ⇒ only these reach the app. Null/empty = open."
                   },
                   "ipDenyList": {
                     "type": "array",
@@ -24153,7 +27421,7 @@
                     "items": {
                       "type": "string"
                     },
-                    "description": "Visitor IP/CIDR deny-list (v4+v6) \u2192 403. Null/empty = none."
+                    "description": "Visitor IP/CIDR deny-list (v4+v6) → 403. Null/empty = none."
                   },
                   "basicAuthUser": {
                     "type": "string",
@@ -24163,7 +27431,7 @@
                   "basicAuthPassword": {
                     "type": "string",
                     "writeOnly": true,
-                    "description": "Plaintext Basic Auth password \u2014 bcrypt-hashed server-side, never stored or returned. Required when setting basicAuthUser."
+                    "description": "Plaintext Basic Auth password — bcrypt-hashed server-side, never stored or returned. Required when setting basicAuthUser."
                   }
                 }
               }
@@ -24632,7 +27900,7 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64,
-                    "description": "Snapshot name. 1\u201364 printable characters after trimming; omitted or null auto-generates a timestamped name, while a supplied invalid name is refused with 400."
+                    "description": "Snapshot name. 1–64 printable characters after trimming; omitted or null auto-generates a timestamped name, while a supplied invalid name is refused with 400."
                   }
                 }
               }
@@ -25578,12 +28846,12 @@
                       "keep"
                     ],
                     "default": "replace",
-                    "description": "What to do with SSH access on the imported archive. `replace` (default) writes `sshPublicKey` to the login user's authorized_keys and requires `sshPublicKey` to be set. `keep` leaves the image's own authorized_keys and sshd configuration completely untouched \u2014 nothing is written \u2014 so you must already hold a private key that the image accepts, or you will not be able to log in."
+                    "description": "What to do with SSH access on the imported archive. `replace` (default) writes `sshPublicKey` to the login user's authorized_keys and requires `sshPublicKey` to be set. `keep` leaves the image's own authorized_keys and sshd configuration completely untouched — nothing is written — so you must already hold a private key that the image accepts, or you will not be able to log in."
                   },
                   "sshPublicKey": {
                     "type": "string",
                     "nullable": true,
-                    "description": "Public key to install when `sshKeyMode` is `replace`. Written to the login user's `~/.ssh/authorized_keys` \u2014 which user that is comes from the imported archive itself, so an image without a Krova default user keeps logging in as root. Ignored when `sshKeyMode` is `keep`."
+                    "description": "Public key to install when `sshKeyMode` is `replace`. Written to the login user's `~/.ssh/authorized_keys` — which user that is comes from the imported archive itself, so an image without a Krova default user keeps logging in as root. Ignored when `sshKeyMode` is `keep`."
                   },
                   "region": {
                     "type": "string",
@@ -26175,6 +29443,9 @@
                         "app.crashlooped",
                         "app.rollback.completed",
                         "app.password.changed",
+                        "app.quick_tunnel.started",
+                        "app.quick_tunnel.stopped",
+                        "app.quick_tunnel.expired",
                         "build.preflight.failed",
                         "deployment.queued",
                         "deployment.succeeded",
@@ -26193,6 +29464,7 @@
                         "template.run.succeeded",
                         "template.run.partial",
                         "template.run.failed",
+                        "template.run.cancelled",
                         "platform.update.scheduled",
                         "platform.update.started",
                         "platform.update.succeeded",
@@ -28235,7 +31507,7 @@
     },
     {
       "name": "CLI Auth",
-      "description": "OAuth 2.0 Device Authorization Grant (RFC 8628) for `krova login` \u2014 no API key required"
+      "description": "OAuth 2.0 Device Authorization Grant (RFC 8628) for `krova login` — no API key required"
     },
     {
       "name": "Spaces",
@@ -28264,11 +31536,11 @@
     },
     {
       "name": "Backups",
-      "description": "Portable .cube archives \u2014 list backups, download one as a single file, and share a copy with another space"
+      "description": "Portable .cube archives — list backups, download one as a single file, and share a copy with another space"
     },
     {
       "name": "Imports",
-      "description": "Customer-uploaded .cube archives \u2014 browser-direct multipart upload to storage, then Cube creation"
+      "description": "Customer-uploaded .cube archives — browser-direct multipart upload to storage, then Cube creation"
     },
     {
       "name": "Webhooks",

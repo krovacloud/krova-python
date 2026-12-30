@@ -167,9 +167,11 @@ def sync_detailed(
     | PatchSpacesSpaceIdBackupDestinationsDestinationIdResponse409
     | PatchSpacesSpaceIdBackupDestinationsDestinationIdResponse422
 ]:
-    """Update a backup destination.
+    """Update a custom backup destination (the managed platform destination is refused with 409
+    backup_destination_managed).
 
-     Update a backup destination. Requires the `Backups` permissions and an API key scope per api-
+     Update a custom backup destination (the managed platform destination is refused with 409
+    backup_destination_managed). Requires the `Backups` permissions and an API key scope per api-
     design/01 §2.4.
 
     Args:
@@ -214,9 +216,11 @@ def sync(
     | PatchSpacesSpaceIdBackupDestinationsDestinationIdResponse422
     | None
 ):
-    """Update a backup destination.
+    """Update a custom backup destination (the managed platform destination is refused with 409
+    backup_destination_managed).
 
-     Update a backup destination. Requires the `Backups` permissions and an API key scope per api-
+     Update a custom backup destination (the managed platform destination is refused with 409
+    backup_destination_managed). Requires the `Backups` permissions and an API key scope per api-
     design/01 §2.4.
 
     Args:
@@ -255,9 +259,11 @@ async def asyncio_detailed(
     | PatchSpacesSpaceIdBackupDestinationsDestinationIdResponse409
     | PatchSpacesSpaceIdBackupDestinationsDestinationIdResponse422
 ]:
-    """Update a backup destination.
+    """Update a custom backup destination (the managed platform destination is refused with 409
+    backup_destination_managed).
 
-     Update a backup destination. Requires the `Backups` permissions and an API key scope per api-
+     Update a custom backup destination (the managed platform destination is refused with 409
+    backup_destination_managed). Requires the `Backups` permissions and an API key scope per api-
     design/01 §2.4.
 
     Args:
@@ -300,9 +306,11 @@ async def asyncio(
     | PatchSpacesSpaceIdBackupDestinationsDestinationIdResponse422
     | None
 ):
-    """Update a backup destination.
+    """Update a custom backup destination (the managed platform destination is refused with 409
+    backup_destination_managed).
 
-     Update a backup destination. Requires the `Backups` permissions and an API key scope per api-
+     Update a custom backup destination (the managed platform destination is refused with 409
+    backup_destination_managed). Requires the `Backups` permissions and an API key scope per api-
     design/01 §2.4.
 
     Args:

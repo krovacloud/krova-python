@@ -170,10 +170,10 @@ def sync_detailed(
     | PatchSpacesSpaceIdAppsAppBackupPoliciesPolicyIdResponse409
     | PatchSpacesSpaceIdAppsAppBackupPoliciesPolicyIdResponse422
 ]:
-    """Update a backup policy.
+    """Update a backup policy (optional destinationId; null or empty resets to Krova Cloud Storage).
 
-     Update a backup policy. Requires the `Backups` permissions and an API key scope per api-design/01
-    §2.4.
+     Update a backup policy (optional destinationId; null or empty resets to Krova Cloud Storage).
+    Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -220,10 +220,10 @@ def sync(
     | PatchSpacesSpaceIdAppsAppBackupPoliciesPolicyIdResponse422
     | None
 ):
-    """Update a backup policy.
+    """Update a backup policy (optional destinationId; null or empty resets to Krova Cloud Storage).
 
-     Update a backup policy. Requires the `Backups` permissions and an API key scope per api-design/01
-    §2.4.
+     Update a backup policy (optional destinationId; null or empty resets to Krova Cloud Storage).
+    Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -264,10 +264,10 @@ async def asyncio_detailed(
     | PatchSpacesSpaceIdAppsAppBackupPoliciesPolicyIdResponse409
     | PatchSpacesSpaceIdAppsAppBackupPoliciesPolicyIdResponse422
 ]:
-    """Update a backup policy.
+    """Update a backup policy (optional destinationId; null or empty resets to Krova Cloud Storage).
 
-     Update a backup policy. Requires the `Backups` permissions and an API key scope per api-design/01
-    §2.4.
+     Update a backup policy (optional destinationId; null or empty resets to Krova Cloud Storage).
+    Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -312,10 +312,10 @@ async def asyncio(
     | PatchSpacesSpaceIdAppsAppBackupPoliciesPolicyIdResponse422
     | None
 ):
-    """Update a backup policy.
+    """Update a backup policy (optional destinationId; null or empty resets to Krova Cloud Storage).
 
-     Update a backup policy. Requires the `Backups` permissions and an API key scope per api-design/01
-    §2.4.
+     Update a backup policy (optional destinationId; null or empty resets to Krova Cloud Storage).
+    Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.

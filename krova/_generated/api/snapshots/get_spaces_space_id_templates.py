@@ -114,7 +114,7 @@ def sync_detailed(
 ) -> Response[
     Error | GetSpacesSpaceIdTemplatesResponse200 | GetSpacesSpaceIdTemplatesResponse403
 ]:
-    """List snapshot templates
+    """List snapshot templates or the app-platform stack template catalogue
 
      The space's templates, newest first, paginated (`page`/`limit`, default 10, max 100), as snapshot
     objects with `isTemplate` true. A template is a snapshot you mark as a starting point for new Cubes
@@ -122,13 +122,16 @@ def sync_detailed(
     taken from: deleting that Cube deletes its snapshots, templates included. Only a manual snapshot can
     be a template, so templates count against the plan's manual-snapshot limit, and retention (which
     only ever removes automatic snapshots) never removes one: it is kept until you delete it or its
-    Cube. Needs the `cube.view` permission; a member limited to some Cubes sees only the templates of
-    those Cubes. To create a Cube from one, send its `id` as `snapshotId` on POST
-    /spaces/{spaceId}/cubes. To clear the mark, set labels or delete one, use the snapshot routes with
-    its `sourceCubeId`. Send `label=key=value` (repeatable, ANDed) to find templates by label, for
-    example a template built for one setup hash: the list holds only the templates that carry every
-    pair. While Krova is still applying an update that adds snapshot labels, a filtered list answers 503
-    with `Retry-After`; it is never returned unfiltered.
+    Cube. In an app-platform workspace the list is the stack template catalogue: each item carries
+    `requires` ({vcpu, ramMb, diskGb}), `heavy`, `cube` ({vcpus, ramMb, diskGb}), `fitsCurrentCube` and
+    `shortfall` ({vcpu, ramMb, diskGb}), and `category`/`q` filter that catalogue. Needs the `cube.view`
+    permission; a member limited to some Cubes sees only the templates of those Cubes. To create a Cube
+    from one, send its `id` as `snapshotId` on POST /spaces/{spaceId}/cubes. To clear the mark, set
+    labels or delete one, use the snapshot routes with its `sourceCubeId`. Send `label=key=value`
+    (repeatable, ANDed) to find templates by label, for example a template built for one setup hash: the
+    list holds only the templates that carry every pair. While Krova is still applying an update that
+    adds snapshot labels, a filtered list answers 503 with `Retry-After`; it is never returned
+    unfiltered.
 
     Args:
         space_id (str):
@@ -177,7 +180,7 @@ def sync(
     | GetSpacesSpaceIdTemplatesResponse403
     | None
 ):
-    """List snapshot templates
+    """List snapshot templates or the app-platform stack template catalogue
 
      The space's templates, newest first, paginated (`page`/`limit`, default 10, max 100), as snapshot
     objects with `isTemplate` true. A template is a snapshot you mark as a starting point for new Cubes
@@ -185,13 +188,16 @@ def sync(
     taken from: deleting that Cube deletes its snapshots, templates included. Only a manual snapshot can
     be a template, so templates count against the plan's manual-snapshot limit, and retention (which
     only ever removes automatic snapshots) never removes one: it is kept until you delete it or its
-    Cube. Needs the `cube.view` permission; a member limited to some Cubes sees only the templates of
-    those Cubes. To create a Cube from one, send its `id` as `snapshotId` on POST
-    /spaces/{spaceId}/cubes. To clear the mark, set labels or delete one, use the snapshot routes with
-    its `sourceCubeId`. Send `label=key=value` (repeatable, ANDed) to find templates by label, for
-    example a template built for one setup hash: the list holds only the templates that carry every
-    pair. While Krova is still applying an update that adds snapshot labels, a filtered list answers 503
-    with `Retry-After`; it is never returned unfiltered.
+    Cube. In an app-platform workspace the list is the stack template catalogue: each item carries
+    `requires` ({vcpu, ramMb, diskGb}), `heavy`, `cube` ({vcpus, ramMb, diskGb}), `fitsCurrentCube` and
+    `shortfall` ({vcpu, ramMb, diskGb}), and `category`/`q` filter that catalogue. Needs the `cube.view`
+    permission; a member limited to some Cubes sees only the templates of those Cubes. To create a Cube
+    from one, send its `id` as `snapshotId` on POST /spaces/{spaceId}/cubes. To clear the mark, set
+    labels or delete one, use the snapshot routes with its `sourceCubeId`. Send `label=key=value`
+    (repeatable, ANDed) to find templates by label, for example a template built for one setup hash: the
+    list holds only the templates that carry every pair. While Krova is still applying an update that
+    adds snapshot labels, a filtered list answers 503 with `Retry-After`; it is never returned
+    unfiltered.
 
     Args:
         space_id (str):
@@ -232,7 +238,7 @@ async def asyncio_detailed(
 ) -> Response[
     Error | GetSpacesSpaceIdTemplatesResponse200 | GetSpacesSpaceIdTemplatesResponse403
 ]:
-    """List snapshot templates
+    """List snapshot templates or the app-platform stack template catalogue
 
      The space's templates, newest first, paginated (`page`/`limit`, default 10, max 100), as snapshot
     objects with `isTemplate` true. A template is a snapshot you mark as a starting point for new Cubes
@@ -240,13 +246,16 @@ async def asyncio_detailed(
     taken from: deleting that Cube deletes its snapshots, templates included. Only a manual snapshot can
     be a template, so templates count against the plan's manual-snapshot limit, and retention (which
     only ever removes automatic snapshots) never removes one: it is kept until you delete it or its
-    Cube. Needs the `cube.view` permission; a member limited to some Cubes sees only the templates of
-    those Cubes. To create a Cube from one, send its `id` as `snapshotId` on POST
-    /spaces/{spaceId}/cubes. To clear the mark, set labels or delete one, use the snapshot routes with
-    its `sourceCubeId`. Send `label=key=value` (repeatable, ANDed) to find templates by label, for
-    example a template built for one setup hash: the list holds only the templates that carry every
-    pair. While Krova is still applying an update that adds snapshot labels, a filtered list answers 503
-    with `Retry-After`; it is never returned unfiltered.
+    Cube. In an app-platform workspace the list is the stack template catalogue: each item carries
+    `requires` ({vcpu, ramMb, diskGb}), `heavy`, `cube` ({vcpus, ramMb, diskGb}), `fitsCurrentCube` and
+    `shortfall` ({vcpu, ramMb, diskGb}), and `category`/`q` filter that catalogue. Needs the `cube.view`
+    permission; a member limited to some Cubes sees only the templates of those Cubes. To create a Cube
+    from one, send its `id` as `snapshotId` on POST /spaces/{spaceId}/cubes. To clear the mark, set
+    labels or delete one, use the snapshot routes with its `sourceCubeId`. Send `label=key=value`
+    (repeatable, ANDed) to find templates by label, for example a template built for one setup hash: the
+    list holds only the templates that carry every pair. While Krova is still applying an update that
+    adds snapshot labels, a filtered list answers 503 with `Retry-After`; it is never returned
+    unfiltered.
 
     Args:
         space_id (str):
@@ -293,7 +302,7 @@ async def asyncio(
     | GetSpacesSpaceIdTemplatesResponse403
     | None
 ):
-    """List snapshot templates
+    """List snapshot templates or the app-platform stack template catalogue
 
      The space's templates, newest first, paginated (`page`/`limit`, default 10, max 100), as snapshot
     objects with `isTemplate` true. A template is a snapshot you mark as a starting point for new Cubes
@@ -301,13 +310,16 @@ async def asyncio(
     taken from: deleting that Cube deletes its snapshots, templates included. Only a manual snapshot can
     be a template, so templates count against the plan's manual-snapshot limit, and retention (which
     only ever removes automatic snapshots) never removes one: it is kept until you delete it or its
-    Cube. Needs the `cube.view` permission; a member limited to some Cubes sees only the templates of
-    those Cubes. To create a Cube from one, send its `id` as `snapshotId` on POST
-    /spaces/{spaceId}/cubes. To clear the mark, set labels or delete one, use the snapshot routes with
-    its `sourceCubeId`. Send `label=key=value` (repeatable, ANDed) to find templates by label, for
-    example a template built for one setup hash: the list holds only the templates that carry every
-    pair. While Krova is still applying an update that adds snapshot labels, a filtered list answers 503
-    with `Retry-After`; it is never returned unfiltered.
+    Cube. In an app-platform workspace the list is the stack template catalogue: each item carries
+    `requires` ({vcpu, ramMb, diskGb}), `heavy`, `cube` ({vcpus, ramMb, diskGb}), `fitsCurrentCube` and
+    `shortfall` ({vcpu, ramMb, diskGb}), and `category`/`q` filter that catalogue. Needs the `cube.view`
+    permission; a member limited to some Cubes sees only the templates of those Cubes. To create a Cube
+    from one, send its `id` as `snapshotId` on POST /spaces/{spaceId}/cubes. To clear the mark, set
+    labels or delete one, use the snapshot routes with its `sourceCubeId`. Send `label=key=value`
+    (repeatable, ANDed) to find templates by label, for example a template built for one setup hash: the
+    list holds only the templates that carry every pair. While Krova is still applying an update that
+    adds snapshot labels, a filtered list answers 503 with `Retry-After`; it is never returned
+    unfiltered.
 
     Args:
         space_id (str):

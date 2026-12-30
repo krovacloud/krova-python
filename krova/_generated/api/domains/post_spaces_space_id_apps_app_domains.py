@@ -153,10 +153,10 @@ def sync_detailed(
     | PostSpacesSpaceIdAppsAppDomainsResponse409
     | PostSpacesSpaceIdAppsAppDomainsResponse422
 ]:
-    """Attach a custom domain.
+    """Attach a custom domain to a chosen app port (default primary).
 
-     Attach a custom domain. Requires the `Domains` permissions and an API key scope per api-design/01
-    §2.4.
+     Attach a custom domain to a chosen app port (default primary). Requires the `Domains` permissions
+    and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -200,10 +200,10 @@ def sync(
     | PostSpacesSpaceIdAppsAppDomainsResponse422
     | None
 ):
-    """Attach a custom domain.
+    """Attach a custom domain to a chosen app port (default primary).
 
-     Attach a custom domain. Requires the `Domains` permissions and an API key scope per api-design/01
-    §2.4.
+     Attach a custom domain to a chosen app port (default primary). Requires the `Domains` permissions
+    and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -241,10 +241,10 @@ async def asyncio_detailed(
     | PostSpacesSpaceIdAppsAppDomainsResponse409
     | PostSpacesSpaceIdAppsAppDomainsResponse422
 ]:
-    """Attach a custom domain.
+    """Attach a custom domain to a chosen app port (default primary).
 
-     Attach a custom domain. Requires the `Domains` permissions and an API key scope per api-design/01
-    §2.4.
+     Attach a custom domain to a chosen app port (default primary). Requires the `Domains` permissions
+    and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -286,10 +286,10 @@ async def asyncio(
     | PostSpacesSpaceIdAppsAppDomainsResponse422
     | None
 ):
-    """Attach a custom domain.
+    """Attach a custom domain to a chosen app port (default primary).
 
-     Attach a custom domain. Requires the `Domains` permissions and an API key scope per api-design/01
-    §2.4.
+     Attach a custom domain to a chosen app port (default primary). Requires the `Domains` permissions
+    and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
