@@ -8,12 +8,12 @@ auth header, base URL and 429/503 retries) and turn a non-2xx answer into a ``Kr
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any, TypeVar
 from urllib.parse import quote
 
 from ._generated.types import UNSET
-from ._http import Transport
+from ._http import Transport, body_dict
 from .errors import error_from_response
 
 T = TypeVar("T")
@@ -22,6 +22,7 @@ __all__ = [
     "call",
     "clean_params",
     "cursor_page",
+    "env_write_body",
     "space_path",
     "walk_cursor",
 ]
@@ -50,6 +51,28 @@ def clean_params(**params: Any) -> dict[str, Any]:
         else:
             result[name] = value
     return result
+
+
+def env_write_body(
+    *,
+    set: Mapping[str, str] | None = None,
+    unset: Sequence[str] | None = None,
+    secret: bool | None = None,
+    secret_flags: Mapping[str, bool] | None = None,
+    scope: str | None = None,
+    scope_flags: Mapping[str, str] | None = None,
+    descriptions: Mapping[str, str | None] | None = None,
+) -> dict[str, Any]:
+    """The merge-only env write body for the app and workspace-shared env routes."""
+    return body_dict(
+        set=UNSET if set is None else dict(set),
+        unset=UNSET if unset is None else list(unset),
+        secret=UNSET if secret is None else secret,
+        secret_flags=UNSET if secret_flags is None else dict(secret_flags),
+        scope=UNSET if scope is None else scope,
+        scope_flags=UNSET if scope_flags is None else dict(scope_flags),
+        descriptions=UNSET if descriptions is None else dict(descriptions),
+    )
 
 
 def call(

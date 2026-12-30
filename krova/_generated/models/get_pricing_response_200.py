@@ -6,13 +6,8 @@ from typing import TYPE_CHECKING, Any, Self, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..types import UNSET, Unset
-
 if TYPE_CHECKING:
     from ..models.cube_size_class import CubeSizeClass
-    from ..models.get_pricing_response_200_app_platform import (
-        GetPricingResponse200AppPlatform,
-    )
     from ..models.get_pricing_response_200_rates import GetPricingResponse200Rates
     from ..models.pricing_plan import PricingPlan
     from ..models.pricing_pool import PricingPool
@@ -71,7 +66,6 @@ class GetPricingResponse200:
         cube_sizes (list[CubeSizeClass]): The five sizes a Cube with `billing: monthly` comes in, with the flat monthly
             price of each.
         note (str):
-        app_platform (GetPricingResponse200AppPlatform | Unset): The app-platform single-plan price card.
     """
 
     currency: str
@@ -81,7 +75,6 @@ class GetPricingResponse200:
     pool: None | PricingPool
     cube_sizes: list[CubeSizeClass]
     note: str
-    app_platform: GetPricingResponse200AppPlatform | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -114,10 +107,6 @@ class GetPricingResponse200:
 
         note = self.note
 
-        app_platform: dict[str, Any] | Unset = UNSET
-        if not isinstance(self.app_platform, Unset):
-            app_platform = self.app_platform.to_dict()
-
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -131,17 +120,12 @@ class GetPricingResponse200:
                 "note": note,
             }
         )
-        if app_platform is not UNSET:
-            field_dict["appPlatform"] = app_platform
 
         return field_dict
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         from ..models.cube_size_class import CubeSizeClass
-        from ..models.get_pricing_response_200_app_platform import (
-            GetPricingResponse200AppPlatform,
-        )
         from ..models.get_pricing_response_200_rates import GetPricingResponse200Rates
         from ..models.pricing_plan import PricingPlan
         from ..models.pricing_pool import PricingPool
@@ -190,13 +174,6 @@ class GetPricingResponse200:
 
         note = d.pop("note")
 
-        _app_platform = d.pop("appPlatform", UNSET)
-        app_platform: GetPricingResponse200AppPlatform | Unset
-        if isinstance(_app_platform, Unset):
-            app_platform = UNSET
-        else:
-            app_platform = GetPricingResponse200AppPlatform.from_dict(_app_platform)
-
         get_pricing_response_200 = cls(
             currency=currency,
             rates=rates,
@@ -205,7 +182,6 @@ class GetPricingResponse200:
             pool=pool,
             cube_sizes=cube_sizes,
             note=note,
-            app_platform=app_platform,
         )
 
         get_pricing_response_200.additional_properties = d

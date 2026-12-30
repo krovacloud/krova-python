@@ -1,10 +1,16 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, Self, TypeVar
+from typing import TYPE_CHECKING, Any, Self, TypeVar
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
+
+if TYPE_CHECKING:
+    from ..models.get_spaces_space_id_apps_app_env_response_200_keys_item import (
+        GetSpacesSpaceIdAppsAppEnvResponse200KeysItem,
+    )
+
 
 T = TypeVar("T", bound="GetSpacesSpaceIdAppsAppEnvResponse200")
 
@@ -12,24 +18,72 @@ T = TypeVar("T", bound="GetSpacesSpaceIdAppsAppEnvResponse200")
 @_attrs_define
 class GetSpacesSpaceIdAppsAppEnvResponse200:
     """
-    Example:
-        {'items': [], 'nextCursor': None}
-
+    Attributes:
+        app_id (str):
+        revision (int):
+        keys (list[GetSpacesSpaceIdAppsAppEnvResponse200KeysItem]):
+        redeploy_required (bool):
     """
 
+    app_id: str
+    revision: int
+    keys: list[GetSpacesSpaceIdAppsAppEnvResponse200KeysItem]
+    redeploy_required: bool
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        app_id = self.app_id
+
+        revision = self.revision
+
+        keys = []
+        for keys_item_data in self.keys:
+            keys_item = keys_item_data.to_dict()
+            keys.append(keys_item)
+
+        redeploy_required = self.redeploy_required
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
+        field_dict.update(
+            {
+                "appId": app_id,
+                "revision": revision,
+                "keys": keys,
+                "redeployRequired": redeploy_required,
+            }
+        )
 
         return field_dict
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
+        from ..models.get_spaces_space_id_apps_app_env_response_200_keys_item import (
+            GetSpacesSpaceIdAppsAppEnvResponse200KeysItem,
+        )
+
         d = dict(src_dict)
-        get_spaces_space_id_apps_app_env_response_200 = cls()
+        app_id = d.pop("appId")
+
+        revision = d.pop("revision")
+
+        keys = []
+        _keys = d.pop("keys")
+        for keys_item_data in _keys:
+            keys_item = GetSpacesSpaceIdAppsAppEnvResponse200KeysItem.from_dict(
+                keys_item_data
+            )
+
+            keys.append(keys_item)
+
+        redeploy_required = d.pop("redeployRequired")
+
+        get_spaces_space_id_apps_app_env_response_200 = cls(
+            app_id=app_id,
+            revision=revision,
+            keys=keys,
+            redeploy_required=redeploy_required,
+        )
 
         get_spaces_space_id_apps_app_env_response_200.additional_properties = d
         return get_spaces_space_id_apps_app_env_response_200

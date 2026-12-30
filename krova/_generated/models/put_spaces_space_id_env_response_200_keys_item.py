@@ -1,0 +1,92 @@
+from __future__ import annotations
+
+import datetime
+from collections.abc import Mapping
+from typing import Any, Self, TypeVar
+
+from attrs import define as _attrs_define
+from attrs import field as _attrs_field
+from dateutil.parser import isoparse
+
+from ..models.put_spaces_space_id_env_response_200_keys_item_scope import (
+    PutSpacesSpaceIdEnvResponse200KeysItemScope,
+)
+
+T = TypeVar("T", bound="PutSpacesSpaceIdEnvResponse200KeysItem")
+
+
+@_attrs_define
+class PutSpacesSpaceIdEnvResponse200KeysItem:
+    """
+    Attributes:
+        key (str):  Example: DATABASE_URL.
+        scope (PutSpacesSpaceIdEnvResponse200KeysItemScope): runtime (serving container), build (build inputs only) or
+            both.
+        secret (bool):
+        updated_at (datetime.datetime):
+    """
+
+    key: str
+    scope: PutSpacesSpaceIdEnvResponse200KeysItemScope
+    secret: bool
+    updated_at: datetime.datetime
+    additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        key = self.key
+
+        scope = self.scope.value
+
+        secret = self.secret
+
+        updated_at = self.updated_at.isoformat()
+
+        field_dict: dict[str, Any] = {}
+        field_dict.update(self.additional_properties)
+        field_dict.update(
+            {
+                "key": key,
+                "scope": scope,
+                "secret": secret,
+                "updatedAt": updated_at,
+            }
+        )
+
+        return field_dict
+
+    @classmethod
+    def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
+        d = dict(src_dict)
+        key = d.pop("key")
+
+        scope = PutSpacesSpaceIdEnvResponse200KeysItemScope(d.pop("scope"))
+
+        secret = d.pop("secret")
+
+        updated_at = isoparse(d.pop("updatedAt"))
+
+        put_spaces_space_id_env_response_200_keys_item = cls(
+            key=key,
+            scope=scope,
+            secret=secret,
+            updated_at=updated_at,
+        )
+
+        put_spaces_space_id_env_response_200_keys_item.additional_properties = d
+        return put_spaces_space_id_env_response_200_keys_item
+
+    @property
+    def additional_keys(self) -> list[str]:
+        return list(self.additional_properties.keys())
+
+    def __getitem__(self, key: str) -> Any:
+        return self.additional_properties[key]
+
+    def __setitem__(self, key: str, value: Any) -> None:
+        self.additional_properties[key] = value
+
+    def __delitem__(self, key: str) -> None:
+        del self.additional_properties[key]
+
+    def __contains__(self, key: str) -> bool:
+        return key in self.additional_properties

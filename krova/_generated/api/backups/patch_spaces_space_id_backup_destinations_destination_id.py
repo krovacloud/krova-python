@@ -167,10 +167,12 @@ def sync_detailed(
     | PatchSpacesSpaceIdBackupDestinationsDestinationIdResponse409
     | PatchSpacesSpaceIdBackupDestinationsDestinationIdResponse422
 ]:
-    """Update a custom backup destination (the managed platform destination is refused with 409
+    """Update a custom backup destination (encryption none|age; switching to age generates and escrows a
+    key, switching to none clears it; the managed platform destination is refused with 409
     backup_destination_managed).
 
-     Update a custom backup destination (the managed platform destination is refused with 409
+     Update a custom backup destination (encryption none|age; switching to age generates and escrows a
+    key, switching to none clears it; the managed platform destination is refused with 409
     backup_destination_managed). Requires the `Backups` permissions and an API key scope per api-
     design/01 §2.4.
 
@@ -216,10 +218,12 @@ def sync(
     | PatchSpacesSpaceIdBackupDestinationsDestinationIdResponse422
     | None
 ):
-    """Update a custom backup destination (the managed platform destination is refused with 409
+    """Update a custom backup destination (encryption none|age; switching to age generates and escrows a
+    key, switching to none clears it; the managed platform destination is refused with 409
     backup_destination_managed).
 
-     Update a custom backup destination (the managed platform destination is refused with 409
+     Update a custom backup destination (encryption none|age; switching to age generates and escrows a
+    key, switching to none clears it; the managed platform destination is refused with 409
     backup_destination_managed). Requires the `Backups` permissions and an API key scope per api-
     design/01 §2.4.
 
@@ -259,10 +263,12 @@ async def asyncio_detailed(
     | PatchSpacesSpaceIdBackupDestinationsDestinationIdResponse409
     | PatchSpacesSpaceIdBackupDestinationsDestinationIdResponse422
 ]:
-    """Update a custom backup destination (the managed platform destination is refused with 409
+    """Update a custom backup destination (encryption none|age; switching to age generates and escrows a
+    key, switching to none clears it; the managed platform destination is refused with 409
     backup_destination_managed).
 
-     Update a custom backup destination (the managed platform destination is refused with 409
+     Update a custom backup destination (encryption none|age; switching to age generates and escrows a
+    key, switching to none clears it; the managed platform destination is refused with 409
     backup_destination_managed). Requires the `Backups` permissions and an API key scope per api-
     design/01 §2.4.
 
@@ -306,10 +312,12 @@ async def asyncio(
     | PatchSpacesSpaceIdBackupDestinationsDestinationIdResponse422
     | None
 ):
-    """Update a custom backup destination (the managed platform destination is refused with 409
+    """Update a custom backup destination (encryption none|age; switching to age generates and escrows a
+    key, switching to none clears it; the managed platform destination is refused with 409
     backup_destination_managed).
 
-     Update a custom backup destination (the managed platform destination is refused with 409
+     Update a custom backup destination (encryption none|age; switching to age generates and escrows a
+    key, switching to none clears it; the managed platform destination is refused with 409
     backup_destination_managed). Requires the `Backups` permissions and an API key scope per api-
     design/01 §2.4.
 

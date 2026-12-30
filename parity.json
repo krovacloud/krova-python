@@ -363,6 +363,13 @@
       "until": "until"
     }
   },
+  "GET /spaces/{spaceId}/deployments/{deploymentId}/build-logs": {
+    "method": "deployments.build_logs",
+    "query": {
+      "tail": "tail",
+      "afterLine": "after_line"
+    }
+  },
   "POST /spaces/{spaceId}/deployments/{deploymentId}/cancel": {
     "method": "deployments.cancel",
     "headers": { "Idempotency-Key": "idempotency_key" }
@@ -372,6 +379,55 @@
   },
   "PUT /spaces/{spaceId}/apps/{app}/env": {
     "method": "apps.set_env",
+    "headers": { "Idempotency-Key": "idempotency_key" },
+    "body": {
+      "set": "set",
+      "unset": "unset",
+      "secret": "secret",
+      "secretFlags": "secret_flags",
+      "scope": "scope",
+      "scopeFlags": "scope_flags"
+    }
+  },
+  "GET /spaces/{spaceId}/env": {
+    "method": "space_env.get"
+  },
+  "PUT /spaces/{spaceId}/env": {
+    "method": "space_env.set",
+    "headers": { "Idempotency-Key": "idempotency_key" },
+    "body": {
+      "set": "set",
+      "unset": "unset",
+      "secret": "secret",
+      "secretFlags": "secret_flags",
+      "scope": "scope",
+      "scopeFlags": "scope_flags",
+      "descriptions": "descriptions"
+    }
+  },
+  "GET /spaces/{spaceId}/apps/{app}/mounts": {
+    "method": "apps.list_mounts"
+  },
+  "POST /spaces/{spaceId}/apps/{app}/mounts": {
+    "method": "apps.add_mount",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "PATCH /spaces/{spaceId}/apps/{app}/mounts/{mountId}": {
+    "method": "apps.update_mount",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "DELETE /spaces/{spaceId}/apps/{app}/mounts/{mountId}": {
+    "method": "apps.delete_mount",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "GET /spaces/{spaceId}/apps/{app}/volumes": {
+    "method": "apps.list_volumes"
+  },
+  "GET /spaces/{spaceId}/apps/{app}/build-estimate": {
+    "method": "apps.build_estimate"
+  },
+  "POST /spaces/{spaceId}/apps/{app}/build-cache/purge": {
+    "method": "apps.purge_build_cache",
     "headers": { "Idempotency-Key": "idempotency_key" }
   },
   "GET /spaces/{spaceId}/apps/{app}/domains": {
@@ -442,6 +498,12 @@
     "method": "backups.delete_for_app",
     "headers": { "Idempotency-Key": "idempotency_key" }
   },
+  "GET /spaces/{spaceId}/apps/{app}/backups/{backupId}/download": {
+    "method": "backups.download_for_app"
+  },
+  "GET /spaces/{spaceId}/apps/{app}/backups/{backupId}/log": {
+    "method": "backups.log_for_app"
+  },
   "GET /spaces/{spaceId}/backup-destinations": {
     "method": "backup_destinations.list"
   },
@@ -504,6 +566,10 @@
   },
   "DELETE /spaces/{spaceId}/apps/{app}/backup-policies/{policyId}": {
     "method": "apps.delete_backup_policy",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "POST /spaces/{spaceId}/apps/{app}/backup-policies/{policyId}/run": {
+    "method": "apps.run_backup_policy",
     "headers": { "Idempotency-Key": "idempotency_key" }
   },
   "GET /spaces/{spaceId}/apps/{app}/previews": {

@@ -110,9 +110,10 @@ def sync_detailed(
     | GetSpacesSpaceIdAppsAppEnvResponse403
     | GetSpacesSpaceIdAppsAppEnvResponse404
 ]:
-    """Env key names only.
+    """Env key names with secret flags, scope and timestamps only.
 
-     Env key names only. Requires the `Env` permissions and an API key scope per api-design/01 §2.4.
+     Env key names with secret flags, scope and timestamps only. Requires the `Env` permissions and an
+    API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -151,9 +152,10 @@ def sync(
     | GetSpacesSpaceIdAppsAppEnvResponse404
     | None
 ):
-    """Env key names only.
+    """Env key names with secret flags, scope and timestamps only.
 
-     Env key names only. Requires the `Env` permissions and an API key scope per api-design/01 §2.4.
+     Env key names with secret flags, scope and timestamps only. Requires the `Env` permissions and an
+    API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -186,9 +188,10 @@ async def asyncio_detailed(
     | GetSpacesSpaceIdAppsAppEnvResponse403
     | GetSpacesSpaceIdAppsAppEnvResponse404
 ]:
-    """Env key names only.
+    """Env key names with secret flags, scope and timestamps only.
 
-     Env key names only. Requires the `Env` permissions and an API key scope per api-design/01 §2.4.
+     Env key names with secret flags, scope and timestamps only. Requires the `Env` permissions and an
+    API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -225,9 +228,10 @@ async def asyncio(
     | GetSpacesSpaceIdAppsAppEnvResponse404
     | None
 ):
-    """Env key names only.
+    """Env key names with secret flags, scope and timestamps only.
 
-     Env key names only. Requires the `Env` permissions and an API key scope per api-design/01 §2.4.
+     Env key names with secret flags, scope and timestamps only. Requires the `Env` permissions and an
+    API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.

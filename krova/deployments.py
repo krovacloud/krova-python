@@ -9,6 +9,7 @@ from ._app_platform import call, clean_params, cursor_page, space_path, walk_cur
 from ._generated.types import UNSET
 from ._http import Transport, body_dict
 from .app_models import (
+    BuildLogs,
     CancelDeploymentResult,
     Deployment,
     DeploymentLogs,
@@ -145,6 +146,28 @@ class Deployments:
             params=params,
         )
         return DeploymentLogs.from_dict(data)
+
+    def build_logs(
+        self,
+        deployment_id: str,
+        *,
+        tail: int | None = None,
+        after_line: int | None = None,
+    ) -> BuildLogs:
+        """Read one page of the deployment's build log lines.
+
+        Poll with ``after_line=page.next_after_line`` until ``page.complete``. ``tail`` is the
+        number of recent lines (default 200, max 500) and ``after_line`` starts after that line.
+        A build whose logs are absent or pruned answers 409 ``build_logs_unavailable``.
+        """
+        params = clean_params(tail=tail, afterLine=after_line)
+        data = call(
+            self._transport,
+            "GET",
+            space_path(self._space_id, "deployments", deployment_id, "build-logs"),
+            params=params,
+        )
+        return BuildLogs.from_dict(data)
 
     def cancel(
         self, deployment_id: str, *, idempotency_key: str | None = None

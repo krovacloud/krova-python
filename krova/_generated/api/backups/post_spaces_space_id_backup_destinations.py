@@ -150,12 +150,14 @@ def sync_detailed(
     | PostSpacesSpaceIdBackupDestinationsResponse409
     | PostSpacesSpaceIdBackupDestinationsResponse422
 ]:
-    """Create a custom S3-compatible backup destination (secret never returned; the platform destination is
-    created automatically and cannot be created here).
+    """Create a custom S3-compatible backup destination (secrets never returned; encryption none|age, age
+    generates and escrows an age key and returns its fingerprint; the platform destination is created
+    automatically and cannot be created here).
 
-     Create a custom S3-compatible backup destination (secret never returned; the platform destination is
-    created automatically and cannot be created here). Requires the `Backups` permissions and an API key
-    scope per api-design/01 §2.4.
+     Create a custom S3-compatible backup destination (secrets never returned; encryption none|age, age
+    generates and escrows an age key and returns its fingerprint; the platform destination is created
+    automatically and cannot be created here). Requires the `Backups` permissions and an API key scope
+    per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -196,12 +198,14 @@ def sync(
     | PostSpacesSpaceIdBackupDestinationsResponse422
     | None
 ):
-    """Create a custom S3-compatible backup destination (secret never returned; the platform destination is
-    created automatically and cannot be created here).
+    """Create a custom S3-compatible backup destination (secrets never returned; encryption none|age, age
+    generates and escrows an age key and returns its fingerprint; the platform destination is created
+    automatically and cannot be created here).
 
-     Create a custom S3-compatible backup destination (secret never returned; the platform destination is
-    created automatically and cannot be created here). Requires the `Backups` permissions and an API key
-    scope per api-design/01 §2.4.
+     Create a custom S3-compatible backup destination (secrets never returned; encryption none|age, age
+    generates and escrows an age key and returns its fingerprint; the platform destination is created
+    automatically and cannot be created here). Requires the `Backups` permissions and an API key scope
+    per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -236,12 +240,14 @@ async def asyncio_detailed(
     | PostSpacesSpaceIdBackupDestinationsResponse409
     | PostSpacesSpaceIdBackupDestinationsResponse422
 ]:
-    """Create a custom S3-compatible backup destination (secret never returned; the platform destination is
-    created automatically and cannot be created here).
+    """Create a custom S3-compatible backup destination (secrets never returned; encryption none|age, age
+    generates and escrows an age key and returns its fingerprint; the platform destination is created
+    automatically and cannot be created here).
 
-     Create a custom S3-compatible backup destination (secret never returned; the platform destination is
-    created automatically and cannot be created here). Requires the `Backups` permissions and an API key
-    scope per api-design/01 §2.4.
+     Create a custom S3-compatible backup destination (secrets never returned; encryption none|age, age
+    generates and escrows an age key and returns its fingerprint; the platform destination is created
+    automatically and cannot be created here). Requires the `Backups` permissions and an API key scope
+    per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -280,12 +286,14 @@ async def asyncio(
     | PostSpacesSpaceIdBackupDestinationsResponse422
     | None
 ):
-    """Create a custom S3-compatible backup destination (secret never returned; the platform destination is
-    created automatically and cannot be created here).
+    """Create a custom S3-compatible backup destination (secrets never returned; encryption none|age, age
+    generates and escrows an age key and returns its fingerprint; the platform destination is created
+    automatically and cannot be created here).
 
-     Create a custom S3-compatible backup destination (secret never returned; the platform destination is
-    created automatically and cannot be created here). Requires the `Backups` permissions and an API key
-    scope per api-design/01 §2.4.
+     Create a custom S3-compatible backup destination (secrets never returned; encryption none|age, age
+    generates and escrows an age key and returns its fingerprint; the platform destination is created
+    automatically and cannot be created here). Requires the `Backups` permissions and an API key scope
+    per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.

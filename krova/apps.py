@@ -6,7 +6,14 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from ._app_platform import call, clean_params, cursor_page, space_path, walk_cursor
+from ._app_platform import (
+    call,
+    clean_params,
+    cursor_page,
+    env_write_body,
+    space_path,
+    walk_cursor,
+)
 from ._generated.types import UNSET, Unset
 from ._http import Transport, body_dict
 from .app_models import (
@@ -15,6 +22,7 @@ from .app_models import (
     AppBackup,
     AppDomain,
     AppLogs,
+    AppMount,
     AppPage,
     AppPort,
     AppPowerResult,
@@ -24,6 +32,8 @@ from .app_models import (
     BackupPolicy,
     BackupQueued,
     BackupRestoreResult,
+    BuildCachePurgeResult,
+    BuildEstimate,
     DatabaseCredentials,
     DatabaseExternalAccess,
     DatabaseLink,
@@ -351,14 +361,26 @@ class Apps:
         *,
         set: Mapping[str, str] | None = None,
         unset: Sequence[str] | None = None,
+        secret: bool | None = None,
+        secret_flags: Mapping[str, bool] | None = None,
+        scope: str | None = None,
+        scope_flags: Mapping[str, str] | None = None,
         idempotency_key: str | None = None,
     ) -> EnvUpdateResult:
-        """Merge env changes: set or unset keys; values are never returned."""
-        body: dict[str, Any] = {}
-        if set is not None:
-            body["set"] = dict(set)
-        if unset is not None:
-            body["unset"] = list(unset)
+        """Merge env changes: set/unset keys and edit secret/scope flags; values are never returned.
+
+        ``secret=True`` marks every key in ``set`` secret; ``scope`` (``runtime``, ``build`` or
+        ``both``) sets the scope for every key in ``set`` unless ``scope_flags`` overrides it per
+        key. ``secret_flags`` and ``scope_flags`` edit existing keys without sending a value.
+        """
+        body = env_write_body(
+            set=set,
+            unset=unset,
+            secret=secret,
+            secret_flags=secret_flags,
+            scope=scope,
+            scope_flags=scope_flags,
+        )
         data = call(
             self._transport,
             "PUT",
@@ -375,6 +397,149 @@ class Apps:
     ) -> EnvUpdateResult:
         """Remove one or more env keys."""
         return self.set_env(app_id, unset=list(keys), idempotency_key=idempotency_key)
+
+    # ── Mounts, volumes and build ────────────────────────────────────────
+
+    def list_mounts(self, app_id: str) -> list[AppMount]:
+        """List an app's mounts: named volumes, data directories and inline files."""
+        data = call(self._transport, "GET", self._path(app_id, "mounts"))
+        return [
+            AppMount.from_dict(entry)
+            for entry in (data.get("items") or [])
+            if isinstance(entry, Mapping)
+        ]
+
+    get_mounts = list_mounts
+
+    def add_mount(
+        self,
+        app_id: str,
+        *,
+        kind: str,
+        mount_path: str,
+        name: str | None = None,
+        path: str | None = None,
+        host_path: str | None = None,
+        content: str | None = None,
+        read_only: bool | None = None,
+        size_limit_mb: int | None = None,
+        revision: int | None = None,
+        idempotency_key: str | None = None,
+    ) -> AppMount:
+        """Add a mount (``volume``, ``bind`` directory or ``file``); it applies on the next deploy.
+
+        A volume takes ``name``; a directory takes ``path`` (or ``host_path``) under the app's
+        data area; a file takes ``path`` (or ``name``) and ``content``.
+        """
+        body = body_dict(
+            kind=kind,
+            mount_path=mount_path,
+            name=UNSET if name is None else name,
+            path=UNSET if path is None else path,
+            host_path=UNSET if host_path is None else host_path,
+            content=UNSET if content is None else content,
+            read_only=UNSET if read_only is None else read_only,
+            size_limit_mb=UNSET if size_limit_mb is None else size_limit_mb,
+            revision=UNSET if revision is None else revision,
+        )
+        data = call(
+            self._transport,
+            "POST",
+            self._path(app_id, "mounts"),
+            body=body,
+            idempotency_key=idempotency_key,
+        )
+        raw = data.get("mount") if isinstance(data, Mapping) else None
+        return AppMount.from_dict(raw if isinstance(raw, Mapping) else data)
+
+    def update_mount(
+        self,
+        app_id: str,
+        mount_id: str,
+        *,
+        kind: str | None | Any = UNSET,
+        mount_path: str | None | Any = UNSET,
+        name: str | None | Any = UNSET,
+        path: str | None | Any = UNSET,
+        host_path: str | None | Any = UNSET,
+        content: str | None | Any = UNSET,
+        read_only: bool | None | Any = UNSET,
+        size_limit_mb: int | None | Any = UNSET,
+        revision: int | None | Any = UNSET,
+        idempotency_key: str | None = None,
+    ) -> AppMount:
+        """Update a mount; omitted fields keep their value and ``kind`` is immutable."""
+        body = body_dict(
+            kind=kind,
+            mount_path=mount_path,
+            name=name,
+            path=path,
+            host_path=host_path,
+            content=content,
+            read_only=read_only,
+            size_limit_mb=size_limit_mb,
+            revision=revision,
+        )
+        data = call(
+            self._transport,
+            "PATCH",
+            self._path(app_id, "mounts", mount_id),
+            body=body,
+            idempotency_key=idempotency_key,
+        )
+        raw = data.get("mount") if isinstance(data, Mapping) else None
+        return AppMount.from_dict(raw if isinstance(raw, Mapping) else data)
+
+    def delete_mount(
+        self,
+        app_id: str,
+        mount_id: str,
+        *,
+        confirm: bool = False,
+        revision: int | None = None,
+        idempotency_key: str | None = None,
+    ) -> Deleted:
+        """Remove a mount and its data. Send ``confirm=True`` to confirm the deletion."""
+        body = body_dict(
+            confirm=confirm,
+            revision=UNSET if revision is None else revision,
+        )
+        data = call(
+            self._transport,
+            "DELETE",
+            self._path(app_id, "mounts", mount_id),
+            body=body,
+            idempotency_key=idempotency_key,
+        )
+        return Deleted.from_dict(data)
+
+    remove_mount = delete_mount
+
+    def list_volumes(self, app_id: str) -> list[AppMount]:
+        """List the app's named volumes with their backup-policy pointers."""
+        data = call(self._transport, "GET", self._path(app_id, "volumes"))
+        return [
+            AppMount.from_dict(entry)
+            for entry in (data.get("items") or [])
+            if isinstance(entry, Mapping)
+        ]
+
+    def build_estimate(self, app_id: str) -> BuildEstimate:
+        """Build memory estimate for the app's repository and the workspace build-cap state."""
+        data = call(self._transport, "GET", self._path(app_id, "build-estimate"))
+        return BuildEstimate.from_dict(data)
+
+    def purge_build_cache(
+        self, app_id: str, *, idempotency_key: str | None = None
+    ) -> BuildCachePurgeResult:
+        """Clean the app's saved build cache on every app-platform host."""
+        data = call(
+            self._transport,
+            "POST",
+            self._path(app_id, "build-cache", "purge"),
+            idempotency_key=idempotency_key,
+        )
+        return BuildCachePurgeResult.from_dict(data)
 
     # ── Logs, ports, restores and quick tunnel ───────────────────────────
 
@@ -743,6 +908,18 @@ class Apps:
             idempotency_key=idempotency_key,
         )
         return Deleted.from_dict(data)
+
+    def run_backup_policy(
+        self, app_id: str, policy_id: str, *, idempotency_key: str | None = None
+    ) -> BackupQueued:
+        """Queue a backup from a backup policy now; its schedule is unchanged."""
+        data = call(
+            self._transport,
+            "POST",
+            self._path(app_id, "backup-policies", policy_id, "run"),
+            idempotency_key=idempotency_key,
+        )
+        return BackupQueued.from_dict(data)
 
     # ── Previews ──────────────────────────────────────────────────────────
 

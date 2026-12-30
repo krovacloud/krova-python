@@ -11,14 +11,20 @@ from test_cubes import json_response, make_client
 from krova import (
     AccessToken,
     App,
+    AppBackupDownload,
+    AppBackupLog,
+    AppMount,
     AppPage,
     AppPreviewCreated,
     BackupDestination,
     BackupPolicy,
+    BuildEstimate,
+    BuildLogs,
     DatabaseCredentials,
     KrovaError,
     Project,
     Schedule,
+    SpaceEnvResponse,
     SpendCap,
     Template,
     Usage,
@@ -370,7 +376,15 @@ def test_apps_env_domains_and_usage():
     env_body = {
         "appId": "app_1",
         "revision": 3,
-        "keys": [{"key": "DATABASE_URL", "secret": True, "updatedAt": "2026-12-29T09:00:00.000Z"}],
+        "keys": [
+            {
+                "key": "DATABASE_URL",
+                "secret": True,
+                "scope": "runtime",
+                "updatedAt": "2026-12-29T09:00:00.000Z",
+            }
+        ],
+        "redeployRequired": True,
     }
     update_body = {
         "appId": "app_1",
@@ -409,7 +423,14 @@ def test_apps_env_domains_and_usage():
 
     env = client.apps.env("app_1")
     changed = client.apps.set_env(
-        "app_1", set={"API_KEY": "x"}, unset=["OLD"], idempotency_key="e1"
+        "app_1",
+        set={"API_KEY": "x"},
+        unset=["OLD"],
+        secret=True,
+        secret_flags={"OLD": False},
+        scope="both",
+        scope_flags={"DATABASE_URL": "build"},
+        idempotency_key="e1",
     )
     unset = client.apps.unset_env("app_1", "OLD")
     domains = client.apps.list_domains("app_1")
@@ -418,12 +439,20 @@ def test_apps_env_domains_and_usage():
     verified = client.apps.verify_domain("app_1", "dom_1")
     app_usage = client.apps.usage("app_1", month="2026-12")
 
-    assert env.keys[0].key == "DATABASE_URL"
+    assert env.keys[0].key == "DATABASE_URL" and env.keys[0].scope == "runtime"
+    assert env.redeploy_required is True
     assert changed.redeploy_required is True and unset.applied == update_body["applied"]
     assert domains[0].hostname == "api.example.com" and added.kind == "custom"
     assert removed.id == "dom_1" and verified.status == "pending"
     assert app_usage.period == "2026-12"
-    assert json.loads(rec.requests[1].content) == {"set": {"API_KEY": "x"}, "unset": ["OLD"]}
+    assert json.loads(rec.requests[1].content) == {
+        "set": {"API_KEY": "x"},
+        "unset": ["OLD"],
+        "secret": True,
+        "secretFlags": {"OLD": False},
+        "scope": "both",
+        "scopeFlags": {"DATABASE_URL": "build"},
+    }
     assert json.loads(rec.requests[2].content) == {"unset": ["OLD"]}
     assert rec.requests[1].url.path == f"{API}/apps/app_1/env"
     assert rec.requests[3].url.path == f"{API}/apps/app_1/domains"
@@ -1230,7 +1259,7 @@ def test_error_mapping_keeps_code_and_status():
     assert caught.value.body["requiredScope"] == "apps:write"
 
 
-def test_space_and_pricing_expose_the_app_platform_fields():
+def test_space_and_pricing_keep_the_app_platform_fields_in_additional_properties():
     space = {
         "id": "spc_1",
         "name": "Apps",
@@ -1290,11 +1319,11 @@ def test_space_and_pricing_expose_the_app_platform_fields():
     got = client.get_space()
     card = client.catalog.pricing()
 
-    assert got.product_mode == "app_platform"
-    assert got.cube.id == "cub_1" and got.cube.sold.ram_mb == 4096
-    assert card.app_platform.plan.base_usd_month == 5
-    assert card.app_platform.overage.vcpu_per_hour == 0.0043
-    assert card.app_platform.spend_cap.alerts_pct == [50, 80, 100]
+    assert got["productMode"] == "app_platform"
+    assert got["cube"]["id"] == "cub_1" and got["cube"]["sold"]["ramMb"] == 4096
+    assert card["appPlatform"]["plan"]["baseUsdMonth"] == 5
+    assert card["appPlatform"]["overage"]["vcpuPerHour"] == 0.0043
+    assert card["appPlatform"]["spendCap"]["alertsPct"] == [50, 80, 100]
     assert rec.requests[0].url.path == "/api/v1/space"
     assert rec.requests[1].url.path == "/api/v1/pricing"
 
@@ -1307,3 +1336,212 @@ def test_models_keep_unknown_fields_readable():
 
     assert app.additional_properties["futureField"] == {"nested": 1}
     assert app.future_flag is True
+
+
+def test_app_mounts_volumes_build_estimate_and_cache_purge():
+    mount = {
+        "id": "mnt_1",
+        "appId": "app_1",
+        "kind": "volume",
+        "name": "data",
+        "mountPath": "/data",
+        "hostPath": None,
+        "content": None,
+        "readOnly": False,
+        "sizeLimitMb": 1024,
+        "backup": {"enabled": True, "lastRunAt": None, "policyId": "pol_1"},
+        "createdAt": "2026-12-29T09:00:00.000Z",
+        "updatedAt": "2026-12-29T09:00:00.000Z",
+    }
+    estimate = {
+        "availableMb": 6144,
+        "buildLease": {"vcpu": 4, "ramMb": 8192, "diskGb": 40},
+        "detected": {"builder": "railpack", "framework": "node", "lockfileMb": 0.5},
+        "estimateMb": 1800,
+        "note": "Estimated from the lockfile.",
+        "source": "table",
+        "version": 1,
+        "capState": {
+            "appActive": 0,
+            "workspaceActive": 1,
+            "appLimit": 1,
+            "workspaceLimit": 3,
+            "cacheAvailable": True,
+        },
+    }
+    client, rec = make_client(
+        json_response(200, {"items": [mount], "nextCursor": None}),
+        json_response(201, {"mount": mount}),
+        json_response(200, {"mount": {**mount, "readOnly": True}}),
+        json_response(200, {"deleted": True, "id": "mnt_1"}),
+        json_response(200, {"items": [mount], "nextCursor": None}),
+        json_response(200, estimate),
+        json_response(202, {"appId": "app_1", "state": "purging", "jobId": "job_1"}),
+        json_response(200, {"purged": False, "reason": "no_cache"}),
+    )
+
+    mounts = client.apps.list_mounts("app_1")
+    added = client.apps.add_mount(
+        "app_1",
+        kind="volume",
+        mount_path="/data",
+        name="data",
+        size_limit_mb=1024,
+        revision=3,
+        idempotency_key="m1",
+    )
+    updated = client.apps.update_mount("app_1", "mnt_1", read_only=True, idempotency_key="m2")
+    removed = client.apps.delete_mount("app_1", "mnt_1", confirm=True, revision=4)
+    volumes = client.apps.list_volumes("app_1")
+    got_estimate = client.apps.build_estimate("app_1")
+    purged = client.apps.purge_build_cache("app_1", idempotency_key="c1")
+    no_cache = client.apps.purge_build_cache("app_1")
+
+    assert isinstance(mounts[0], AppMount) and mounts[0].mount_path == "/data"
+    assert mounts[0].backup.policy_id == "pol_1"
+    assert added.id == "mnt_1" and updated.read_only is True
+    assert removed.deleted is True and removed.id == "mnt_1"
+    assert volumes[0].name == "data" and volumes[0].size_limit_mb == 1024
+    assert isinstance(got_estimate, BuildEstimate)
+    assert got_estimate.estimate_mb == 1800 and got_estimate.cap_state["cacheAvailable"] is True
+    assert purged.state == "purging" and purged.job_id == "job_1"
+    assert no_cache.purged is False and no_cache.reason == "no_cache"
+    assert rec.requests[1].url.path == f"{API}/apps/app_1/mounts"
+    assert rec.requests[1].headers["idempotency-key"] == "m1"
+    assert json.loads(rec.requests[1].content) == {
+        "kind": "volume",
+        "mountPath": "/data",
+        "name": "data",
+        "sizeLimitMb": 1024,
+        "revision": 3,
+    }
+    assert rec.requests[2].method == "PATCH"
+    assert rec.requests[2].url.path == f"{API}/apps/app_1/mounts/mnt_1"
+    assert json.loads(rec.requests[2].content) == {"readOnly": True}
+    assert rec.requests[3].method == "DELETE"
+    assert json.loads(rec.requests[3].content) == {"confirm": True, "revision": 4}
+    assert rec.requests[4].url.path == f"{API}/apps/app_1/volumes"
+    assert rec.requests[5].url.path == f"{API}/apps/app_1/build-estimate"
+    assert rec.requests[6].url.path == f"{API}/apps/app_1/build-cache/purge"
+    assert rec.requests[6].headers["idempotency-key"] == "c1"
+
+
+def test_deployments_build_logs_page():
+    page = {
+        "deploymentId": "dp_1",
+        "buildId": "bld_1",
+        "stream": "build",
+        "lines": [
+            {"line": 1, "at": "2026-12-29T09:00:05.000Z", "text": "step 1/4"},
+            {"line": 2, "at": "2026-12-29T09:00:06.000Z", "text": "done"},
+        ],
+        "truncated": False,
+        "nextAfterLine": 2,
+        "totalBytes": 14,
+        "complete": True,
+        "retentionHours": 720,
+    }
+    client, rec = make_client(json_response(200, page))
+
+    logs = client.deployments.build_logs("dp_1", tail=50, after_line=1)
+
+    assert isinstance(logs, BuildLogs) and logs.build_id == "bld_1"
+    assert [line.text for line in logs.lines] == ["step 1/4", "done"]
+    assert logs.next_after_line == 2 and logs.retention_hours == 720
+    assert rec.requests[0].url.path == f"{API}/deployments/dp_1/build-logs"
+    assert dict(rec.requests[0].url.params) == {"tail": "50", "afterLine": "1"}
+
+
+def test_shared_space_env_get_set_and_unset():
+    key = {
+        "key": "SHARED",
+        "scope": "both",
+        "secret": True,
+        "description": "Used by every app",
+        "updatedAt": "2026-12-29T09:00:00.000Z",
+    }
+    env_body = {"spaceId": "spc_1", "keys": [key], "redeployRequired": True}
+    update_body = {
+        "spaceId": "spc_1",
+        "applied": {"set": ["SHARED"], "unset": ["OLD"]},
+        "keys": [key],
+        "redeployRequired": True,
+    }
+    client, rec = make_client(
+        json_response(200, env_body),
+        json_response(200, update_body),
+        json_response(200, update_body),
+    )
+
+    got = client.space_env.get()
+    changed = client.space_env.set(
+        set={"SHARED": "value"},
+        unset=["OLD"],
+        secret=True,
+        secret_flags={"SHARED": False},
+        scope="both",
+        scope_flags={"SHARED": "build"},
+        descriptions={"SHARED": "Used by every app"},
+        idempotency_key="se1",
+    )
+    unset = client.space_env.unset("OLD")
+
+    assert isinstance(got, SpaceEnvResponse) and got.space_id == "spc_1"
+    assert got.keys[0].scope == "both" and got.keys[0].description == "Used by every app"
+    assert got.redeploy_required is True
+    assert changed.applied == {"set": ["SHARED"], "unset": ["OLD"]}
+    assert unset.redeploy_required is True
+    assert rec.requests[0].url.path == f"{API}/env"
+    assert rec.requests[1].method == "PUT" and rec.requests[1].url.path == f"{API}/env"
+    assert rec.requests[1].headers["idempotency-key"] == "se1"
+    assert json.loads(rec.requests[1].content) == {
+        "set": {"SHARED": "value"},
+        "unset": ["OLD"],
+        "secret": True,
+        "secretFlags": {"SHARED": False},
+        "scope": "both",
+        "scopeFlags": {"SHARED": "build"},
+        "descriptions": {"SHARED": "Used by every app"},
+    }
+    assert json.loads(rec.requests[2].content) == {"unset": ["OLD"]}
+
+
+def test_app_backup_download_log_and_policy_run():
+    download = {
+        "url": "https://storage.example.com/backup?sig=1",
+        "expiresAt": "2026-12-29T10:00:00.000Z",
+        "filename": "api-20261229.tar.gz",
+        "sizeBytes": 4096,
+        "destinationKind": "platform",
+    }
+    log = {
+        "backupId": "bak_1",
+        "lines": [
+            {
+                "sequence": 1,
+                "level": "info",
+                "message": "Backup completed",
+                "createdAt": "2026-12-29T09:00:05.000Z",
+            }
+        ],
+    }
+    queued = {"backupId": "bak_2", "id": "bak_2", "status": "queued"}
+    client, rec = make_client(
+        json_response(200, download),
+        json_response(200, log),
+        json_response(202, queued),
+    )
+
+    link = client.backups.download_for_app("app_1", "bak_1")
+    lines = client.backups.log_for_app("app_1", "bak_1")
+    run = client.apps.run_backup_policy("app_1", "pol_1", idempotency_key="rp1")
+
+    assert isinstance(link, AppBackupDownload)
+    assert link.filename == "api-20261229.tar.gz" and link.size_bytes == 4096
+    assert isinstance(lines, AppBackupLog) and lines.lines[0].message == "Backup completed"
+    assert run.id == "bak_2" and run.backup_id == "bak_2" and run.status == "queued"
+    assert rec.requests[0].url.path == f"{API}/apps/app_1/backups/bak_1/download"
+    assert rec.requests[1].url.path == f"{API}/apps/app_1/backups/bak_1/log"
+    assert rec.requests[2].method == "POST"
+    assert rec.requests[2].url.path == f"{API}/apps/app_1/backup-policies/pol_1/run"
+    assert rec.requests[2].headers["idempotency-key"] == "rp1"

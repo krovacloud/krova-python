@@ -29,6 +29,7 @@ from .previews import Previews
 from .projects import Projects
 from .schedules import Schedules
 from .snapshots import Snapshots
+from .space_env import SpaceEnv
 from .tcp_mappings import TcpMappings
 from .templates import Templates
 from .webhooks import Webhooks
@@ -104,10 +105,10 @@ class Krova:
     Resources hang off the client: ``cubes``, ``pool``, ``domains``, ``previews``, ``tcp_mappings``,
     ``snapshots``, ``templates``, ``backups``, ``backup_shares``, ``backup_destinations``,
     ``imports``, ``webhooks`` and ``catalog``, plus ``get_space()``. On an app-platform Space use
-    ``apps``, ``deployments``, ``projects``, ``databases``, ``schedules`` and ``usage`` (also
-    ``billing``). The Cube-level ones take the Cube's id. Commands and files run through a Cube's
-    SSH connection: ``client.cubes.connect(...)`` returns a ``CubeShell`` with ``run`` and
-    ``files``.
+    ``apps``, ``space_env``, ``deployments``, ``projects``, ``databases``, ``schedules`` and
+    ``usage`` (also ``billing``). The Cube-level ones take the Cube's id. Commands and files run
+    through a Cube's SSH connection: ``client.cubes.connect(...)`` returns a ``CubeShell`` with
+    ``run`` and ``files``.
     """
 
     cubes: Cubes
@@ -124,6 +125,7 @@ class Krova:
     webhooks: Webhooks
     catalog: Catalog
     apps: Apps
+    space_env: SpaceEnv
     deployments: Deployments
     projects: Projects
     databases: Databases
@@ -178,6 +180,7 @@ class Krova:
         self.webhooks = Webhooks(self._transport, resolved_space)
         self.catalog = Catalog(self._transport)
         self.apps = Apps(self._transport, resolved_space)
+        self.space_env = SpaceEnv(self._transport, resolved_space)
         self.deployments = Deployments(self._transport, resolved_space)
         self.projects = Projects(self._transport, resolved_space)
         self.databases = Databases(self._transport, resolved_space)

@@ -167,10 +167,15 @@ class AppPort(_Model):
 
 @dataclass(frozen=True)
 class EnvKey(_Model):
-    """One env key on an app: its name, whether it is secret and when it changed, never a value."""
+    """One env key: its name, whether it is secret, its scope and when it changed, never a value.
+
+    ``scope`` is ``runtime`` (serving container), ``build`` (build inputs only) or ``both``.
+    """
 
     key: str | None = None
     secret: bool | None = None
+    scope: str | None = None
+    description: str | None = None
     updated_at: str | None = None
 
     @classmethod
@@ -264,9 +269,35 @@ class EnvResponse(_Model):
     app_id: str | None = None
     revision: int | None = None
     keys: list[EnvKey] = field(default_factory=list)
+    redeploy_required: bool | None = None
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any] | None) -> EnvResponse:
+        return _parse(cls, data, {"keys": _list_of(EnvKey)})
+
+
+@dataclass(frozen=True)
+class SpaceEnvResponse(_Model):
+    """Workspace-shared env key names, flags, scopes and timestamps, never values."""
+
+    space_id: str | None = None
+    keys: list[EnvKey] = field(default_factory=list)
+    redeploy_required: bool | None = None
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> SpaceEnvResponse:
+        return _parse(cls, data, {"keys": _list_of(EnvKey)})
+
+
+@dataclass(frozen=True)
+class SpaceEnvUpdateResult(_Model):
+    space_id: str | None = None
+    applied: dict[str, Any] | None = None
+    keys: list[EnvKey] = field(default_factory=list)
+    redeploy_required: bool | None = None
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> SpaceEnvUpdateResult:
         return _parse(cls, data, {"keys": _list_of(EnvKey)})
 
 
@@ -280,6 +311,74 @@ class EnvUpdateResult(_Model):
     @classmethod
     def from_dict(cls, data: Mapping[str, Any] | None) -> EnvUpdateResult:
         return _parse(cls, data, {"keys": _list_of(EnvKey)})
+
+
+@dataclass(frozen=True)
+class AppMountBackup(_Model):
+    """The backup policy attached to an app's named volume."""
+
+    enabled: bool | None = None
+    last_run_at: str | None = None
+    policy_id: str | None = None
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> AppMountBackup:
+        return _parse(cls, data)
+
+
+@dataclass(frozen=True)
+class AppMount(_Model):
+    """One app mount: a Docker named volume, a data directory or an inline file."""
+
+    id: str | None = None
+    app_id: str | None = None
+    kind: str | None = None
+    name: str | None = None
+    mount_path: str | None = None
+    host_path: str | None = None
+    content: str | None = None
+    read_only: bool | None = None
+    size_limit_mb: int | None = None
+    backup: AppMountBackup | None = None
+    created_at: str | None = None
+    updated_at: str | None = None
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> AppMount:
+        return _parse(cls, data, {"backup": _model_of(AppMountBackup)})
+
+
+@dataclass(frozen=True)
+class BuildEstimate(_Model):
+    """Build memory estimate for an app's repository and the workspace build-cap state."""
+
+    available_mb: int | None = None
+    build_lease: dict[str, Any] | None = None
+    detected: dict[str, Any] | None = None
+    estimate_mb: int | None = None
+    note: str | None = None
+    source: str | None = None
+    version: int | None = None
+    cap_state: dict[str, Any] | None = None
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> BuildEstimate:
+        return _parse(cls, data)
+
+
+@dataclass(frozen=True)
+class BuildCachePurgeResult(_Model):
+    """The answer of the build-cache purge route: queued (``purging``) or nothing to clean."""
+
+    app_id: str | None = None
+    state: str | None = None
+    job_id: str | None = None
+    purged: bool | None = None
+    reason: str | None = None
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> BuildCachePurgeResult:
+        return _parse(cls, data)
 
 
 @dataclass(frozen=True)
@@ -448,6 +547,25 @@ class AppLogs(_Model):
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any] | None) -> AppLogs:
+        return _parse(cls, data, {"lines": _list_of(DeploymentLogLine)})
+
+
+@dataclass(frozen=True)
+class BuildLogs(_Model):
+    """One page of a deployment's build log lines, numbered from the start of the build."""
+
+    deployment_id: str | None = None
+    build_id: str | None = None
+    stream: str | None = None
+    lines: list[DeploymentLogLine] = field(default_factory=list)
+    truncated: bool | None = None
+    next_after_line: int | None = None
+    total_bytes: int | None = None
+    complete: bool | None = None
+    retention_hours: float | None = None
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> BuildLogs:
         return _parse(cls, data, {"lines": _list_of(DeploymentLogLine)})
 
 
@@ -903,12 +1021,52 @@ class AppBackup(_Model):
 
 @dataclass(frozen=True)
 class BackupQueued(_Model):
+    id: str | None = None
     backup_id: str | None = None
     status: str | None = None
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any] | None) -> BackupQueued:
         return _parse(cls, data)
+
+
+@dataclass(frozen=True)
+class AppBackupDownload(_Model):
+    """A short-lived download URL for a succeeded app backup."""
+
+    url: str | None = None
+    expires_at: str | None = None
+    filename: str | None = None
+    size_bytes: int | None = None
+    destination_kind: str | None = None
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> AppBackupDownload:
+        return _parse(cls, data)
+
+
+@dataclass(frozen=True)
+class BackupLogLine(_Model):
+    sequence: int | None = None
+    level: str | None = None
+    message: str | None = None
+    created_at: str | None = None
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> BackupLogLine:
+        return _parse(cls, data)
+
+
+@dataclass(frozen=True)
+class AppBackupLog(_Model):
+    """Run log lines for an app backup job."""
+
+    backup_id: str | None = None
+    lines: list[BackupLogLine] = field(default_factory=list)
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> AppBackupLog:
+        return _parse(cls, data, {"lines": _list_of(BackupLogLine)})
 
 
 @dataclass(frozen=True)

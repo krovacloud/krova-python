@@ -73,6 +73,8 @@ from ._generated.types import UNSET
 from ._http import Transport, body_dict, complete_page
 from .app_models import (
     AppBackup,
+    AppBackupDownload,
+    AppBackupLog,
     BackupDestination,
     BackupDestinationTestResult,
     BackupQueued,
@@ -290,6 +292,28 @@ class Backups:
         return BackupRestoreResult.from_dict(data)
 
     restore_app = restore_for_app
+
+    def download_for_app(self, app_id: str, backup_id: str) -> AppBackupDownload:
+        """Get a short-lived download URL for a succeeded app backup."""
+        data = call(
+            self._transport,
+            "GET",
+            space_path(self._space_id, "apps", app_id, "backups", backup_id, "download"),
+        )
+        return AppBackupDownload.from_dict(data)
+
+    download_app = download_for_app
+
+    def log_for_app(self, app_id: str, backup_id: str) -> AppBackupLog:
+        """Read the run log lines of an app backup job."""
+        data = call(
+            self._transport,
+            "GET",
+            space_path(self._space_id, "apps", app_id, "backups", backup_id, "log"),
+        )
+        return AppBackupLog.from_dict(data)
+
+    log_app = log_for_app
 
     def share(
         self,

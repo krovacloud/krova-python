@@ -170,10 +170,12 @@ def sync_detailed(
     | PostSpacesSpaceIdAppsAppBackupsBackupIdRestoreResponse409
     | PostSpacesSpaceIdAppsAppBackupsBackupIdRestoreResponse422
 ]:
-    """Restore a backup (confirm: restore).
+    """Restore a backup (confirm: restore). A safety backup of the current data is taken first; the restore
+    stops if that safety copy fails.
 
-     Restore a backup (confirm: restore). Requires the `Backups` permissions and an API key scope per
-    api-design/01 §2.4.
+     Restore a backup (confirm: restore). A safety backup of the current data is taken first; the restore
+    stops if that safety copy fails. Requires the `Backups` permissions and an API key scope per api-
+    design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -220,10 +222,12 @@ def sync(
     | PostSpacesSpaceIdAppsAppBackupsBackupIdRestoreResponse422
     | None
 ):
-    """Restore a backup (confirm: restore).
+    """Restore a backup (confirm: restore). A safety backup of the current data is taken first; the restore
+    stops if that safety copy fails.
 
-     Restore a backup (confirm: restore). Requires the `Backups` permissions and an API key scope per
-    api-design/01 §2.4.
+     Restore a backup (confirm: restore). A safety backup of the current data is taken first; the restore
+    stops if that safety copy fails. Requires the `Backups` permissions and an API key scope per api-
+    design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -264,10 +268,12 @@ async def asyncio_detailed(
     | PostSpacesSpaceIdAppsAppBackupsBackupIdRestoreResponse409
     | PostSpacesSpaceIdAppsAppBackupsBackupIdRestoreResponse422
 ]:
-    """Restore a backup (confirm: restore).
+    """Restore a backup (confirm: restore). A safety backup of the current data is taken first; the restore
+    stops if that safety copy fails.
 
-     Restore a backup (confirm: restore). Requires the `Backups` permissions and an API key scope per
-    api-design/01 §2.4.
+     Restore a backup (confirm: restore). A safety backup of the current data is taken first; the restore
+    stops if that safety copy fails. Requires the `Backups` permissions and an API key scope per api-
+    design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -312,10 +318,12 @@ async def asyncio(
     | PostSpacesSpaceIdAppsAppBackupsBackupIdRestoreResponse422
     | None
 ):
-    """Restore a backup (confirm: restore).
+    """Restore a backup (confirm: restore). A safety backup of the current data is taken first; the restore
+    stops if that safety copy fails.
 
-     Restore a backup (confirm: restore). Requires the `Backups` permissions and an API key scope per
-    api-design/01 §2.4.
+     Restore a backup (confirm: restore). A safety backup of the current data is taken first; the restore
+    stops if that safety copy fails. Requires the `Backups` permissions and an API key scope per api-
+    design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.

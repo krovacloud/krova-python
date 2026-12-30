@@ -22,9 +22,6 @@ from ._generated.models.dns_record import DnsRecord
 from ._generated.models.dns_record_status import DnsRecordStatus
 from ._generated.models.domain import Domain
 from ._generated.models.get_pricing_response_200 import GetPricingResponse200 as Pricing
-from ._generated.models.get_pricing_response_200_app_platform import (
-    GetPricingResponse200AppPlatform as AppPlatformPricing,
-)
 from ._generated.models.get_spaces_space_id_backup_shares_response_200 import (
     GetSpacesSpaceIdBackupSharesResponse200 as BackupShareList,
 )
@@ -92,7 +89,6 @@ from ._generated.models.put_spaces_space_id_pool_response_200 import (
 from ._generated.models.region import Region
 from ._generated.models.snapshot import Snapshot
 from ._generated.models.space import Space
-from ._generated.models.space_cube_type_0 import SpaceCubeType0 as SpaceCube
 from ._generated.models.tcp_mapping import TcpMapping
 from ._generated.models.webhook import Webhook
 from ._generated.models.webhook_delivery import WebhookDelivery
@@ -100,7 +96,11 @@ from .app_models import (
     AccessToken,
     App,
     AppBackup,
+    AppBackupDownload,
+    AppBackupLog,
     AppDomain,
+    AppMount,
+    AppMountBackup,
     AppPage,
     AppPowerResult,
     AppPreview,
@@ -109,9 +109,13 @@ from .app_models import (
     AppUsage,
     BackupDestination,
     BackupDestinationTestResult,
+    BackupLogLine,
     BackupPolicy,
     BackupQueued,
     BackupRestoreResult,
+    BuildCachePurgeResult,
+    BuildEstimate,
+    BuildLogs,
     CancelDeploymentResult,
     CubeCapacity,
     CubeCapacityChange,
@@ -141,6 +145,8 @@ from .app_models import (
     Schedule,
     ScheduleRun,
     ScheduleRunQueued,
+    SpaceEnvResponse,
+    SpaceEnvUpdateResult,
     SpendCap,
     Template,
     TemplateDeployResult,
@@ -157,9 +163,12 @@ __all__ = [
     "AccessToken",
     "App",
     "AppBackup",
+    "AppBackupDownload",
+    "AppBackupLog",
     "AppDomain",
+    "AppMount",
+    "AppMountBackup",
     "AppPage",
-    "AppPlatformPricing",
     "AppPowerResult",
     "AppPreview",
     "AppPreviewCreated",
@@ -170,6 +179,7 @@ __all__ = [
     "BackupDestination",
     "BackupDestinationTestResult",
     "BackupDownload",
+    "BackupLogLine",
     "BackupPolicy",
     "BackupQueued",
     "BackupRestoreResult",
@@ -177,6 +187,9 @@ __all__ = [
     "BackupShareList",
     "BackupShareStatus",
     "BackupStatus",
+    "BuildCachePurgeResult",
+    "BuildEstimate",
+    "BuildLogs",
     "CancelDeploymentResult",
     "CancelResult",
     "CompletedImport",
@@ -238,7 +251,8 @@ __all__ = [
     "ScheduleRunQueued",
     "Snapshot",
     "Space",
-    "SpaceCube",
+    "SpaceEnvResponse",
+    "SpaceEnvUpdateResult",
     "SpendCap",
     "TcpMapping",
     "Template",

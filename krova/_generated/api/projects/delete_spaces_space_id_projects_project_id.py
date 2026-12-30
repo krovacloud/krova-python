@@ -153,10 +153,12 @@ def sync_detailed(
     | DeleteSpacesSpaceIdProjectsProjectIdResponse409
     | DeleteSpacesSpaceIdProjectsProjectIdResponse422
 ]:
-    """Delete an empty project (typed confirm = project name; last project protected).
+    """Delete a project and its apps then databases (typed confirm = project name; cascades; backups
+    survive; last project protected; 202).
 
-     Delete an empty project (typed confirm = project name; last project protected). Requires the `cube`
-    permissions and an API key scope per api-design/01 §2.4.
+     Delete a project and its apps then databases (typed confirm = project name; cascades; backups
+    survive; last project protected; 202). Requires the `cube` permissions and an API key scope per api-
+    design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -200,10 +202,12 @@ def sync(
     | DeleteSpacesSpaceIdProjectsProjectIdResponse422
     | None
 ):
-    """Delete an empty project (typed confirm = project name; last project protected).
+    """Delete a project and its apps then databases (typed confirm = project name; cascades; backups
+    survive; last project protected; 202).
 
-     Delete an empty project (typed confirm = project name; last project protected). Requires the `cube`
-    permissions and an API key scope per api-design/01 §2.4.
+     Delete a project and its apps then databases (typed confirm = project name; cascades; backups
+    survive; last project protected; 202). Requires the `cube` permissions and an API key scope per api-
+    design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -241,10 +245,12 @@ async def asyncio_detailed(
     | DeleteSpacesSpaceIdProjectsProjectIdResponse409
     | DeleteSpacesSpaceIdProjectsProjectIdResponse422
 ]:
-    """Delete an empty project (typed confirm = project name; last project protected).
+    """Delete a project and its apps then databases (typed confirm = project name; cascades; backups
+    survive; last project protected; 202).
 
-     Delete an empty project (typed confirm = project name; last project protected). Requires the `cube`
-    permissions and an API key scope per api-design/01 §2.4.
+     Delete a project and its apps then databases (typed confirm = project name; cascades; backups
+    survive; last project protected; 202). Requires the `cube` permissions and an API key scope per api-
+    design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -286,10 +292,12 @@ async def asyncio(
     | DeleteSpacesSpaceIdProjectsProjectIdResponse422
     | None
 ):
-    """Delete an empty project (typed confirm = project name; last project protected).
+    """Delete a project and its apps then databases (typed confirm = project name; cascades; backups
+    survive; last project protected; 202).
 
-     Delete an empty project (typed confirm = project name; last project protected). Requires the `cube`
-    permissions and an API key scope per api-design/01 §2.4.
+     Delete a project and its apps then databases (typed confirm = project name; cascades; backups
+    survive; last project protected; 202). Requires the `cube` permissions and an API key scope per api-
+    design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
