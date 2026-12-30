@@ -14,7 +14,9 @@ from .app_models import (
     App,
     AppBackup,
     AppDomain,
+    AppLogs,
     AppPage,
+    AppPort,
     AppPowerResult,
     AppPreview,
     AppPreviewCreated,
@@ -33,6 +35,8 @@ from .app_models import (
     DomainVerifyResult,
     EnvResponse,
     EnvUpdateResult,
+    QuickTunnelResult,
+    RestoreRun,
 )
 from .deployments import Deployments
 from .previews import Previews
@@ -74,6 +78,14 @@ def _dict_or_unset(value: Any) -> Any:
     if value is None:
         return None
     return dict(value)
+
+
+def _list_or_unset(value: Any) -> Any:
+    if isinstance(value, Unset):
+        return UNSET
+    if value is None:
+        return None
+    return list(value)
 
 
 class Apps:
@@ -186,7 +198,15 @@ class Apps:
         limits: Mapping[str, Any] | None | Any = UNSET,
         health_check: Mapping[str, Any] | None | Any = UNSET,
         restart_policy: str | None | Any = UNSET,
+        command: str | None | Any = UNSET,
+        args: Sequence[str] | None | Any = UNSET,
+        pids_limit: int | None | Any = UNSET,
+        stop_grace_seconds: int | None | Any = UNSET,
+        log_max_size_mb: int | None | Any = UNSET,
+        log_max_files: int | None | Any = UNSET,
         labels: Mapping[str, str] | None | Any = UNSET,
+        auto_deploy: bool | None | Any = UNSET,
+        trigger_tags: Sequence[str] | None | Any = UNSET,
         preview: Mapping[str, Any] | None | Any = UNSET,
         project_id: str | None | Any = UNSET,
         idempotency_key: str | None = None,
@@ -200,7 +220,15 @@ class Apps:
             limits=_dict_or_unset(limits),
             health_check=_dict_or_unset(health_check),
             restart_policy=restart_policy,
+            command=command,
+            args=_list_or_unset(args),
+            pids_limit=pids_limit,
+            stop_grace_seconds=stop_grace_seconds,
+            log_max_size_mb=log_max_size_mb,
+            log_max_files=log_max_files,
             labels=_dict_or_unset(labels),
+            auto_deploy=auto_deploy,
+            trigger_tags=_list_or_unset(trigger_tags),
             preview=_dict_or_unset(preview),
             project_id=project_id,
         )
@@ -348,6 +376,131 @@ class Apps:
         """Remove one or more env keys."""
         return self.set_env(app_id, unset=list(keys), idempotency_key=idempotency_key)
 
+    # ── Logs, ports, restores and quick tunnel ───────────────────────────
+
+    def logs(
+        self,
+        app_id: str,
+        *,
+        tail: int | None = None,
+        after_line: int | None = None,
+        before_line: int | None = None,
+        max_chars: int | None = None,
+        since: str | None = None,
+        until: str | None = None,
+        service: str | None = None,
+    ) -> AppLogs:
+        """Read one page of the app's runtime logs as structured lines.
+
+        Poll with ``after_line=page.next_line``. ``before_line`` loads older lines and is
+        mutually exclusive with ``after_line``; ``tail`` is the number of recent lines
+        (default 200, max 500); ``max_chars`` caps the page's total line text (default and
+        max 100000). ``since`` is ``15m``, ``1h``, ``6h``, ``24h`` or an ISO 8601 time, and
+        ``until`` is an ISO 8601 time. ``service`` picks one Compose service.
+        """
+        params = clean_params(
+            tail=tail,
+            afterLine=after_line,
+            beforeLine=before_line,
+            maxChars=max_chars,
+            since=since,
+            until=until,
+            service=service,
+        )
+        data = call(self._transport, "GET", self._path(app_id, "logs"), params=params)
+        return AppLogs.from_dict(data)
+
+    get_logs = logs
+
+    def ports(self, app_id: str) -> list[AppPort]:
+        """List the app's exposed ports, primary first."""
+        data = call(self._transport, "GET", self._path(app_id, "ports"))
+        return [
+            AppPort.from_dict(entry)
+            for entry in (data.get("items") or [])
+            if isinstance(entry, Mapping)
+        ]
+
+    def list_restores(self, app_id: str) -> list[RestoreRun]:
+        """List an app's backup restore runs, newest first."""
+        data = call(self._transport, "GET", self._path(app_id, "restores"))
+        return [
+            RestoreRun.from_dict(entry)
+            for entry in (data.get("items") or [])
+            if isinstance(entry, Mapping)
+        ]
+
+    def get_restore(self, app_id: str, restore_id: str) -> RestoreRun:
+        """Get one backup restore run."""
+        data = call(self._transport, "GET", self._path(app_id, "restores", restore_id))
+        raw = data.get("restore") if isinstance(data, Mapping) else None
+        return RestoreRun.from_dict(raw if isinstance(raw, Mapping) else data)
+
+    def get_quick_tunnel(self, app_id: str) -> QuickTunnelResult:
+        """Read the app's current temporary public link and its port options."""
+        data = call(self._transport, "GET", self._path(app_id, "quick-tunnel"))
+        return QuickTunnelResult.from_dict(data)
+
+    def start_quick_tunnel(
+        self,
+        app_id: str,
+        *,
+        ttl_seconds: int | None = None,
+        port: int | None = None,
+        app_port_id: str | None = None,
+        idempotency_key: str | None = None,
+    ) -> QuickTunnelResult:
+        """Start a temporary public link for testing (Cloudflare Quick Tunnel)."""
+        body = body_dict(
+            ttlSeconds=UNSET if ttl_seconds is None else ttl_seconds,
+            port=UNSET if port is None else port,
+            appPortId=UNSET if app_port_id is None else app_port_id,
+        )
+        data = call(
+            self._transport,
+            "POST",
+            self._path(app_id, "quick-tunnel"),
+            body=body,
+            idempotency_key=idempotency_key,
+        )
+        return QuickTunnelResult.from_dict(data)
+
+    def stop_quick_tunnel(
+        self, app_id: str, *, idempotency_key: str | None = None
+    ) -> QuickTunnelResult:
+        """Stop the app's temporary public link."""
+        data = call(
+            self._transport,
+            "DELETE",
+            self._path(app_id, "quick-tunnel"),
+            idempotency_key=idempotency_key,
+        )
+        return QuickTunnelResult.from_dict(data)
+
+    def restart_quick_tunnel(
+        self,
+        app_id: str,
+        *,
+        ttl_seconds: int | None = None,
+        port: int | None = None,
+        app_port_id: str | None = None,
+        idempotency_key: str | None = None,
+    ) -> QuickTunnelResult:
+        """Replace the app's temporary public link with a new one and URL."""
+        body = body_dict(
+            ttlSeconds=UNSET if ttl_seconds is None else ttl_seconds,
+            port=UNSET if port is None else port,
+            appPortId=UNSET if app_port_id is None else app_port_id,
+        )
+        data = call(
+            self._transport,
+            "POST",
+            self._path(app_id, "quick-tunnel", "restart"),
+            body=body,
+            idempotency_key=idempotency_key,
+        )
+        return QuickTunnelResult.from_dict(data)
+
     # ── Domains ───────────────────────────────────────────────────────────
 
     def list_domains(self, app_id: str) -> list[AppDomain]:
@@ -360,14 +513,25 @@ class Apps:
         ]
 
     def add_domain(
-        self, app_id: str, *, hostname: str, idempotency_key: str | None = None
+        self,
+        app_id: str,
+        *,
+        hostname: str,
+        port: int | None = None,
+        app_port_id: str | None = None,
+        idempotency_key: str | None = None,
     ) -> AppDomain:
-        """Attach a custom hostname to an app."""
+        """Attach a custom hostname to an app, on ``port`` or ``app_port_id`` (default primary)."""
+        body = body_dict(
+            hostname=hostname,
+            port=UNSET if port is None else port,
+            appPortId=UNSET if app_port_id is None else app_port_id,
+        )
         data = call(
             self._transport,
             "POST",
             self._path(app_id, "domains"),
-            body={"hostname": hostname},
+            body=body,
             idempotency_key=idempotency_key,
         )
         raw = data.get("domain") if isinstance(data, Mapping) else None
@@ -591,6 +755,7 @@ class Apps:
         *,
         ref: str,
         ref_type: str | None = None,
+        port: int | None = None,
         ttl_seconds: int | None = None,
         idempotency_key: str | None = None,
     ) -> AppPreviewCreated:
@@ -598,9 +763,13 @@ class Apps:
             app_id,
             ref=ref,
             ref_type=ref_type,
+            port=port,
             ttl_seconds=ttl_seconds,
             idempotency_key=idempotency_key,
         )
+
+    def get_preview(self, preview_id: str) -> AppPreview:
+        return Previews(self._transport, self._space_id).get_app(preview_id)
 
     def delete_preview(
         self, preview_id: str, *, confirm: bool = False, idempotency_key: str | None = None

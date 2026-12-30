@@ -88,9 +88,34 @@ def deployment_json(deployment_id: str = "dp_1", **overrides: object) -> dict:
             "startedAt": "2026-12-29T09:00:05.000Z",
             "finishedAt": "2026-12-29T09:02:00.000Z",
         },
+        "durationMs": 117000,
+        "steps": [
+            {"key": "build", "label": "Build", "state": "done"},
+            {"key": "verify", "label": "Verify", "state": "done"},
+        ],
+        "currentStep": None,
+        "failedStep": None,
+        "trigger": {"kind": "git", "branch": "main", "commit": "c41f2ab"},
+        "actor": {"kind": "user", "name": "Rohit"},
+        "sourceDetail": {"kind": "git", "repository": "acme/api", "branch": "main"},
+        "release": {"id": "rl_1", "number": 4821, "shortDigest": "9c27f8d1e4a5"},
+        "releaseNumber": 4821,
+        "rollbackOf": None,
+        "attempt": 1,
         "error": None,
+        "errorCode": None,
+        "errorMessage": None,
         "releaseId": "rl_1",
         "servedProbeAt": None,
+        "startedAt": "2026-12-29T09:00:05.000Z",
+        "finishedAt": "2026-12-29T09:02:00.000Z",
+        "verify": {"state": "passed", "hostname": "api.example.com", "via": "edge"},
+        "verifyState": "passed",
+        "verifyHostname": "api.example.com",
+        "verifyVia": "edge",
+        "verifyAttempts": 1,
+        "verifyLastHttpStatus": 200,
+        "verifyLastErrorCode": None,
         "createdAt": "2026-12-29T09:00:00.000Z",
         **overrides,
     }
@@ -258,10 +283,21 @@ def test_deployments_list_logs_and_cancel():
     logs = {
         "deploymentId": "dp_1",
         "lines": [
-            {"line": 1, "at": "2026-12-29T09:00:00.000Z", "stream": "deploy", "text": "built"}
+            {
+                "line": 1,
+                "at": "2026-12-29T09:00:00.000Z",
+                "stream": "stdout",
+                "text": "built",
+                "stage": "build",
+            }
         ],
+        "nextLine": 2,
+        "oldestLine": 1,
+        "newestLine": 1,
+        "maxLine": 1,
+        "reset": False,
         "truncated": False,
-        "nextAfterLine": 1,
+        "done": True,
         "retentionHours": 24,
     }
     client, rec = make_client(
@@ -277,8 +313,15 @@ def test_deployments_list_logs_and_cancel():
     cancelled = client.deployments.cancel("dp_1", idempotency_key="cancel")
 
     assert detail.phase == "verifying"
+    assert detail.duration_ms == 117000
+    assert [step.state for step in detail.steps] == ["done", "done"]
+    assert detail.trigger["branch"] == "main" and detail.actor["name"] == "Rohit"
+    assert detail.release_number == 4821 and detail.attempt == 1
+    assert detail.verify_state == "passed" and detail.verify_last_http_status == 200
+    assert detail.started_at is not None and detail.finished_at is not None
     assert page.next_cursor == "c2"
-    assert log.lines[0].text == "built" and log.next_after_line == 1
+    assert log.lines[0].text == "built" and log.lines[0].stage == "build"
+    assert log.next_line == 2 and log.done is True
     assert cancelled.status == "cancelling"
     assert dict(rec.requests[1].url.params) == {
         "app": "app_1",
@@ -288,6 +331,39 @@ def test_deployments_list_logs_and_cancel():
     assert dict(rec.requests[2].url.params) == {"limit": "50", "afterLine": "0"}
     assert rec.requests[3].url.path == f"{API}/deployments/dp_1/cancel"
     assert rec.requests[3].headers["idempotency-key"] == "cancel"
+
+
+def test_deployments_logs_accepts_all_filters():
+    page = {
+        "deploymentId": "dp_1",
+        "lines": [],
+        "nextLine": 0,
+        "oldestLine": 0,
+        "newestLine": 0,
+        "maxLine": 0,
+        "reset": False,
+        "truncated": False,
+        "done": False,
+        "retentionHours": None,
+    }
+    client, rec = make_client(json_response(200, page))
+
+    client.deployments.logs(
+        "dp_1",
+        tail=100,
+        before_line=50,
+        max_chars=5000,
+        since="1h",
+        until="2026-12-29T10:00:00Z",
+    )
+
+    assert dict(rec.requests[0].url.params) == {
+        "tail": "100",
+        "beforeLine": "50",
+        "maxChars": "5000",
+        "since": "1h",
+        "until": "2026-12-29T10:00:00Z",
+    }
 
 
 def test_apps_env_domains_and_usage():
@@ -416,28 +492,51 @@ def test_templates_catalog_detail_and_runs():
         "version": 3,
         "category": "automation",
         "summary": "Workflow automation",
+        "icon": "n8n",
         "tags": ["automation"],
-        "requires": {"vcpu": 1, "ramMb": 1024, "diskGb": 10},
+        "requires": {"vcpu": 2, "ramMb": 2048, "diskGb": 10},
+        "heavy": False,
+        "cube": {"vcpus": 1, "ramMb": 1024, "diskGb": 10},
+        "fitsCurrentCube": False,
+        "shortfall": {"vcpu": 1, "ramMb": 1024, "diskGb": 0},
+        "kind": "services",
         "serviceCount": 1,
         "services": [{"key": "n8n", "kind": "app"}],
-        "fitsCurrentCube": True,
+        "inputs": [
+            {"key": "host", "label": "Host", "required": True, "secret": False,
+             "generated": False},
+            {"key": "db_password", "label": "Password", "required": True, "secret": True,
+             "generated": True},
+        ],
     }
-    detail = {**tpl, "description": "Long", "inputs": [{"key": "host"}]}
+    detail = {**tpl, "description": "Long", "stack": {"serviceCount": 1}}
     client, rec = make_client(
         json_response(200, {"items": [tpl], "nextCursor": None}),
         json_response(200, detail),
-        json_response(202, {"templateRunId": "run_1", "projectId": "prj_1", "state": "queued"}),
+        json_response(
+            202, {"templateRunId": "run_1", "projectId": "prj_1", "state": "queued"}
+        ),
         json_response(202, {"templateRunId": "run_1", "state": "deploying", "attempt": 2}),
+        json_response(202, {"templateRunId": "run_1", "state": "cancelled"}),
     )
 
     catalog = client.templates.catalog(category="automation", q="n8n", limit=20)
     template = client.templates.get("n8n", version=3)
-    queued = client.templates.deploy("prj_1", "n8n")
+    queued = client.templates.deploy(
+        "prj_1", "n8n", inputs={"host": "db"}, database_only=True, confirm_requires=True
+    )
     retried = client.templates.retry_run("run_1")
+    cancelled = client.templates.cancel_run("run_1", confirm=True, idempotency_key="c1")
 
     assert isinstance(catalog[0], Template) and catalog[0].slug == "n8n"
-    assert template.description == "Long"
+    assert catalog[0].requires["vcpu"] == 2 and catalog[0].heavy is False
+    assert catalog[0].cube["vcpus"] == 1 and catalog[0].shortfall["ramMb"] == 1024
+    assert catalog[0].fits_current_cube is False and catalog[0].kind == "services"
+    assert catalog[0].inputs[1].key == "db_password"
+    assert catalog[0].inputs[1].generated is True
+    assert template.description == "Long" and template.stack["serviceCount"] == 1
     assert queued.template_run_id == "run_1" and retried.attempt == 2
+    assert cancelled.template_run_id == "run_1" and cancelled.state == "cancelled"
     assert dict(rec.requests[0].url.params) == {
         "category": "automation",
         "q": "n8n",
@@ -445,7 +544,52 @@ def test_templates_catalog_detail_and_runs():
     }
     assert rec.requests[1].url.path == f"{API}/templates/n8n"
     assert rec.requests[1].url.params["version"] == "3"
+    assert rec.requests[2].url.path == f"{API}/projects/prj_1/templates/n8n/deploy"
+    assert json.loads(rec.requests[2].content) == {
+        "inputs": {"host": "db"},
+        "databaseOnly": True,
+        "confirmRequires": True,
+    }
     assert rec.requests[3].url.path == f"{API}/template-runs/run_1/retry"
+    assert rec.requests[4].url.path == f"{API}/template-runs/run_1/cancel"
+    assert rec.requests[4].headers["idempotency-key"] == "c1"
+    assert json.loads(rec.requests[4].content) == {"confirm": True}
+
+
+def test_projects_deploy_template_options_and_run_cancel():
+    client, rec = make_client(
+        json_response(
+            202, {"templateRunId": "run_2", "projectId": "prj_1", "state": "queued"}
+        ),
+        json_response(202, {"templateRunId": "run_2", "state": "cancelled"}),
+        json_response(
+            200,
+            {
+                "id": "run_2",
+                "projectId": "prj_1",
+                "templateSlug": "supabase",
+                "state": "succeeded",
+                "inputs": ["anon_key", "service_key"],
+                "services": [],
+            },
+        ),
+    )
+
+    queued = client.projects.deploy_template(
+        "prj_1", "supabase", database_only=True, confirm_requires=True
+    )
+    cancelled = client.projects.cancel_template_run("run_2", confirm=True)
+    run = client.projects.template_run("run_2")
+
+    assert queued.template_run_id == "run_2" and cancelled.state == "cancelled"
+    assert run.inputs == ["anon_key", "service_key"]
+    assert rec.requests[0].url.path == f"{API}/projects/prj_1/templates/supabase/deploy"
+    assert json.loads(rec.requests[0].content) == {
+        "databaseOnly": True,
+        "confirmRequires": True,
+    }
+    assert rec.requests[1].url.path == f"{API}/template-runs/run_2/cancel"
+    assert json.loads(rec.requests[1].content) == {"confirm": True}
 
 
 def test_schedules_crud_run_and_runs():
@@ -671,6 +815,263 @@ def test_app_backups_and_backup_destinations_and_policies():
     assert rec.requests[5].url.path == f"{API}/backup-destinations"
     assert rec.requests[8].url.path == f"{API}/backup-destinations/dst_1/test"
     assert rec.requests[10].url.path == f"{API}/apps/app_1/backup-policies"
+
+
+def test_apps_runtime_logs_ports_and_restores():
+    logs = {
+        "appId": "app_1",
+        "lines": [
+            {
+                "line": 12,
+                "at": "2026-12-29T09:00:00.000Z",
+                "stream": "stdout",
+                "service": "web",
+                "text": "listening on :3000",
+            }
+        ],
+        "nextLine": 13,
+        "oldestLine": 12,
+        "newestLine": 12,
+        "maxLine": 12,
+        "reset": False,
+        "truncated": False,
+        "done": True,
+        "retentionHours": 1,
+    }
+    port = {
+        "id": "port_1",
+        "containerPort": 3000,
+        "service": "web",
+        "primary": True,
+        "protocol": "tcp",
+        "expose": True,
+    }
+    restore = {
+        "id": "rst_1",
+        "appId": "app_1",
+        "appName": "api",
+        "backupId": "bak_1",
+        "safetyBackupId": "bak_2",
+        "targetKind": "db_dump",
+        "status": "running",
+        "currentStep": "download",
+        "error": None,
+        "errorCode": None,
+        "createdAt": "2026-12-29T09:00:00.000Z",
+    }
+    client, rec = make_client(
+        json_response(200, logs),
+        json_response(200, logs),
+        json_response(200, {"items": [port], "nextCursor": None}),
+        json_response(200, {"items": [restore], "nextCursor": None}),
+        json_response(200, {"restore": restore}),
+    )
+
+    page = client.apps.logs(
+        "app_1",
+        tail=100,
+        after_line=2,
+        max_chars=1000,
+        since="15m",
+        until="2026-12-29T10:00:00Z",
+        service="web",
+    )
+    earlier = client.apps.get_logs("app_1", before_line=5)
+    ports = client.apps.ports("app_1")
+    restores = client.apps.list_restores("app_1")
+    one_restore = client.apps.get_restore("app_1", "rst_1")
+
+    assert page.app_id == "app_1" and page.next_line == 13
+    assert page.lines[0].line == 12 and page.lines[0].stream == "stdout"
+    assert page.lines[0].service == "web" and page.lines[0].text == "listening on :3000"
+    assert page.oldest_line == 12 and page.newest_line == 12 and page.max_line == 12
+    assert page.reset is False and page.truncated is False and page.done is True
+    assert page.retention_hours == 1 and earlier.app_id == "app_1"
+    assert ports[0].id == "port_1" and ports[0].container_port == 3000
+    assert ports[0].primary is True and ports[0].service == "web"
+    assert restores[0].id == "rst_1" and restores[0].current_step == "download"
+    assert one_restore.backup_id == "bak_1" and one_restore.status == "running"
+    assert dict(rec.requests[0].url.params) == {
+        "tail": "100",
+        "afterLine": "2",
+        "maxChars": "1000",
+        "since": "15m",
+        "until": "2026-12-29T10:00:00Z",
+        "service": "web",
+    }
+    assert dict(rec.requests[1].url.params) == {"beforeLine": "5"}
+    assert rec.requests[2].url.path == f"{API}/apps/app_1/ports"
+    assert rec.requests[3].url.path == f"{API}/apps/app_1/restores"
+    assert rec.requests[4].url.path == f"{API}/apps/app_1/restores/rst_1"
+
+
+def test_apps_quick_tunnel_lifecycle():
+    tunnel = {
+        "id": "qt_1",
+        "appId": "app_1",
+        "state": "running",
+        "port": 8080,
+        "appPortId": "port_1",
+        "url": "https://example.trycloudflare.com",
+        "startedAt": "2026-12-29T09:00:00.000Z",
+        "expiresAt": "2026-12-29T10:00:00.000Z",
+        "stoppedAt": None,
+        "lastError": None,
+        "createdAt": "2026-12-29T09:00:00.000Z",
+        "updatedAt": "2026-12-29T09:00:00.000Z",
+    }
+    port = {
+        "id": "port_1",
+        "port": 8080,
+        "protocol": "tcp",
+        "isPrimary": True,
+        "name": "web",
+        "service": "web",
+    }
+    client, rec = make_client(
+        json_response(200, {"quickTunnel": tunnel, "ports": [port]}),
+        json_response(202, {"quickTunnel": tunnel}),
+        json_response(200, {"stopped": True, "quickTunnel": {**tunnel, "state": "stopped"}}),
+        json_response(
+            202, {"quickTunnel": {**tunnel, "id": "qt_2"}, "alreadyActive": False}
+        ),
+    )
+
+    current = client.apps.get_quick_tunnel("app_1")
+    started = client.apps.start_quick_tunnel(
+        "app_1", ttl_seconds=3600, port=8080, idempotency_key="q1"
+    )
+    stopped = client.apps.stop_quick_tunnel("app_1", idempotency_key="q2")
+    restarted = client.apps.restart_quick_tunnel("app_1", app_port_id="port_1")
+
+    assert current.quick_tunnel.id == "qt_1"
+    assert current.quick_tunnel.url == "https://example.trycloudflare.com"
+    assert current.ports[0].port == 8080 and current.ports[0].is_primary is True
+    assert started.quick_tunnel.state == "running"
+    assert stopped.stopped is True and stopped.quick_tunnel.state == "stopped"
+    assert restarted.quick_tunnel.id == "qt_2" and restarted.already_active is False
+    assert rec.requests[1].url.path == f"{API}/apps/app_1/quick-tunnel"
+    assert rec.requests[1].method == "POST"
+    assert rec.requests[1].headers["idempotency-key"] == "q1"
+    assert json.loads(rec.requests[1].content) == {"ttlSeconds": 3600, "port": 8080}
+    assert rec.requests[2].method == "DELETE"
+    assert rec.requests[2].headers["idempotency-key"] == "q2"
+    assert rec.requests[3].url.path == f"{API}/apps/app_1/quick-tunnel/restart"
+    assert json.loads(rec.requests[3].content) == {"appPortId": "port_1"}
+
+
+def test_apps_update_extended_fields_and_domain_port():
+    updated = app_json(
+        revision=4,
+        command="/app",
+        args=["--port", "3000"],
+        pidsLimit=256,
+        stopGraceSeconds=15,
+        logMaxSizeMb=10,
+        logMaxFiles=3,
+        autoDeploy=True,
+        triggerTags=["v*"],
+    )
+    domain = {
+        "id": "dom_1",
+        "hostname": "api.example.com",
+        "appId": "app_1",
+        "kind": "custom",
+        "isPrimary": False,
+        "status": "pending",
+        "url": "https://api.example.com",
+        "port": 3000,
+        "containerPort": 3000,
+        "appPortId": "port_1",
+        "service": "web",
+        "renameCount": 0,
+        "renamedAt": None,
+        "createdAt": "2026-12-29T09:00:00.000Z",
+    }
+    client, rec = make_client(
+        json_response(200, updated), json_response(201, {"domain": domain})
+    )
+
+    got = client.apps.update(
+        "app_1",
+        revision=3,
+        command="/app",
+        args=["--port", "3000"],
+        pids_limit=256,
+        stop_grace_seconds=15,
+        log_max_size_mb=10,
+        log_max_files=3,
+        auto_deploy=True,
+        trigger_tags=["v*"],
+    )
+    added = client.apps.add_domain(
+        "app_1", hostname="api.example.com", port=3000, app_port_id="port_1", idempotency_key="d1"
+    )
+
+    assert got.command == "/app" and got.args == ["--port", "3000"]
+    assert got.pids_limit == 256 and got.stop_grace_seconds == 15
+    assert got.log_max_size_mb == 10 and got.log_max_files == 3
+    assert got.auto_deploy is True and got.trigger_tags == ["v*"]
+    assert added.container_port == 3000 and added.app_port_id == "port_1"
+    assert added.service == "web"
+    assert json.loads(rec.requests[0].content) == {
+        "revision": 3,
+        "command": "/app",
+        "args": ["--port", "3000"],
+        "pidsLimit": 256,
+        "stopGraceSeconds": 15,
+        "logMaxSizeMb": 10,
+        "logMaxFiles": 3,
+        "autoDeploy": True,
+        "triggerTags": ["v*"],
+    }
+    assert rec.requests[1].url.path == f"{API}/apps/app_1/domains"
+    assert rec.requests[1].headers["idempotency-key"] == "d1"
+    assert json.loads(rec.requests[1].content) == {
+        "hostname": "api.example.com",
+        "port": 3000,
+        "appPortId": "port_1",
+    }
+
+
+def test_app_preview_wrappers_and_get_preview():
+    preview = {
+        "id": "prv_1",
+        "baseAppId": "app_1",
+        "ref": "main",
+        "refType": "branch",
+        "status": "ready",
+        "hostname": "main.prv.example.com",
+        "expiresAt": "2026-12-30T09:00:00.000Z",
+        "createdAt": "2026-12-29T09:00:00.000Z",
+    }
+    link = "https://main.prv.example.com/?krova_token=secret"
+    client, rec = make_client(
+        json_response(200, {"items": [preview], "nextCursor": None}),
+        json_response(201, {"preview": preview, "link": link}),
+        json_response(200, {"preview": preview}),
+        json_response(200, {"deleted": True, "id": "prv_1"}),
+    )
+
+    listed = client.apps.list_previews("app_1")
+    created = client.apps.create_preview(
+        "app_1", ref="main", port=3000, ttl_seconds=3600, idempotency_key="ap1"
+    )
+    got = client.apps.get_preview("prv_1")
+    deleted = client.apps.delete_preview("prv_1", confirm=True)
+
+    assert listed[0].id == "prv_1" and created.preview.id == "prv_1"
+    assert created.link == link and link not in repr(created)
+    assert got.hostname == "main.prv.example.com" and deleted.id == "prv_1"
+    assert rec.requests[1].url.path == f"{API}/apps/app_1/previews"
+    assert json.loads(rec.requests[1].content) == {
+        "ref": "main",
+        "port": 3000,
+        "ttlSeconds": 3600,
+    }
+    assert rec.requests[2].url.path == f"{API}/apps/previews/prv_1"
+    assert rec.requests[3].url.path == f"{API}/apps/previews/prv_1"
+    assert rec.requests[3].url.params["confirm"] == "true"
 
 
 def test_app_previews_and_secret_repr_hiding():

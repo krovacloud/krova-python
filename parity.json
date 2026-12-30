@@ -353,7 +353,15 @@
   },
   "GET /spaces/{spaceId}/deployments/{deploymentId}/logs": {
     "method": "deployments.logs",
-    "query": { "limit": "limit", "afterLine": "after_line" }
+    "query": {
+      "limit": "limit",
+      "tail": "tail",
+      "afterLine": "after_line",
+      "beforeLine": "before_line",
+      "maxChars": "max_chars",
+      "since": "since",
+      "until": "until"
+    }
   },
   "POST /spaces/{spaceId}/deployments/{deploymentId}/cancel": {
     "method": "deployments.cancel",
@@ -379,6 +387,42 @@
   },
   "POST /spaces/{spaceId}/apps/{app}/domains/{domainId}/verify": {
     "method": "apps.verify_domain",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "GET /spaces/{spaceId}/apps/{app}/logs": {
+    "method": "apps.logs",
+    "query": {
+      "tail": "tail",
+      "afterLine": "after_line",
+      "beforeLine": "before_line",
+      "maxChars": "max_chars",
+      "since": "since",
+      "until": "until",
+      "service": "service"
+    }
+  },
+  "GET /spaces/{spaceId}/apps/{app}/ports": {
+    "method": "apps.ports"
+  },
+  "GET /spaces/{spaceId}/apps/{app}/restores": {
+    "method": "apps.list_restores"
+  },
+  "GET /spaces/{spaceId}/apps/{app}/restores/{restoreId}": {
+    "method": "apps.get_restore"
+  },
+  "GET /spaces/{spaceId}/apps/{app}/quick-tunnel": {
+    "method": "apps.get_quick_tunnel"
+  },
+  "POST /spaces/{spaceId}/apps/{app}/quick-tunnel": {
+    "method": "apps.start_quick_tunnel",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "DELETE /spaces/{spaceId}/apps/{app}/quick-tunnel": {
+    "method": "apps.stop_quick_tunnel",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "POST /spaces/{spaceId}/apps/{app}/quick-tunnel/restart": {
+    "method": "apps.restart_quick_tunnel",
     "headers": { "Idempotency-Key": "idempotency_key" }
   },
   "GET /spaces/{spaceId}/apps/{app}/usage": {
@@ -562,13 +606,22 @@
   },
   "POST /spaces/{spaceId}/projects/{projectId}/templates/{slug}/deploy": {
     "method": "projects.deploy_template",
-    "headers": { "Idempotency-Key": "idempotency_key" }
+    "headers": { "Idempotency-Key": "idempotency_key" },
+    "body": {
+      "inputs": "inputs",
+      "databaseOnly": "database_only",
+      "confirmRequires": "confirm_requires"
+    }
   },
   "GET /spaces/{spaceId}/template-runs/{templateRunId}": {
     "method": "templates.get_run"
   },
   "POST /spaces/{spaceId}/template-runs/{templateRunId}/retry": {
     "method": "templates.retry_run",
+    "headers": { "Idempotency-Key": "idempotency_key" }
+  },
+  "POST /spaces/{spaceId}/template-runs/{templateRunId}/cancel": {
+    "method": "templates.cancel_run",
     "headers": { "Idempotency-Key": "idempotency_key" }
   },
   "GET /spaces/{spaceId}/apps/{app}/files": { "skip": "The app terminal/file routes and platform-update routes are outside this SDK change; see the README for the wrapped surface." },

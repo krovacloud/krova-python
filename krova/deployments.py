@@ -114,13 +114,30 @@ class Deployments:
         deployment_id: str,
         *,
         limit: int | None = None,
-        after_line: int | None = None,
         tail: int | None = None,
+        after_line: int | None = None,
+        before_line: int | None = None,
+        max_chars: int | None = None,
+        since: str | None = None,
+        until: str | None = None,
     ) -> DeploymentLogs:
-        """Read the deployment's log tail. ``tail`` is accepted as an alias of ``limit``."""
-        if limit is None and tail is not None:
-            limit = tail
-        params = clean_params(limit=limit, afterLine=after_line)
+        """Read one page of the deployment's build and deploy logs.
+
+        Poll with ``after_line=page.next_line`` until ``page.done``. ``tail`` is the number of
+        recent lines (default 200, max 500) and takes precedence over ``limit``. ``before_line``
+        loads older lines and is mutually exclusive with ``after_line``; ``max_chars`` caps the
+        page's total line text (default and max 100000). ``since`` is ``15m``, ``1h``, ``6h``,
+        ``24h`` or an ISO 8601 time, and ``until`` is an ISO 8601 time.
+        """
+        params = clean_params(
+            limit=limit,
+            tail=tail,
+            afterLine=after_line,
+            beforeLine=before_line,
+            maxChars=max_chars,
+            since=since,
+            until=until,
+        )
         data = call(
             self._transport,
             "GET",

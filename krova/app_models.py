@@ -136,12 +136,32 @@ class AppDomain(_Model):
     status: str | None = None
     url: str | None = None
     port: int | None = None
+    container_port: int | None = None
+    app_port_id: str | None = None
+    service: str | None = None
     rename_count: int | None = None
     renamed_at: str | None = None
     created_at: str | None = None
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any] | None) -> AppDomain:
+        return _parse(cls, data)
+
+
+@dataclass(frozen=True)
+class AppPort(_Model):
+    """One exposed port of an app."""
+
+    id: str | None = None
+    container_port: int | None = None
+    service: str | None = None
+    primary: bool | None = None
+    protocol: str | None = None
+    expose: bool | None = None
+    host_port: int | None = None
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> AppPort:
         return _parse(cls, data)
 
 
@@ -180,6 +200,7 @@ class App(_Model):
     status: str | None = None
     health: str | None = None
     revision: int | None = None
+    status_reason: str | None = None
     project_id: str | None = None
     project_name: str | None = None
     project_slug: str | None = None
@@ -187,14 +208,24 @@ class App(_Model):
     hostnames: list[str] = field(default_factory=list)
     source_summary: str | None = None
     source: dict[str, Any] | None = None
+    auto_deploy: bool | None = None
+    trigger_tags: list[str] = field(default_factory=list)
     updated_at: str | None = None
     created_at: str | None = None
     current_release: Release | None = None
     last_deployment: dict[str, Any] | None = None
     port: int | None = None
+    ports: list[AppPort] = field(default_factory=list)
     limits: dict[str, Any] | None = None
     health_check: dict[str, Any] | None = None
     restart_policy: str | None = None
+    command: str | None = None
+    args: list[str] = field(default_factory=list)
+    pids_limit: int | None = None
+    stop_grace_seconds: int | None = None
+    log_max_size_mb: int | None = None
+    log_max_files: int | None = None
+    applied_revision: int | None = None
     env_keys: list[EnvKey] = field(default_factory=list)
     domains: list[AppDomain] = field(default_factory=list)
     labels: dict[str, str] = field(default_factory=dict)
@@ -214,6 +245,7 @@ class App(_Model):
             data,
             {
                 "current_release": _model_of(Release),
+                "ports": _list_of(AppPort),
                 "env_keys": _list_of(EnvKey),
                 "domains": _list_of(AppDomain),
             },
@@ -306,6 +338,17 @@ class DeployResult(_Model):
 
 
 @dataclass(frozen=True)
+class DeploymentStep(_Model):
+    key: str | None = None
+    label: str | None = None
+    state: str | None = None
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> DeploymentStep:
+        return _parse(cls, data)
+
+
+@dataclass(frozen=True)
 class Deployment(_Model):
     id: str | None = None
     app_id: str | None = None
@@ -315,15 +358,36 @@ class Deployment(_Model):
     source: dict[str, Any] | None = None
     message: str | None = None
     timings: dict[str, Any] | None = None
+    steps: list[DeploymentStep] = field(default_factory=list)
+    current_step: str | None = None
+    failed_step: str | None = None
+    duration_ms: int | None = None
+    trigger: dict[str, Any] | None = None
+    actor: dict[str, Any] | None = None
+    source_detail: dict[str, Any] | None = None
+    release: dict[str, Any] | None = None
+    release_number: int | None = None
+    rollback_of: dict[str, Any] | None = None
+    attempt: int | None = None
     error: dict[str, Any] | None = None
+    error_code: str | None = None
+    error_message: str | None = None
     release_id: str | None = None
     served_probe_at: str | None = None
+    started_at: str | None = None
+    finished_at: str | None = None
     verify: dict[str, Any] | None = None
+    verify_state: str | None = None
+    verify_hostname: str | None = None
+    verify_via: str | None = None
+    verify_attempts: int | None = None
+    verify_last_http_status: int | None = None
+    verify_last_error_code: str | None = None
     created_at: str | None = None
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any] | None) -> Deployment:
-        return _parse(cls, data)
+        return _parse(cls, data, {"steps": _list_of(DeploymentStep)})
 
 
 @dataclass(frozen=True)
@@ -338,23 +402,52 @@ class DeploymentLogLine(_Model):
     line: int | None = None
     at: str | None = None
     stream: str | None = None
+    service: str | None = None
     text: str | None = None
+    phase: str | None = None
+    stage: str | None = None
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any] | None) -> DeploymentLogLine:
         return _parse(cls, data)
 
 
+AppLogLine = DeploymentLogLine
+
+
 @dataclass(frozen=True)
 class DeploymentLogs(_Model):
     deployment_id: str | None = None
     lines: list[DeploymentLogLine] = field(default_factory=list)
+    next_line: int | None = None
+    oldest_line: int | None = None
+    newest_line: int | None = None
+    max_line: int | None = None
+    reset: bool | None = None
     truncated: bool | None = None
-    next_after_line: int | None = None
-    retention_hours: int | None = None
+    done: bool | None = None
+    retention_hours: float | None = None
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any] | None) -> DeploymentLogs:
+        return _parse(cls, data, {"lines": _list_of(DeploymentLogLine)})
+
+
+@dataclass(frozen=True)
+class AppLogs(_Model):
+    app_id: str | None = None
+    lines: list[DeploymentLogLine] = field(default_factory=list)
+    next_line: int | None = None
+    oldest_line: int | None = None
+    newest_line: int | None = None
+    max_line: int | None = None
+    reset: bool | None = None
+    truncated: bool | None = None
+    done: bool | None = None
+    retention_hours: float | None = None
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> AppLogs:
         return _parse(cls, data, {"lines": _list_of(DeploymentLogLine)})
 
 
@@ -414,6 +507,92 @@ class SpendCap(_Model):
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any] | None) -> SpendCap:
+        return _parse(cls, data)
+
+
+@dataclass(frozen=True)
+class QuickTunnel(_Model):
+    """An app's temporary Cloudflare Quick Tunnel."""
+
+    id: str | None = None
+    app_id: str | None = None
+    state: str | None = None
+    port: int | None = None
+    app_port_id: str | None = None
+    url: str | None = None
+    started_at: str | None = None
+    expires_at: str | None = None
+    stopped_at: str | None = None
+    last_error: str | None = None
+    created_at: str | None = None
+    updated_at: str | None = None
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> QuickTunnel:
+        return _parse(cls, data)
+
+
+@dataclass(frozen=True)
+class QuickTunnelPort(_Model):
+    """A port option for an app's Quick Tunnel."""
+
+    id: str | None = None
+    port: int | None = None
+    protocol: str | None = None
+    is_primary: bool | None = None
+    name: str | None = None
+    service: str | None = None
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> QuickTunnelPort:
+        return _parse(cls, data)
+
+
+@dataclass(frozen=True)
+class QuickTunnelResult(_Model):
+    """The current Quick Tunnel, its port options, and whether it was already active."""
+
+    quick_tunnel: QuickTunnel | None = None
+    ports: list[QuickTunnelPort] = field(default_factory=list)
+    already_active: bool | None = None
+    stopped: bool | None = None
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> QuickTunnelResult:
+        return _parse(
+            cls,
+            data,
+            {
+                "quick_tunnel": _model_of(QuickTunnel),
+                "ports": _list_of(QuickTunnelPort),
+            },
+        )
+
+
+@dataclass(frozen=True)
+class RestoreRun(_Model):
+    """A backup restore run of an app."""
+
+    id: str | None = None
+    app_id: str | None = None
+    app_name: str | None = None
+    backup_id: str | None = None
+    safety_backup_id: str | None = None
+    target_kind: str | None = None
+    volume_id: str | None = None
+    db_service: str | None = None
+    db_engine: str | None = None
+    status: str | None = None
+    current_step: str | None = None
+    error: str | None = None
+    error_code: str | None = None
+    log_ref: str | None = None
+    started_at: str | None = None
+    finished_at: str | None = None
+    created_at: str | None = None
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> RestoreRun:
         return _parse(cls, data)
 
 
@@ -530,6 +709,22 @@ class ProjectPage(CursorPage[Project]):
 
 
 @dataclass(frozen=True)
+class TemplateInput(_Model):
+    """One declared input of a stack template. ``generated`` inputs are made by Krova."""
+
+    key: str | None = None
+    label: str | None = None
+    default: Any = None
+    required: bool | None = None
+    secret: bool | None = None
+    generated: bool | None = None
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> TemplateInput:
+        return _parse(cls, data)
+
+
+@dataclass(frozen=True)
 class Template(_Model):
     """A stack template summary or detail (``detail`` is set on the detail route)."""
 
@@ -546,15 +741,20 @@ class Template(_Model):
     source: dict[str, Any] | None = None
     tags: list[str] = field(default_factory=list)
     requires: dict[str, Any] | None = None
+    heavy: bool | None = None
+    cube: dict[str, Any] | None = None
+    shortfall: dict[str, Any] | None = None
+    kind: str | None = None
+    stack: dict[str, Any] | None = None
     service_count: int | None = None
     services: list[dict[str, Any]] = field(default_factory=list)
-    inputs: list[dict[str, Any]] = field(default_factory=list)
+    inputs: list[TemplateInput] = field(default_factory=list)
     fits_current_cube: bool | None = None
     ready_for_cube: dict[str, Any] | None = None
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any] | None) -> Template:
-        return _parse(cls, data)
+        return _parse(cls, data, {"inputs": _list_of(TemplateInput)})
 
 
 TemplateSummary = Template
@@ -596,6 +796,7 @@ class TemplateRun(_Model):
     template_version: str | None = None
     state: str | None = None
     attempt: int | None = None
+    inputs: list[str] = field(default_factory=list)
     services: list[TemplateRunService] = field(default_factory=list)
     error: dict[str, Any] | None = None
     created_by: str | None = None
@@ -616,6 +817,16 @@ class TemplateRunRetry(_Model):
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any] | None) -> TemplateRunRetry:
+        return _parse(cls, data)
+
+
+@dataclass(frozen=True)
+class TemplateRunCancel(_Model):
+    template_run_id: str | None = None
+    state: str | None = None
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> TemplateRunCancel:
         return _parse(cls, data)
 
 

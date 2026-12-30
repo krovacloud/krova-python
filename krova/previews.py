@@ -219,6 +219,7 @@ class Previews:
         *,
         ref: str,
         ref_type: str | None = None,
+        port: int | None = None,
         ttl_seconds: int | None = None,
         idempotency_key: str | None = None,
     ) -> AppPreviewCreated:
@@ -226,6 +227,7 @@ class Previews:
         body = body_dict(
             ref=ref,
             ref_type=UNSET if ref_type is None else ref_type,
+            port=UNSET if port is None else port,
             ttl_seconds=UNSET if ttl_seconds is None else ttl_seconds,
         )
         data = call(

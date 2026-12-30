@@ -16,6 +16,7 @@ from .app_models import (
     ProjectPage,
     TemplateDeployResult,
     TemplateRun,
+    TemplateRunCancel,
     TemplateRunRetry,
 )
 
@@ -161,12 +162,22 @@ class Projects:
         *,
         names: Mapping[str, str] | None = None,
         inputs: Mapping[str, Any] | None = None,
+        database_only: bool | None = None,
+        confirm_requires: bool | None = None,
         idempotency_key: str | None = None,
     ) -> TemplateDeployResult:
-        """Deploy a stack template into a project."""
+        """Deploy a stack template into a project.
+
+        ``database_only=True`` deploys only the database services of a template that also has
+        app services. ``confirm_requires=True`` confirms growing the Cube to the template's
+        required resources after a ``template_requires_capacity`` refusal explained the
+        shortfall; without it a template that does not fit returns 409.
+        """
         body = body_dict(
             names=UNSET if names is None else dict(names),
             inputs=UNSET if inputs is None else dict(inputs),
+            database_only=UNSET if database_only is None else database_only,
+            confirm_requires=UNSET if confirm_requires is None else confirm_requires,
         )
         data = call(
             self._transport,
@@ -197,3 +208,20 @@ class Projects:
             idempotency_key=idempotency_key,
         )
         return TemplateRunRetry.from_dict(data)
+
+    def cancel_template_run(
+        self,
+        run_id: str,
+        *,
+        confirm: bool = False,
+        idempotency_key: str | None = None,
+    ) -> TemplateRunCancel:
+        """Cancel a queued or deploying template run. Send ``confirm=True``."""
+        data = call(
+            self._transport,
+            "POST",
+            space_path(self._space_id, "template-runs", run_id, "cancel"),
+            body={"confirm": confirm},
+            idempotency_key=idempotency_key,
+        )
+        return TemplateRunCancel.from_dict(data)
