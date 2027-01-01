@@ -27,7 +27,7 @@ from ...types import UNSET, Response, Unset
 def _get_kwargs(
     space_id: str,
     *,
-    limit: int | Unset = 20,
+    limit: int | Unset = 50,
     cursor: str | Unset = UNSET,
 ) -> dict[str, Any]:
 
@@ -122,7 +122,7 @@ def sync_detailed(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
-    limit: int | Unset = 20,
+    limit: int | Unset = 50,
     cursor: str | Unset = UNSET,
 ) -> Response[
     GetSpacesSpaceIdCubeCapacityHistoryResponse200
@@ -138,7 +138,7 @@ def sync_detailed(
 
     Args:
         space_id (str):  Example: space_1.
-        limit (int | Unset):  Default: 20.
+        limit (int | Unset):  Default: 50.
         cursor (str | Unset):
 
     Raises:
@@ -166,7 +166,7 @@ def sync(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
-    limit: int | Unset = 20,
+    limit: int | Unset = 50,
     cursor: str | Unset = UNSET,
 ) -> (
     GetSpacesSpaceIdCubeCapacityHistoryResponse200
@@ -183,7 +183,7 @@ def sync(
 
     Args:
         space_id (str):  Example: space_1.
-        limit (int | Unset):  Default: 20.
+        limit (int | Unset):  Default: 50.
         cursor (str | Unset):
 
     Raises:
@@ -206,7 +206,7 @@ async def asyncio_detailed(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
-    limit: int | Unset = 20,
+    limit: int | Unset = 50,
     cursor: str | Unset = UNSET,
 ) -> Response[
     GetSpacesSpaceIdCubeCapacityHistoryResponse200
@@ -222,7 +222,7 @@ async def asyncio_detailed(
 
     Args:
         space_id (str):  Example: space_1.
-        limit (int | Unset):  Default: 20.
+        limit (int | Unset):  Default: 50.
         cursor (str | Unset):
 
     Raises:
@@ -248,7 +248,7 @@ async def asyncio(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
-    limit: int | Unset = 20,
+    limit: int | Unset = 50,
     cursor: str | Unset = UNSET,
 ) -> (
     GetSpacesSpaceIdCubeCapacityHistoryResponse200
@@ -265,7 +265,7 @@ async def asyncio(
 
     Args:
         space_id (str):  Example: space_1.
-        limit (int | Unset):  Default: 20.
+        limit (int | Unset):  Default: 50.
         cursor (str | Unset):
 
     Raises:

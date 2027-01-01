@@ -28,7 +28,7 @@ def _get_kwargs(
     space_id: str,
     deployment_id: str,
     *,
-    tail: int | Unset = 200,
+    tail: int | Unset = 100,
     after_line: int | Unset = 0,
 ) -> dict[str, Any]:
 
@@ -135,7 +135,7 @@ def sync_detailed(
     deployment_id: str,
     *,
     client: AuthenticatedClient | Client,
-    tail: int | Unset = 200,
+    tail: int | Unset = 100,
     after_line: int | Unset = 0,
 ) -> Response[
     GetSpacesSpaceIdDeploymentsDeploymentIdBuildLogsResponse200
@@ -154,7 +154,7 @@ def sync_detailed(
     Args:
         space_id (str):  Example: space_1.
         deployment_id (str):  Example: deploymentId_1.
-        tail (int | Unset):  Default: 200.
+        tail (int | Unset):  Default: 100.
         after_line (int | Unset):  Default: 0.
 
     Raises:
@@ -184,7 +184,7 @@ def sync(
     deployment_id: str,
     *,
     client: AuthenticatedClient | Client,
-    tail: int | Unset = 200,
+    tail: int | Unset = 100,
     after_line: int | Unset = 0,
 ) -> (
     GetSpacesSpaceIdDeploymentsDeploymentIdBuildLogsResponse200
@@ -204,7 +204,7 @@ def sync(
     Args:
         space_id (str):  Example: space_1.
         deployment_id (str):  Example: deploymentId_1.
-        tail (int | Unset):  Default: 200.
+        tail (int | Unset):  Default: 100.
         after_line (int | Unset):  Default: 0.
 
     Raises:
@@ -229,7 +229,7 @@ async def asyncio_detailed(
     deployment_id: str,
     *,
     client: AuthenticatedClient | Client,
-    tail: int | Unset = 200,
+    tail: int | Unset = 100,
     after_line: int | Unset = 0,
 ) -> Response[
     GetSpacesSpaceIdDeploymentsDeploymentIdBuildLogsResponse200
@@ -248,7 +248,7 @@ async def asyncio_detailed(
     Args:
         space_id (str):  Example: space_1.
         deployment_id (str):  Example: deploymentId_1.
-        tail (int | Unset):  Default: 200.
+        tail (int | Unset):  Default: 100.
         after_line (int | Unset):  Default: 0.
 
     Raises:
@@ -276,7 +276,7 @@ async def asyncio(
     deployment_id: str,
     *,
     client: AuthenticatedClient | Client,
-    tail: int | Unset = 200,
+    tail: int | Unset = 100,
     after_line: int | Unset = 0,
 ) -> (
     GetSpacesSpaceIdDeploymentsDeploymentIdBuildLogsResponse200
@@ -296,7 +296,7 @@ async def asyncio(
     Args:
         space_id (str):  Example: space_1.
         deployment_id (str):  Example: deploymentId_1.
-        tail (int | Unset):  Default: 200.
+        tail (int | Unset):  Default: 100.
         after_line (int | Unset):  Default: 0.
 
     Raises:
