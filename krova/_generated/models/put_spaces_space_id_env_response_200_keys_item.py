@@ -22,7 +22,7 @@ class PutSpacesSpaceIdEnvResponse200KeysItem:
         key (str):  Example: DATABASE_URL.
         scope (PutSpacesSpaceIdEnvResponse200KeysItemScope): runtime (serving container), build (build inputs only) or
             both.
-        secret (bool):
+        secret (bool):  Example: True.
         updated_at (datetime.datetime):
     """
 

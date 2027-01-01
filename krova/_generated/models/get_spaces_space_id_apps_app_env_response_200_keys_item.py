@@ -22,7 +22,7 @@ class GetSpacesSpaceIdAppsAppEnvResponse200KeysItem:
         key (str):  Example: DATABASE_URL.
         scope (GetSpacesSpaceIdAppsAppEnvResponse200KeysItemScope): runtime (serving container), build (build inputs
             only) or both.
-        secret (bool):
+        secret (bool):  Example: True.
         updated_at (datetime.datetime):
     """
 

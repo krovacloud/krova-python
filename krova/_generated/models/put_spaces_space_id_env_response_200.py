@@ -25,7 +25,7 @@ class PutSpacesSpaceIdEnvResponse200:
     """
     Attributes:
         keys (list[PutSpacesSpaceIdEnvResponse200KeysItem]):
-        redeploy_required (bool):
+        redeploy_required (bool):  Example: True.
         space_id (str):
         applied (PutSpacesSpaceIdEnvResponse200Applied | Unset):
     """

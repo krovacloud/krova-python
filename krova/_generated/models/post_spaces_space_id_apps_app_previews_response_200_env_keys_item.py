@@ -22,7 +22,7 @@ class PostSpacesSpaceIdAppsAppPreviewsResponse200EnvKeysItem:
         key (str):  Example: DATABASE_URL.
         scope (PostSpacesSpaceIdAppsAppPreviewsResponse200EnvKeysItemScope): runtime (serving container), build (build
             inputs only) or both.
-        secret (bool):
+        secret (bool):  Example: True.
         updated_at (datetime.datetime):
     """
 

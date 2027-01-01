@@ -25,7 +25,7 @@ class PutSpacesSpaceIdAppsAppEnvResponse200:
         app_id (str):
         applied (PutSpacesSpaceIdAppsAppEnvResponse200Applied):
         keys (list[PutSpacesSpaceIdAppsAppEnvResponse200KeysItem]):
-        redeploy_required (bool):
+        redeploy_required (bool):  Example: True.
     """
 
     app_id: str

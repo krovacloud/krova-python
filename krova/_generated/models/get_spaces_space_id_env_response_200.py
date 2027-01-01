@@ -20,7 +20,7 @@ class GetSpacesSpaceIdEnvResponse200:
     """
     Attributes:
         keys (list[GetSpacesSpaceIdEnvResponse200KeysItem]):
-        redeploy_required (bool):
+        redeploy_required (bool):  Example: True.
         space_id (str):
     """
 

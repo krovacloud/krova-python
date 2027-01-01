@@ -21,8 +21,8 @@ class GetSpacesSpaceIdAppsAppEnvResponse200:
     Attributes:
         app_id (str):
         keys (list[GetSpacesSpaceIdAppsAppEnvResponse200KeysItem]):
-        redeploy_required (bool):
-        revision (int):
+        redeploy_required (bool):  Example: True.
+        revision (int):  Example: 3.
     """
 
     app_id: str
