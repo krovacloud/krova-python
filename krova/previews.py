@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Any, Literal
 
 from ._app_platform import call, clean_params, space_path
 from ._generated.api.previews import (
@@ -221,6 +222,9 @@ class Previews:
         ref_type: str | None = None,
         port: int | None = None,
         ttl_seconds: int | None = None,
+        deploy: bool | None = None,
+        commit_sha: str | None = None,
+        env: Mapping[str, Any] | None = None,
         idempotency_key: str | None = None,
     ) -> AppPreviewCreated:
         """Create a preview deployment and its private link (the link is shown once)."""
@@ -229,6 +233,9 @@ class Previews:
             ref_type=UNSET if ref_type is None else ref_type,
             port=UNSET if port is None else port,
             ttl_seconds=UNSET if ttl_seconds is None else ttl_seconds,
+            deploy=UNSET if deploy is None else deploy,
+            commit_sha=UNSET if commit_sha is None else commit_sha,
+            env=UNSET if env is None else dict(env),
         )
         data = call(
             self._transport,

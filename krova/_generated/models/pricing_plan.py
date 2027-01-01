@@ -17,9 +17,6 @@ T = TypeVar("T", bound="PricingPlan")
 class PricingPlan:
     """
     Attributes:
-        slug (str):
-        name (str):
-        price_usd_per_month (float):
         included_usage_usd_per_month (float): The monthly credit the plan includes, in USD. It resets each month, unused
             credit is lost, and it is spent before the balance. A plan gives credit and features, never a Sandbox Pool and
             never a disk.
@@ -27,35 +24,38 @@ class PricingPlan:
             Cubes run and no Cube size of its own: a Sandbox is sized by the Sandbox Pool (see `pool.perCubeMaxCap`) and a
             Cube with a monthly price is one of `cubeSizes`. `maxVcpus` and `maxRamMb` are the largest Cube any plan can
             run, the same on every plan. A null limit has no cap.
+        name (str):
+        price_usd_per_month (float):
+        slug (str):
     """
 
-    slug: str
-    name: str
-    price_usd_per_month: float
     included_usage_usd_per_month: float
     limits: PricingPlanLimits
+    name: str
+    price_usd_per_month: float
+    slug: str
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        slug = self.slug
+        included_usage_usd_per_month = self.included_usage_usd_per_month
+
+        limits = self.limits.to_dict()
 
         name = self.name
 
         price_usd_per_month = self.price_usd_per_month
 
-        included_usage_usd_per_month = self.included_usage_usd_per_month
-
-        limits = self.limits.to_dict()
+        slug = self.slug
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "slug": slug,
-                "name": name,
-                "priceUsdPerMonth": price_usd_per_month,
                 "includedUsageUsdPerMonth": included_usage_usd_per_month,
                 "limits": limits,
+                "name": name,
+                "priceUsdPerMonth": price_usd_per_month,
+                "slug": slug,
             }
         )
 
@@ -66,22 +66,22 @@ class PricingPlan:
         from ..models.pricing_plan_limits import PricingPlanLimits
 
         d = dict(src_dict)
-        slug = d.pop("slug")
+        included_usage_usd_per_month = d.pop("includedUsageUsdPerMonth")
+
+        limits = PricingPlanLimits.from_dict(d.pop("limits"))
 
         name = d.pop("name")
 
         price_usd_per_month = d.pop("priceUsdPerMonth")
 
-        included_usage_usd_per_month = d.pop("includedUsageUsdPerMonth")
-
-        limits = PricingPlanLimits.from_dict(d.pop("limits"))
+        slug = d.pop("slug")
 
         pricing_plan = cls(
-            slug=slug,
-            name=name,
-            price_usd_per_month=price_usd_per_month,
             included_usage_usd_per_month=included_usage_usd_per_month,
             limits=limits,
+            name=name,
+            price_usd_per_month=price_usd_per_month,
+            slug=slug,
         )
 
         pricing_plan.additional_properties = d

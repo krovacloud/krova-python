@@ -15,63 +15,63 @@ T = TypeVar("T", bound="WebhookWithSecret")
 class WebhookWithSecret:
     """
     Example:
-        {'id': 'b9r4ed7m1xwk0zsa6jqhnc2f', 'url': 'https://example.com/hooks/krova', 'description': 'Cube state
-            changes', 'events': ['cube.running', 'cube.stopped'], 'enabled': True, 'createdAt': '2026-01-01T00:00:00Z',
-            'updatedAt': '2026-01-01T00:00:00Z', 'secret':
-            '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'}
+        {'createdAt': '2026-01-01T00:00:00Z', 'description': 'App and deploy events', 'enabled': True, 'events':
+            ['app.created', 'deployment.succeeded'], 'id': 'b9r4ed7m1xwk0zsa6jqhnc2f', 'secret':
+            '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef', 'updatedAt': '2026-01-01T00:00:00Z', 'url':
+            'https://example.com/hooks/krova'}
 
     Attributes:
-        id (str):
-        url (str):
-        description (None | str):
-        events (list[str]):
-        enabled (bool):
         created_at (datetime.datetime):
-        updated_at (datetime.datetime):
+        description (None | str):
+        enabled (bool):
+        events (list[str]):
+        id (str):
         secret (str): The signing secret, 64 hex characters. Returned only by this response: store it now, it is never
             shown again.
+        updated_at (datetime.datetime):
+        url (str):
     """
 
-    id: str
-    url: str
-    description: None | str
-    events: list[str]
-    enabled: bool
     created_at: datetime.datetime
-    updated_at: datetime.datetime
+    description: None | str
+    enabled: bool
+    events: list[str]
+    id: str
     secret: str
+    updated_at: datetime.datetime
+    url: str
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        id = self.id
-
-        url = self.url
+        created_at = self.created_at.isoformat()
 
         description: None | str
         description = self.description
 
-        events = self.events
-
         enabled = self.enabled
 
-        created_at = self.created_at.isoformat()
+        events = self.events
+
+        id = self.id
+
+        secret = self.secret
 
         updated_at = self.updated_at.isoformat()
 
-        secret = self.secret
+        url = self.url
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "id": id,
-                "url": url,
-                "description": description,
-                "events": events,
-                "enabled": enabled,
                 "createdAt": created_at,
-                "updatedAt": updated_at,
+                "description": description,
+                "enabled": enabled,
+                "events": events,
+                "id": id,
                 "secret": secret,
+                "updatedAt": updated_at,
+                "url": url,
             }
         )
 
@@ -80,9 +80,7 @@ class WebhookWithSecret:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        id = d.pop("id")
-
-        url = d.pop("url")
+        created_at = isoparse(d.pop("createdAt"))
 
         def _parse_description(data: object) -> None | str:
             if data is None:
@@ -91,25 +89,27 @@ class WebhookWithSecret:
 
         description = _parse_description(d.pop("description"))
 
-        events = cast(list[str], d.pop("events"))
-
         enabled = d.pop("enabled")
 
-        created_at = isoparse(d.pop("createdAt"))
+        events = cast(list[str], d.pop("events"))
 
-        updated_at = isoparse(d.pop("updatedAt"))
+        id = d.pop("id")
 
         secret = d.pop("secret")
 
+        updated_at = isoparse(d.pop("updatedAt"))
+
+        url = d.pop("url")
+
         webhook_with_secret = cls(
-            id=id,
-            url=url,
-            description=description,
-            events=events,
-            enabled=enabled,
             created_at=created_at,
-            updated_at=updated_at,
+            description=description,
+            enabled=enabled,
+            events=events,
+            id=id,
             secret=secret,
+            updated_at=updated_at,
+            url=url,
         )
 
         webhook_with_secret.additional_properties = d

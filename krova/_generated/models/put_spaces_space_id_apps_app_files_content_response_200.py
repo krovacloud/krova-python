@@ -13,7 +13,7 @@ T = TypeVar("T", bound="PutSpacesSpaceIdAppsAppFilesContentResponse200")
 class PutSpacesSpaceIdAppsAppFilesContentResponse200:
     """
     Example:
-        {'ok': True, 'id': 'task_1'}
+        {'id': 'task_1', 'ok': True}
 
     """
 

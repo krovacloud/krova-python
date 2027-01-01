@@ -16,6 +16,60 @@ SPACE = {
     "createdAt": "2026-11-01T09:00:00.000Z",
     "plan": None,
     "apiKey": {"name": "ci", "expiresAt": None},
+    "productMode": "legacy",
+    "cube": None,
+}
+
+APP_PLATFORM = {
+    "autoScaling": {
+        "bootCeilingVcpus": 16,
+        "customerControl": "usage_based_scaling_switch_and_spend_cap_only",
+        "diskShrinkEnabled": False,
+        "diskShrinkNote": "disk only grows",
+        "enabledByDefault": False,
+        "noManualResize": True,
+        "ramShrinkEnabled": False,
+        "ramShrinkNote": "RAM does not shrink",
+        "restartCopy": "automatic",
+        "steps": {},
+    },
+    "ceilings": {"vcpu": 32, "ramGb": 128, "diskGb": 500},
+    "formula": "$5 base plus hourly overage",
+    "included": {"buildMinutes": 15, "buildsPerApp": 1, "buildsPerWorkspace": 3},
+    "overage": {
+        "carryForwardUsd": 0,
+        "diskGbPerHour": 0.0002,
+        "ramGbPerHour": 0.0017,
+        "usageBasedScalingDefault": False,
+        "vcpuPerHour": 0.0043,
+    },
+    "plan": {
+        "baseUsdMonth": 5,
+        "included": {"vcpu": 1, "ramGb": 2, "diskGb": 10},
+        "running": "24/7",
+        "alwaysOn": True,
+        "features": "all",
+        "noFreePlan": True,
+    },
+    "prepay": {"months12": {}, "months24": {}},
+    "promo": {
+        "active": False,
+        "cardRequired": False,
+        "firstMonthOnly": False,
+        "firstMonthUsd": 5,
+        "onePerCustomer": False,
+        "priceShownAtCheckout": False,
+        "thenUsdMonth": 5,
+    },
+    "saveOffers": [],
+    "spendCap": {
+        "alertsPct": [50, 80, 100],
+        "defaultOverageUsd": 25,
+        "maxUsd": 1000,
+        "minUsd": 0,
+        "stopNoticeHours": 24,
+    },
+    "ratesVersion": "v2",
 }
 
 
@@ -58,6 +112,7 @@ def test_pricing_returns_rates_tiers_and_plans():
         "pool": None,
         "cubeSizes": [],
         "note": "Hourly",
+        "appPlatform": APP_PLATFORM,
     }
     client, rec = make_client(json_response(200, body))
 
@@ -107,6 +162,7 @@ def test_pricing_after_the_launch_has_the_pool_prices_the_cube_sizes_and_plans_w
         "pool": pool,
         "cubeSizes": [{"vcpu": 1, "ramGb": 1, "diskGb": 20, "monthlyPriceUsd": 3}],
         "note": "Pool",
+        "appPlatform": APP_PLATFORM,
     }
     client, _ = make_client(json_response(200, body))
 

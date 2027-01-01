@@ -24,27 +24,27 @@ T = TypeVar("T", bound="PutSpacesSpaceIdEnvResponse200")
 class PutSpacesSpaceIdEnvResponse200:
     """
     Attributes:
-        space_id (str):
         keys (list[PutSpacesSpaceIdEnvResponse200KeysItem]):
         redeploy_required (bool):
+        space_id (str):
         applied (PutSpacesSpaceIdEnvResponse200Applied | Unset):
     """
 
-    space_id: str
     keys: list[PutSpacesSpaceIdEnvResponse200KeysItem]
     redeploy_required: bool
+    space_id: str
     applied: PutSpacesSpaceIdEnvResponse200Applied | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        space_id = self.space_id
-
         keys = []
         for keys_item_data in self.keys:
             keys_item = keys_item_data.to_dict()
             keys.append(keys_item)
 
         redeploy_required = self.redeploy_required
+
+        space_id = self.space_id
 
         applied: dict[str, Any] | Unset = UNSET
         if not isinstance(self.applied, Unset):
@@ -54,9 +54,9 @@ class PutSpacesSpaceIdEnvResponse200:
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "spaceId": space_id,
                 "keys": keys,
                 "redeployRequired": redeploy_required,
+                "spaceId": space_id,
             }
         )
         if applied is not UNSET:
@@ -74,8 +74,6 @@ class PutSpacesSpaceIdEnvResponse200:
         )
 
         d = dict(src_dict)
-        space_id = d.pop("spaceId")
-
         keys = []
         _keys = d.pop("keys")
         for keys_item_data in _keys:
@@ -85,6 +83,8 @@ class PutSpacesSpaceIdEnvResponse200:
 
         redeploy_required = d.pop("redeployRequired")
 
+        space_id = d.pop("spaceId")
+
         _applied = d.pop("applied", UNSET)
         applied: PutSpacesSpaceIdEnvResponse200Applied | Unset
         if isinstance(_applied, Unset):
@@ -93,9 +93,9 @@ class PutSpacesSpaceIdEnvResponse200:
             applied = PutSpacesSpaceIdEnvResponse200Applied.from_dict(_applied)
 
         put_spaces_space_id_env_response_200 = cls(
-            space_id=space_id,
             keys=keys,
             redeploy_required=redeploy_required,
+            space_id=space_id,
             applied=applied,
         )
 

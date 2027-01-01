@@ -13,25 +13,25 @@ T = TypeVar("T", bound="PutSpacesSpaceIdPoolResponse409")
 class PutSpacesSpaceIdPoolResponse409:
     """
     Attributes:
-        error (str):  Example: The Sandbox Pool has no room for this Cube.
         code (str):  Example: pool_full.
+        error (str):  Example: The Sandbox Pool has no room for this Cube.
     """
 
-    error: str
     code: str
+    error: str
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        error = self.error
-
         code = self.code
+
+        error = self.error
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "error": error,
                 "code": code,
+                "error": error,
             }
         )
 
@@ -40,13 +40,13 @@ class PutSpacesSpaceIdPoolResponse409:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        error = d.pop("error")
-
         code = d.pop("code")
 
+        error = d.pop("error")
+
         put_spaces_space_id_pool_response_409 = cls(
-            error=error,
             code=code,
+            error=error,
         )
 
         put_spaces_space_id_pool_response_409.additional_properties = d

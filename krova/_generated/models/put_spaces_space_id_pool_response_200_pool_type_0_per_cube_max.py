@@ -12,29 +12,29 @@ T = TypeVar("T", bound="PutSpacesSpaceIdPoolResponse200PoolType0PerCubeMax")
 class PutSpacesSpaceIdPoolResponse200PoolType0PerCubeMax:
     """
     Attributes:
-        vcpu (int):  Example: 2.
-        ram_gb (int):  Example: 4.
         disk_gb (int):  Example: 40.
+        ram_gb (int):  Example: 4.
+        vcpu (int):  Example: 2.
     """
 
-    vcpu: int
-    ram_gb: int
     disk_gb: int
+    ram_gb: int
+    vcpu: int
 
     def to_dict(self) -> dict[str, Any]:
-        vcpu = self.vcpu
+        disk_gb = self.disk_gb
 
         ram_gb = self.ram_gb
 
-        disk_gb = self.disk_gb
+        vcpu = self.vcpu
 
         field_dict: dict[str, Any] = {}
 
         field_dict.update(
             {
-                "vcpu": vcpu,
-                "ramGb": ram_gb,
                 "diskGb": disk_gb,
+                "ramGb": ram_gb,
+                "vcpu": vcpu,
             }
         )
 
@@ -43,16 +43,16 @@ class PutSpacesSpaceIdPoolResponse200PoolType0PerCubeMax:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        vcpu = d.pop("vcpu")
+        disk_gb = d.pop("diskGb")
 
         ram_gb = d.pop("ramGb")
 
-        disk_gb = d.pop("diskGb")
+        vcpu = d.pop("vcpu")
 
         put_spaces_space_id_pool_response_200_pool_type_0_per_cube_max = cls(
-            vcpu=vcpu,
-            ram_gb=ram_gb,
             disk_gb=disk_gb,
+            ram_gb=ram_gb,
+            vcpu=vcpu,
         )
 
         return put_spaces_space_id_pool_response_200_pool_type_0_per_cube_max

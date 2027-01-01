@@ -22,22 +22,24 @@ T = TypeVar("T", bound="GetSpacesSpaceIdCubesCubeIdDomainsMappingIdRecordsRespon
 class GetSpacesSpaceIdCubesCubeIdDomainsMappingIdRecordsResponse200:
     """
     Attributes:
+        checked_at (datetime.datetime):
         domain (str):  Example: app.example.com.
         is_wildcard (bool):
         records (list[DnsRecordStatus]):
-        summary (GetSpacesSpaceIdCubesCubeIdDomainsMappingIdRecordsResponse200Summary):  Example: {'found': 1, 'total':
-            1, 'complete': True}.
-        checked_at (datetime.datetime):
+        summary (GetSpacesSpaceIdCubesCubeIdDomainsMappingIdRecordsResponse200Summary):  Example: {'complete': True,
+            'found': 1, 'total': 1}.
     """
 
+    checked_at: datetime.datetime
     domain: str
     is_wildcard: bool
     records: list[DnsRecordStatus]
     summary: GetSpacesSpaceIdCubesCubeIdDomainsMappingIdRecordsResponse200Summary
-    checked_at: datetime.datetime
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        checked_at = self.checked_at.isoformat()
+
         domain = self.domain
 
         is_wildcard = self.is_wildcard
@@ -49,17 +51,15 @@ class GetSpacesSpaceIdCubesCubeIdDomainsMappingIdRecordsResponse200:
 
         summary = self.summary.to_dict()
 
-        checked_at = self.checked_at.isoformat()
-
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
+                "checkedAt": checked_at,
                 "domain": domain,
                 "isWildcard": is_wildcard,
                 "records": records,
                 "summary": summary,
-                "checkedAt": checked_at,
             }
         )
 
@@ -73,6 +73,8 @@ class GetSpacesSpaceIdCubesCubeIdDomainsMappingIdRecordsResponse200:
         )
 
         d = dict(src_dict)
+        checked_at = isoparse(d.pop("checkedAt"))
+
         domain = d.pop("domain")
 
         is_wildcard = d.pop("isWildcard")
@@ -88,14 +90,12 @@ class GetSpacesSpaceIdCubesCubeIdDomainsMappingIdRecordsResponse200:
             d.pop("summary")
         )
 
-        checked_at = isoparse(d.pop("checkedAt"))
-
         get_spaces_space_id_cubes_cube_id_domains_mapping_id_records_response_200 = cls(
+            checked_at=checked_at,
             domain=domain,
             is_wildcard=is_wildcard,
             records=records,
             summary=summary,
-            checked_at=checked_at,
         )
 
         get_spaces_space_id_cubes_cube_id_domains_mapping_id_records_response_200.additional_properties = d

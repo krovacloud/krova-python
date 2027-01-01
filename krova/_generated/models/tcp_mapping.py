@@ -21,22 +21,22 @@ T = TypeVar("T", bound="TcpMapping")
 class TcpMapping:
     """
     Example:
-        {'id': 'h3v8nq5yc1xkz7te0pbj4wra', 'cubeId': 'tz4a98xxat96iws9zmbrgj3a', 'cubePort': 5432, 'host':
-            'cube.example.com', 'hostPort': 20123, 'label': 'postgres', 'status': 'active', 'isSsh': False, 'udpEnabled':
-            False, 'createdAt': '2026-01-01T00:00:00Z', 'updatedAt': '2026-01-01T00:00:00Z', 'whitelistedIps': [{'id':
-            'n4x7c1qj9e3vb8k2ytw0szmd', 'cidr': '203.0.113.4/32'}]}
+        {'createdAt': '2026-01-01T00:00:00Z', 'cubeId': 'tz4a98xxat96iws9zmbrgj3a', 'cubePort': 5432, 'host':
+            'cube.example.com', 'hostPort': 20123, 'id': 'h3v8nq5yc1xkz7te0pbj4wra', 'isSsh': False, 'label': 'postgres',
+            'status': 'active', 'udpEnabled': False, 'updatedAt': '2026-01-01T00:00:00Z', 'whitelistedIps': [{'cidr':
+            '203.0.113.4/32', 'id': 'n4x7c1qj9e3vb8k2ytw0szmd'}]}
 
     Attributes:
-        id (str):
+        created_at (datetime.datetime):
         cube_id (str):
         cube_port (int):
         host_port (int):
+        id (str):
+        is_ssh (bool):
         label (None | str):
         status (str):
-        is_ssh (bool):
         udp_enabled (bool): Whether this mapping also forwards UDP on the same host port. True means TCP and UDP; false
             means TCP only. Always false for the platform SSH mapping.
-        created_at (datetime.datetime):
         updated_at (datetime.datetime):
         whitelisted_ips (list[TcpMappingWhitelistedIpsItem]):
         host (None | str | Unset): Where to connect for this mapping: `host:hostPort`. The Cube's own stable hostname,
@@ -46,22 +46,22 @@ class TcpMapping:
             Cube object — that is the current physical host and changes when the Cube moves.
     """
 
-    id: str
+    created_at: datetime.datetime
     cube_id: str
     cube_port: int
     host_port: int
+    id: str
+    is_ssh: bool
     label: None | str
     status: str
-    is_ssh: bool
     udp_enabled: bool
-    created_at: datetime.datetime
     updated_at: datetime.datetime
     whitelisted_ips: list[TcpMappingWhitelistedIpsItem]
     host: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        id = self.id
+        created_at = self.created_at.isoformat()
 
         cube_id = self.cube_id
 
@@ -69,16 +69,16 @@ class TcpMapping:
 
         host_port = self.host_port
 
+        id = self.id
+
+        is_ssh = self.is_ssh
+
         label: None | str
         label = self.label
 
         status = self.status
 
-        is_ssh = self.is_ssh
-
         udp_enabled = self.udp_enabled
-
-        created_at = self.created_at.isoformat()
 
         updated_at = self.updated_at.isoformat()
 
@@ -97,15 +97,15 @@ class TcpMapping:
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "id": id,
+                "createdAt": created_at,
                 "cubeId": cube_id,
                 "cubePort": cube_port,
                 "hostPort": host_port,
+                "id": id,
+                "isSsh": is_ssh,
                 "label": label,
                 "status": status,
-                "isSsh": is_ssh,
                 "udpEnabled": udp_enabled,
-                "createdAt": created_at,
                 "updatedAt": updated_at,
                 "whitelistedIps": whitelisted_ips,
             }
@@ -122,13 +122,17 @@ class TcpMapping:
         )
 
         d = dict(src_dict)
-        id = d.pop("id")
+        created_at = isoparse(d.pop("createdAt"))
 
         cube_id = d.pop("cubeId")
 
         cube_port = d.pop("cubePort")
 
         host_port = d.pop("hostPort")
+
+        id = d.pop("id")
+
+        is_ssh = d.pop("isSsh")
 
         def _parse_label(data: object) -> None | str:
             if data is None:
@@ -139,11 +143,7 @@ class TcpMapping:
 
         status = d.pop("status")
 
-        is_ssh = d.pop("isSsh")
-
         udp_enabled = d.pop("udpEnabled")
-
-        created_at = isoparse(d.pop("createdAt"))
 
         updated_at = isoparse(d.pop("updatedAt"))
 
@@ -166,15 +166,15 @@ class TcpMapping:
         host = _parse_host(d.pop("host", UNSET))
 
         tcp_mapping = cls(
-            id=id,
+            created_at=created_at,
             cube_id=cube_id,
             cube_port=cube_port,
             host_port=host_port,
+            id=id,
+            is_ssh=is_ssh,
             label=label,
             status=status,
-            is_ssh=is_ssh,
             udp_enabled=udp_enabled,
-            created_at=created_at,
             updated_at=updated_at,
             whitelisted_ips=whitelisted_ips,
             host=host,

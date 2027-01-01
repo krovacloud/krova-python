@@ -17,28 +17,28 @@ T = TypeVar("T", bound="PostSpacesSpaceIdCubesCubeIdConvertResponse200")
 class PostSpacesSpaceIdCubesCubeIdConvertResponse200:
     """
     Example:
-        {'cubeId': 'p3k8w1x7ma9s2dhq4vnz6tbe', 'billing': 'pool'}
+        {'billing': 'pool', 'cubeId': 'p3k8w1x7ma9s2dhq4vnz6tbe'}
 
     Attributes:
-        cube_id (str):
         billing (PostSpacesSpaceIdCubesCubeIdConvertResponse200Billing):
+        cube_id (str):
     """
 
-    cube_id: str
     billing: PostSpacesSpaceIdCubesCubeIdConvertResponse200Billing
+    cube_id: str
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        cube_id = self.cube_id
-
         billing = self.billing.value
+
+        cube_id = self.cube_id
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "cubeId": cube_id,
                 "billing": billing,
+                "cubeId": cube_id,
             }
         )
 
@@ -47,15 +47,15 @@ class PostSpacesSpaceIdCubesCubeIdConvertResponse200:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        cube_id = d.pop("cubeId")
-
         billing = PostSpacesSpaceIdCubesCubeIdConvertResponse200Billing(
             d.pop("billing")
         )
 
+        cube_id = d.pop("cubeId")
+
         post_spaces_space_id_cubes_cube_id_convert_response_200 = cls(
-            cube_id=cube_id,
             billing=billing,
+            cube_id=cube_id,
         )
 
         post_spaces_space_id_cubes_cube_id_convert_response_200.additional_properties = d

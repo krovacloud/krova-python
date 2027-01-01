@@ -21,22 +21,22 @@ T = TypeVar("T", bound="PostSpacesSpaceIdAppsAppQuickTunnelRestartResponse404")
 class PostSpacesSpaceIdAppsAppQuickTunnelRestartResponse404:
     """
     Attributes:
-        error (str):  Example: That app was not found..
         code (str):  Example: app_not_found.
+        error (str):  Example: That app was not found..
         details (PostSpacesSpaceIdAppsAppQuickTunnelRestartResponse404Details | Unset):  Example: {'field': 'name'}.
     """
 
-    error: str
     code: str
+    error: str
     details: PostSpacesSpaceIdAppsAppQuickTunnelRestartResponse404Details | Unset = (
         UNSET
     )
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        error = self.error
-
         code = self.code
+
+        error = self.error
 
         details: dict[str, Any] | Unset = UNSET
         if not isinstance(self.details, Unset):
@@ -46,8 +46,8 @@ class PostSpacesSpaceIdAppsAppQuickTunnelRestartResponse404:
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "error": error,
                 "code": code,
+                "error": error,
             }
         )
         if details is not UNSET:
@@ -62,9 +62,9 @@ class PostSpacesSpaceIdAppsAppQuickTunnelRestartResponse404:
         )
 
         d = dict(src_dict)
-        error = d.pop("error")
-
         code = d.pop("code")
+
+        error = d.pop("error")
 
         _details = d.pop("details", UNSET)
         details: PostSpacesSpaceIdAppsAppQuickTunnelRestartResponse404Details | Unset
@@ -78,8 +78,8 @@ class PostSpacesSpaceIdAppsAppQuickTunnelRestartResponse404:
             )
 
         post_spaces_space_id_apps_app_quick_tunnel_restart_response_404 = cls(
-            error=error,
             code=code,
+            error=error,
             details=details,
         )
 

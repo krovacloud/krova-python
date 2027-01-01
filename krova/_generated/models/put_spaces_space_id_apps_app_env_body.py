@@ -30,37 +30,23 @@ T = TypeVar("T", bound="PutSpacesSpaceIdAppsAppEnvBody")
 class PutSpacesSpaceIdAppsAppEnvBody:
     """
     Attributes:
-        set_ (PutSpacesSpaceIdAppsAppEnvBodySet | Unset): Keys to set or update (merge-only). Values are never returned.
-        unset (list[str] | Unset): Key names to remove.
-        secret (bool | Unset): Mark every key in set as secret.
-        secret_flags (PutSpacesSpaceIdAppsAppEnvBodySecretFlags | Unset): Per-key secret flag edits without a value.
         scope (PutSpacesSpaceIdAppsAppEnvBodyScope | Unset): Scope for every key in set when omitted from scopeFlags.
         scope_flags (PutSpacesSpaceIdAppsAppEnvBodyScopeFlags | Unset): Per-key scope edits without a value.
+        secret (bool | Unset): Mark every key in set as secret.
+        secret_flags (PutSpacesSpaceIdAppsAppEnvBodySecretFlags | Unset): Per-key secret flag edits without a value.
+        set_ (PutSpacesSpaceIdAppsAppEnvBodySet | Unset): Keys to set or update (merge-only). Values are never returned.
+        unset (list[str] | Unset): Key names to remove.
     """
 
-    set_: PutSpacesSpaceIdAppsAppEnvBodySet | Unset = UNSET
-    unset: list[str] | Unset = UNSET
-    secret: bool | Unset = UNSET
-    secret_flags: PutSpacesSpaceIdAppsAppEnvBodySecretFlags | Unset = UNSET
     scope: PutSpacesSpaceIdAppsAppEnvBodyScope | Unset = UNSET
     scope_flags: PutSpacesSpaceIdAppsAppEnvBodyScopeFlags | Unset = UNSET
+    secret: bool | Unset = UNSET
+    secret_flags: PutSpacesSpaceIdAppsAppEnvBodySecretFlags | Unset = UNSET
+    set_: PutSpacesSpaceIdAppsAppEnvBodySet | Unset = UNSET
+    unset: list[str] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        set_: dict[str, Any] | Unset = UNSET
-        if not isinstance(self.set_, Unset):
-            set_ = self.set_.to_dict()
-
-        unset: list[str] | Unset = UNSET
-        if not isinstance(self.unset, Unset):
-            unset = self.unset
-
-        secret = self.secret
-
-        secret_flags: dict[str, Any] | Unset = UNSET
-        if not isinstance(self.secret_flags, Unset):
-            secret_flags = self.secret_flags.to_dict()
-
         scope: str | Unset = UNSET
         if not isinstance(self.scope, Unset):
             scope = self.scope.value
@@ -69,21 +55,35 @@ class PutSpacesSpaceIdAppsAppEnvBody:
         if not isinstance(self.scope_flags, Unset):
             scope_flags = self.scope_flags.to_dict()
 
+        secret = self.secret
+
+        secret_flags: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.secret_flags, Unset):
+            secret_flags = self.secret_flags.to_dict()
+
+        set_: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.set_, Unset):
+            set_ = self.set_.to_dict()
+
+        unset: list[str] | Unset = UNSET
+        if not isinstance(self.unset, Unset):
+            unset = self.unset
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
-        if set_ is not UNSET:
-            field_dict["set"] = set_
-        if unset is not UNSET:
-            field_dict["unset"] = unset
-        if secret is not UNSET:
-            field_dict["secret"] = secret
-        if secret_flags is not UNSET:
-            field_dict["secretFlags"] = secret_flags
         if scope is not UNSET:
             field_dict["scope"] = scope
         if scope_flags is not UNSET:
             field_dict["scopeFlags"] = scope_flags
+        if secret is not UNSET:
+            field_dict["secret"] = secret
+        if secret_flags is not UNSET:
+            field_dict["secretFlags"] = secret_flags
+        if set_ is not UNSET:
+            field_dict["set"] = set_
+        if unset is not UNSET:
+            field_dict["unset"] = unset
 
         return field_dict
 
@@ -100,26 +100,6 @@ class PutSpacesSpaceIdAppsAppEnvBody:
         )
 
         d = dict(src_dict)
-        _set_ = d.pop("set", UNSET)
-        set_: PutSpacesSpaceIdAppsAppEnvBodySet | Unset
-        if isinstance(_set_, Unset):
-            set_ = UNSET
-        else:
-            set_ = PutSpacesSpaceIdAppsAppEnvBodySet.from_dict(_set_)
-
-        unset = cast(list[str], d.pop("unset", UNSET))
-
-        secret = d.pop("secret", UNSET)
-
-        _secret_flags = d.pop("secretFlags", UNSET)
-        secret_flags: PutSpacesSpaceIdAppsAppEnvBodySecretFlags | Unset
-        if isinstance(_secret_flags, Unset):
-            secret_flags = UNSET
-        else:
-            secret_flags = PutSpacesSpaceIdAppsAppEnvBodySecretFlags.from_dict(
-                _secret_flags
-            )
-
         _scope = d.pop("scope", UNSET)
         scope: PutSpacesSpaceIdAppsAppEnvBodyScope | Unset
         if isinstance(_scope, Unset):
@@ -136,13 +116,33 @@ class PutSpacesSpaceIdAppsAppEnvBody:
                 _scope_flags
             )
 
+        secret = d.pop("secret", UNSET)
+
+        _secret_flags = d.pop("secretFlags", UNSET)
+        secret_flags: PutSpacesSpaceIdAppsAppEnvBodySecretFlags | Unset
+        if isinstance(_secret_flags, Unset):
+            secret_flags = UNSET
+        else:
+            secret_flags = PutSpacesSpaceIdAppsAppEnvBodySecretFlags.from_dict(
+                _secret_flags
+            )
+
+        _set_ = d.pop("set", UNSET)
+        set_: PutSpacesSpaceIdAppsAppEnvBodySet | Unset
+        if isinstance(_set_, Unset):
+            set_ = UNSET
+        else:
+            set_ = PutSpacesSpaceIdAppsAppEnvBodySet.from_dict(_set_)
+
+        unset = cast(list[str], d.pop("unset", UNSET))
+
         put_spaces_space_id_apps_app_env_body = cls(
-            set_=set_,
-            unset=unset,
-            secret=secret,
-            secret_flags=secret_flags,
             scope=scope,
             scope_flags=scope_flags,
+            secret=secret,
+            secret_flags=secret_flags,
+            set_=set_,
+            unset=unset,
         )
 
         put_spaces_space_id_apps_app_env_body.additional_properties = d

@@ -6,6 +6,7 @@ import httpx
 
 from ... import errors
 from ...client import AuthenticatedClient, Client
+from ...models.patch_spaces_space_id_apps_app_body import PatchSpacesSpaceIdAppsAppBody
 from ...models.patch_spaces_space_id_apps_app_response_200 import (
     PatchSpacesSpaceIdAppsAppResponse200,
 )
@@ -34,6 +35,7 @@ def _get_kwargs(
     space_id: str,
     app: str,
     *,
+    body: PatchSpacesSpaceIdAppsAppBody,
     idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
@@ -47,6 +49,10 @@ def _get_kwargs(
             app=quote(str(app), safe=""),
         ),
     }
+
+    _kwargs["json"] = body.to_dict()
+
+    headers["Content-Type"] = "application/json"
 
     _kwargs["headers"] = headers
     return _kwargs
@@ -129,6 +135,7 @@ def sync_detailed(
     app: str,
     *,
     client: AuthenticatedClient | Client,
+    body: PatchSpacesSpaceIdAppsAppBody,
     idempotency_key: str | Unset = UNSET,
 ) -> Response[
     PatchSpacesSpaceIdAppsAppResponse200
@@ -141,13 +148,16 @@ def sync_detailed(
 ]:
     """Update spec fields incl. port (requires revision).
 
-     Update spec fields incl. port (requires revision). Requires the `Apps` permissions and an API key
-    scope per api-design/01 §2.4.
+     Update an app with the current `revision`. `source` accepts the same `git`, `image`, `compose` and
+    uploaded-archive `drop` shapes as create, including `archiveKey`, `filename`, `bytes` and `sha256`
+    for a drop source; `gitToken` changes the per-source clone token. Requires the `Apps` permissions
+    and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
         app (str):  Example: app_1.
         idempotency_key (str | Unset):
+        body (PatchSpacesSpaceIdAppsAppBody):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -160,6 +170,7 @@ def sync_detailed(
     kwargs = _get_kwargs(
         space_id=space_id,
         app=app,
+        body=body,
         idempotency_key=idempotency_key,
     )
 
@@ -175,6 +186,7 @@ def sync(
     app: str,
     *,
     client: AuthenticatedClient | Client,
+    body: PatchSpacesSpaceIdAppsAppBody,
     idempotency_key: str | Unset = UNSET,
 ) -> (
     PatchSpacesSpaceIdAppsAppResponse200
@@ -188,13 +200,16 @@ def sync(
 ):
     """Update spec fields incl. port (requires revision).
 
-     Update spec fields incl. port (requires revision). Requires the `Apps` permissions and an API key
-    scope per api-design/01 §2.4.
+     Update an app with the current `revision`. `source` accepts the same `git`, `image`, `compose` and
+    uploaded-archive `drop` shapes as create, including `archiveKey`, `filename`, `bytes` and `sha256`
+    for a drop source; `gitToken` changes the per-source clone token. Requires the `Apps` permissions
+    and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
         app (str):  Example: app_1.
         idempotency_key (str | Unset):
+        body (PatchSpacesSpaceIdAppsAppBody):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -208,6 +223,7 @@ def sync(
         space_id=space_id,
         app=app,
         client=client,
+        body=body,
         idempotency_key=idempotency_key,
     ).parsed
 
@@ -217,6 +233,7 @@ async def asyncio_detailed(
     app: str,
     *,
     client: AuthenticatedClient | Client,
+    body: PatchSpacesSpaceIdAppsAppBody,
     idempotency_key: str | Unset = UNSET,
 ) -> Response[
     PatchSpacesSpaceIdAppsAppResponse200
@@ -229,13 +246,16 @@ async def asyncio_detailed(
 ]:
     """Update spec fields incl. port (requires revision).
 
-     Update spec fields incl. port (requires revision). Requires the `Apps` permissions and an API key
-    scope per api-design/01 §2.4.
+     Update an app with the current `revision`. `source` accepts the same `git`, `image`, `compose` and
+    uploaded-archive `drop` shapes as create, including `archiveKey`, `filename`, `bytes` and `sha256`
+    for a drop source; `gitToken` changes the per-source clone token. Requires the `Apps` permissions
+    and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
         app (str):  Example: app_1.
         idempotency_key (str | Unset):
+        body (PatchSpacesSpaceIdAppsAppBody):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -248,6 +268,7 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         space_id=space_id,
         app=app,
+        body=body,
         idempotency_key=idempotency_key,
     )
 
@@ -261,6 +282,7 @@ async def asyncio(
     app: str,
     *,
     client: AuthenticatedClient | Client,
+    body: PatchSpacesSpaceIdAppsAppBody,
     idempotency_key: str | Unset = UNSET,
 ) -> (
     PatchSpacesSpaceIdAppsAppResponse200
@@ -274,13 +296,16 @@ async def asyncio(
 ):
     """Update spec fields incl. port (requires revision).
 
-     Update spec fields incl. port (requires revision). Requires the `Apps` permissions and an API key
-    scope per api-design/01 §2.4.
+     Update an app with the current `revision`. `source` accepts the same `git`, `image`, `compose` and
+    uploaded-archive `drop` shapes as create, including `archiveKey`, `filename`, `bytes` and `sha256`
+    for a drop source; `gitToken` changes the per-source clone token. Requires the `Apps` permissions
+    and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
         app (str):  Example: app_1.
         idempotency_key (str | Unset):
+        body (PatchSpacesSpaceIdAppsAppBody):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -295,6 +320,7 @@ async def asyncio(
             space_id=space_id,
             app=app,
             client=client,
+            body=body,
             idempotency_key=idempotency_key,
         )
     ).parsed

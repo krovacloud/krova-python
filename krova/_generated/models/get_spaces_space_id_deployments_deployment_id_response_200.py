@@ -51,72 +51,70 @@ class GetSpacesSpaceIdDeploymentsDeploymentIdResponse200:
     tokens.
 
         Example:
-            {'id': 'dep_1', 'appId': 'app_1', 'appName': 'atlas-web', 'status': 'succeeded', 'phase': None, 'source':
-                {'type': 'git', 'provider': 'github', 'owner': 'acme', 'repo': 'atlas-web', 'ref': 'main'}, 'message': None,
-                'createdAt': '2026-12-29T10:00:00.000Z', 'startedAt': '2026-12-29T10:00:02.000Z', 'finishedAt':
-                '2026-12-29T10:01:44.000Z', 'servedProbeAt': '2026-12-29T10:01:42.000Z', 'durationMs': 102000, 'timings':
-                {'queuedAt': '2026-12-29T10:00:00.000Z', 'startedAt': '2026-12-29T10:00:02.000Z', 'finishedAt':
-                '2026-12-29T10:01:44.000Z', 'durationMs': 102000}, 'steps': [{'key': 'build', 'label': 'Build', 'state':
+            {'actor': {'kind': 'webhook', 'label': 'GitHub webhook', 'name': None, 'userId': None}, 'appId': 'app_1',
+                'appName': 'atlas-web', 'attempt': 1, 'createdAt': '2026-12-29T10:00:00.000Z', 'currentStep': None,
+                'durationMs': 102000, 'error': None, 'errorCode': None, 'errorMessage': None, 'failedStep': None, 'finishedAt':
+                '2026-12-29T10:01:44.000Z', 'id': 'dep_1', 'message': None, 'phase': None, 'release': {'id': 'rel_1',
+                'imageDigest': 'sha256:9c27f8d1e4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1', 'imageRef':
+                'registry.krova.cloud/apps/atlas-web', 'number': 4821, 'shortCommit': 'c41f2ab', 'shortDigest': '9c27f8d1e4a5',
+                'sourceCommit': 'c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3'}, 'releaseId': 'rel_1', 'releaseNumber': 4821,
+                'rollbackOf': None, 'servedProbeAt': '2026-12-29T10:01:42.000Z', 'source': {'owner': 'acme', 'provider':
+                'github', 'ref': 'main', 'repo': 'atlas-web', 'type': 'git'}, 'sourceDetail': {'branch': 'main', 'commit':
+                'c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3', 'digest': None, 'image': None, 'kind': 'git', 'provider': 'github',
+                'repository': 'acme/atlas-web', 'shortCommit': 'c41f2ab', 'shortDigest': None}, 'startedAt':
+                '2026-12-29T10:00:02.000Z', 'status': 'succeeded', 'steps': [{'key': 'build', 'label': 'Build', 'state':
                 'done'}, {'key': 'publish', 'label': 'Publish', 'state': 'done'}, {'key': 'start', 'label': 'Start', 'state':
                 'done'}, {'key': 'verify', 'label': 'Verify', 'state': 'done'}, {'key': 'live', 'label': 'Live', 'state':
-                'done'}], 'currentStep': None, 'failedStep': None, 'trigger': {'kind': 'auto_deploy', 'label': 'GitHub push',
-                'repository': 'acme/atlas-web', 'branch': 'main', 'commit': 'c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3', 'via':
-                'github'}, 'actor': {'kind': 'webhook', 'label': 'GitHub webhook', 'userId': None, 'name': None},
-                'sourceDetail': {'kind': 'git', 'provider': 'github', 'repository': 'acme/atlas-web', 'branch': 'main',
-                'commit': 'c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3', 'shortCommit': 'c41f2ab', 'image': None, 'digest': None,
-                'shortDigest': None}, 'releaseId': 'rel_1', 'release': {'id': 'rel_1', 'number': 4821, 'imageDigest':
-                'sha256:9c27f8d1e4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1', 'shortDigest': '9c27f8d1e4a5',
-                'imageRef': 'registry.krova.cloud/apps/atlas-web', 'sourceCommit': 'c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3',
-                'shortCommit': 'c41f2ab'}, 'releaseNumber': 4821, 'rollbackOf': None, 'attempt': 1, 'errorCode': None,
-                'errorMessage': None, 'error': None, 'verify': {'state': 'passed', 'hostname': 'atlas-web.k3f9.a04.2sc.dev',
-                'via': 'edge', 'attempts': 1, 'lastHttpStatus': 200, 'lastErrorCode': None, 'durationMs': 420}, 'verifyState':
-                'passed', 'verifyHostname': 'atlas-web.k3f9.a04.2sc.dev', 'verifyVia': 'edge', 'verifyAttempts': 1,
-                'verifyLastHttpStatus': 200, 'verifyLastErrorCode': None}
+                'done'}], 'timings': {'durationMs': 102000, 'finishedAt': '2026-12-29T10:01:44.000Z', 'queuedAt':
+                '2026-12-29T10:00:00.000Z', 'startedAt': '2026-12-29T10:00:02.000Z'}, 'trigger': {'branch': 'main', 'commit':
+                'c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3', 'kind': 'auto_deploy', 'label': 'GitHub push', 'repository':
+                'acme/atlas-web', 'via': 'github'}, 'verify': {'attempts': 1, 'durationMs': 420, 'hostname': 'atlas-
+                web.k3f9.a04.2sc.dev', 'lastErrorCode': None, 'lastHttpStatus': 200, 'state': 'passed', 'via': 'edge'},
+                'verifyAttempts': 1, 'verifyHostname': 'atlas-web.k3f9.a04.2sc.dev', 'verifyLastErrorCode': None,
+                'verifyLastHttpStatus': 200, 'verifyState': 'passed', 'verifyVia': 'edge'}
 
         Attributes:
-            id (str | Unset):
+            actor (GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Actor | Unset):
             app_id (str | Unset):
             app_name (str | Unset):
-            status (GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Status | Unset):
-            phase (None | str | Unset):
-            duration_ms (int | None | Unset):
-            timings (GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Timings | Unset):
-            steps (list[GetSpacesSpaceIdDeploymentsDeploymentIdResponse200StepsItem] | Unset):
+            attempt (int | Unset):
+            created_at (str | Unset):
             current_step (None | str | Unset):
+            duration_ms (int | None | Unset):
+            error (GetSpacesSpaceIdDeploymentsDeploymentIdResponse200ErrorType0 | None | Unset):
+            error_code (None | str | Unset):
+            error_message (None | str | Unset):
             failed_step (None | str | Unset):
-            trigger (GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Trigger | Unset):
-            actor (GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Actor | Unset):
-            source_detail (GetSpacesSpaceIdDeploymentsDeploymentIdResponse200SourceDetail | Unset):
+            id (str | Unset):
+            phase (None | str | Unset):
             release (GetSpacesSpaceIdDeploymentsDeploymentIdResponse200ReleaseType0 | None | Unset):
             release_number (int | None | Unset):
             rollback_of (GetSpacesSpaceIdDeploymentsDeploymentIdResponse200RollbackOfType0 | None | Unset):
-            attempt (int | Unset):
-            error_code (None | str | Unset):
-            error_message (None | str | Unset):
-            error (GetSpacesSpaceIdDeploymentsDeploymentIdResponse200ErrorType0 | None | Unset):
+            served_probe_at (None | str | Unset):
+            source_detail (GetSpacesSpaceIdDeploymentsDeploymentIdResponse200SourceDetail | Unset):
+            status (GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Status | Unset):
+            steps (list[GetSpacesSpaceIdDeploymentsDeploymentIdResponse200StepsItem] | Unset):
+            timings (GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Timings | Unset):
+            trigger (GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Trigger | Unset):
             verify (GetSpacesSpaceIdDeploymentsDeploymentIdResponse200VerifyType0 | None | Unset):
             verify_state (None | str | Unset):
-            served_probe_at (None | str | Unset):
-            created_at (str | Unset):
     """
 
-    id: str | Unset = UNSET
+    actor: GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Actor | Unset = UNSET
     app_id: str | Unset = UNSET
     app_name: str | Unset = UNSET
-    status: GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Status | Unset = UNSET
-    phase: None | str | Unset = UNSET
-    duration_ms: int | None | Unset = UNSET
-    timings: GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Timings | Unset = UNSET
-    steps: list[GetSpacesSpaceIdDeploymentsDeploymentIdResponse200StepsItem] | Unset = (
-        UNSET
-    )
+    attempt: int | Unset = UNSET
+    created_at: str | Unset = UNSET
     current_step: None | str | Unset = UNSET
-    failed_step: None | str | Unset = UNSET
-    trigger: GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Trigger | Unset = UNSET
-    actor: GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Actor | Unset = UNSET
-    source_detail: (
-        GetSpacesSpaceIdDeploymentsDeploymentIdResponse200SourceDetail | Unset
+    duration_ms: int | None | Unset = UNSET
+    error: (
+        GetSpacesSpaceIdDeploymentsDeploymentIdResponse200ErrorType0 | None | Unset
     ) = UNSET
+    error_code: None | str | Unset = UNSET
+    error_message: None | str | Unset = UNSET
+    failed_step: None | str | Unset = UNSET
+    id: str | Unset = UNSET
+    phase: None | str | Unset = UNSET
     release: (
         GetSpacesSpaceIdDeploymentsDeploymentIdResponse200ReleaseType0 | None | Unset
     ) = UNSET
@@ -124,18 +122,20 @@ class GetSpacesSpaceIdDeploymentsDeploymentIdResponse200:
     rollback_of: (
         GetSpacesSpaceIdDeploymentsDeploymentIdResponse200RollbackOfType0 | None | Unset
     ) = UNSET
-    attempt: int | Unset = UNSET
-    error_code: None | str | Unset = UNSET
-    error_message: None | str | Unset = UNSET
-    error: (
-        GetSpacesSpaceIdDeploymentsDeploymentIdResponse200ErrorType0 | None | Unset
+    served_probe_at: None | str | Unset = UNSET
+    source_detail: (
+        GetSpacesSpaceIdDeploymentsDeploymentIdResponse200SourceDetail | Unset
     ) = UNSET
+    status: GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Status | Unset = UNSET
+    steps: list[GetSpacesSpaceIdDeploymentsDeploymentIdResponse200StepsItem] | Unset = (
+        UNSET
+    )
+    timings: GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Timings | Unset = UNSET
+    trigger: GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Trigger | Unset = UNSET
     verify: (
         GetSpacesSpaceIdDeploymentsDeploymentIdResponse200VerifyType0 | None | Unset
     ) = UNSET
     verify_state: None | str | Unset = UNSET
-    served_probe_at: None | str | Unset = UNSET
-    created_at: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -152,38 +152,17 @@ class GetSpacesSpaceIdDeploymentsDeploymentIdResponse200:
             GetSpacesSpaceIdDeploymentsDeploymentIdResponse200VerifyType0,
         )
 
-        id = self.id
+        actor: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.actor, Unset):
+            actor = self.actor.to_dict()
 
         app_id = self.app_id
 
         app_name = self.app_name
 
-        status: str | Unset = UNSET
-        if not isinstance(self.status, Unset):
-            status = self.status.value
+        attempt = self.attempt
 
-        phase: None | str | Unset
-        if isinstance(self.phase, Unset):
-            phase = UNSET
-        else:
-            phase = self.phase
-
-        duration_ms: int | None | Unset
-        if isinstance(self.duration_ms, Unset):
-            duration_ms = UNSET
-        else:
-            duration_ms = self.duration_ms
-
-        timings: dict[str, Any] | Unset = UNSET
-        if not isinstance(self.timings, Unset):
-            timings = self.timings.to_dict()
-
-        steps: list[dict[str, Any]] | Unset = UNSET
-        if not isinstance(self.steps, Unset):
-            steps = []
-            for steps_item_data in self.steps:
-                steps_item = steps_item_data.to_dict()
-                steps.append(steps_item)
+        created_at = self.created_at
 
         current_step: None | str | Unset
         if isinstance(self.current_step, Unset):
@@ -191,23 +170,47 @@ class GetSpacesSpaceIdDeploymentsDeploymentIdResponse200:
         else:
             current_step = self.current_step
 
+        duration_ms: int | None | Unset
+        if isinstance(self.duration_ms, Unset):
+            duration_ms = UNSET
+        else:
+            duration_ms = self.duration_ms
+
+        error: dict[str, Any] | None | Unset
+        if isinstance(self.error, Unset):
+            error = UNSET
+        elif isinstance(
+            self.error, GetSpacesSpaceIdDeploymentsDeploymentIdResponse200ErrorType0
+        ):
+            error = self.error.to_dict()
+        else:
+            error = self.error
+
+        error_code: None | str | Unset
+        if isinstance(self.error_code, Unset):
+            error_code = UNSET
+        else:
+            error_code = self.error_code
+
+        error_message: None | str | Unset
+        if isinstance(self.error_message, Unset):
+            error_message = UNSET
+        else:
+            error_message = self.error_message
+
         failed_step: None | str | Unset
         if isinstance(self.failed_step, Unset):
             failed_step = UNSET
         else:
             failed_step = self.failed_step
 
-        trigger: dict[str, Any] | Unset = UNSET
-        if not isinstance(self.trigger, Unset):
-            trigger = self.trigger.to_dict()
+        id = self.id
 
-        actor: dict[str, Any] | Unset = UNSET
-        if not isinstance(self.actor, Unset):
-            actor = self.actor.to_dict()
-
-        source_detail: dict[str, Any] | Unset = UNSET
-        if not isinstance(self.source_detail, Unset):
-            source_detail = self.source_detail.to_dict()
+        phase: None | str | Unset
+        if isinstance(self.phase, Unset):
+            phase = UNSET
+        else:
+            phase = self.phase
 
         release: dict[str, Any] | None | Unset
         if isinstance(self.release, Unset):
@@ -236,29 +239,34 @@ class GetSpacesSpaceIdDeploymentsDeploymentIdResponse200:
         else:
             rollback_of = self.rollback_of
 
-        attempt = self.attempt
-
-        error_code: None | str | Unset
-        if isinstance(self.error_code, Unset):
-            error_code = UNSET
+        served_probe_at: None | str | Unset
+        if isinstance(self.served_probe_at, Unset):
+            served_probe_at = UNSET
         else:
-            error_code = self.error_code
+            served_probe_at = self.served_probe_at
 
-        error_message: None | str | Unset
-        if isinstance(self.error_message, Unset):
-            error_message = UNSET
-        else:
-            error_message = self.error_message
+        source_detail: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.source_detail, Unset):
+            source_detail = self.source_detail.to_dict()
 
-        error: dict[str, Any] | None | Unset
-        if isinstance(self.error, Unset):
-            error = UNSET
-        elif isinstance(
-            self.error, GetSpacesSpaceIdDeploymentsDeploymentIdResponse200ErrorType0
-        ):
-            error = self.error.to_dict()
-        else:
-            error = self.error
+        status: str | Unset = UNSET
+        if not isinstance(self.status, Unset):
+            status = self.status.value
+
+        steps: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.steps, Unset):
+            steps = []
+            for steps_item_data in self.steps:
+                steps_item = steps_item_data.to_dict()
+                steps.append(steps_item)
+
+        timings: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.timings, Unset):
+            timings = self.timings.to_dict()
+
+        trigger: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.trigger, Unset):
+            trigger = self.trigger.to_dict()
 
         verify: dict[str, Any] | None | Unset
         if isinstance(self.verify, Unset):
@@ -276,65 +284,57 @@ class GetSpacesSpaceIdDeploymentsDeploymentIdResponse200:
         else:
             verify_state = self.verify_state
 
-        served_probe_at: None | str | Unset
-        if isinstance(self.served_probe_at, Unset):
-            served_probe_at = UNSET
-        else:
-            served_probe_at = self.served_probe_at
-
-        created_at = self.created_at
-
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
-        if id is not UNSET:
-            field_dict["id"] = id
+        if actor is not UNSET:
+            field_dict["actor"] = actor
         if app_id is not UNSET:
             field_dict["appId"] = app_id
         if app_name is not UNSET:
             field_dict["appName"] = app_name
-        if status is not UNSET:
-            field_dict["status"] = status
-        if phase is not UNSET:
-            field_dict["phase"] = phase
-        if duration_ms is not UNSET:
-            field_dict["durationMs"] = duration_ms
-        if timings is not UNSET:
-            field_dict["timings"] = timings
-        if steps is not UNSET:
-            field_dict["steps"] = steps
+        if attempt is not UNSET:
+            field_dict["attempt"] = attempt
+        if created_at is not UNSET:
+            field_dict["createdAt"] = created_at
         if current_step is not UNSET:
             field_dict["currentStep"] = current_step
+        if duration_ms is not UNSET:
+            field_dict["durationMs"] = duration_ms
+        if error is not UNSET:
+            field_dict["error"] = error
+        if error_code is not UNSET:
+            field_dict["errorCode"] = error_code
+        if error_message is not UNSET:
+            field_dict["errorMessage"] = error_message
         if failed_step is not UNSET:
             field_dict["failedStep"] = failed_step
-        if trigger is not UNSET:
-            field_dict["trigger"] = trigger
-        if actor is not UNSET:
-            field_dict["actor"] = actor
-        if source_detail is not UNSET:
-            field_dict["sourceDetail"] = source_detail
+        if id is not UNSET:
+            field_dict["id"] = id
+        if phase is not UNSET:
+            field_dict["phase"] = phase
         if release is not UNSET:
             field_dict["release"] = release
         if release_number is not UNSET:
             field_dict["releaseNumber"] = release_number
         if rollback_of is not UNSET:
             field_dict["rollbackOf"] = rollback_of
-        if attempt is not UNSET:
-            field_dict["attempt"] = attempt
-        if error_code is not UNSET:
-            field_dict["errorCode"] = error_code
-        if error_message is not UNSET:
-            field_dict["errorMessage"] = error_message
-        if error is not UNSET:
-            field_dict["error"] = error
+        if served_probe_at is not UNSET:
+            field_dict["servedProbeAt"] = served_probe_at
+        if source_detail is not UNSET:
+            field_dict["sourceDetail"] = source_detail
+        if status is not UNSET:
+            field_dict["status"] = status
+        if steps is not UNSET:
+            field_dict["steps"] = steps
+        if timings is not UNSET:
+            field_dict["timings"] = timings
+        if trigger is not UNSET:
+            field_dict["trigger"] = trigger
         if verify is not UNSET:
             field_dict["verify"] = verify
         if verify_state is not UNSET:
             field_dict["verifyState"] = verify_state
-        if served_probe_at is not UNSET:
-            field_dict["servedProbeAt"] = served_probe_at
-        if created_at is not UNSET:
-            field_dict["createdAt"] = created_at
 
         return field_dict
 
@@ -369,60 +369,22 @@ class GetSpacesSpaceIdDeploymentsDeploymentIdResponse200:
         )
 
         d = dict(src_dict)
-        id = d.pop("id", UNSET)
+        _actor = d.pop("actor", UNSET)
+        actor: GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Actor | Unset
+        if isinstance(_actor, Unset):
+            actor = UNSET
+        else:
+            actor = GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Actor.from_dict(
+                _actor
+            )
 
         app_id = d.pop("appId", UNSET)
 
         app_name = d.pop("appName", UNSET)
 
-        _status = d.pop("status", UNSET)
-        status: GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Status | Unset
-        if isinstance(_status, Unset):
-            status = UNSET
-        else:
-            status = GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Status(_status)
+        attempt = d.pop("attempt", UNSET)
 
-        def _parse_phase(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
-        phase = _parse_phase(d.pop("phase", UNSET))
-
-        def _parse_duration_ms(data: object) -> int | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(int | None | Unset, data)
-
-        duration_ms = _parse_duration_ms(d.pop("durationMs", UNSET))
-
-        _timings = d.pop("timings", UNSET)
-        timings: GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Timings | Unset
-        if isinstance(_timings, Unset):
-            timings = UNSET
-        else:
-            timings = (
-                GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Timings.from_dict(
-                    _timings
-                )
-            )
-
-        _steps = d.pop("steps", UNSET)
-        steps: (
-            list[GetSpacesSpaceIdDeploymentsDeploymentIdResponse200StepsItem] | Unset
-        ) = UNSET
-        if _steps is not UNSET:
-            steps = []
-            for steps_item_data in _steps:
-                steps_item = GetSpacesSpaceIdDeploymentsDeploymentIdResponse200StepsItem.from_dict(
-                    steps_item_data
-                )
-
-                steps.append(steps_item)
+        created_at = d.pop("createdAt", UNSET)
 
         def _parse_current_step(data: object) -> None | str | Unset:
             if data is None:
@@ -433,6 +395,61 @@ class GetSpacesSpaceIdDeploymentsDeploymentIdResponse200:
 
         current_step = _parse_current_step(d.pop("currentStep", UNSET))
 
+        def _parse_duration_ms(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        duration_ms = _parse_duration_ms(d.pop("durationMs", UNSET))
+
+        def _parse_error(
+            data: object,
+        ) -> (
+            GetSpacesSpaceIdDeploymentsDeploymentIdResponse200ErrorType0 | None | Unset
+        ):
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                error_type_0 = GetSpacesSpaceIdDeploymentsDeploymentIdResponse200ErrorType0.from_dict(
+                    data
+                )
+
+                return error_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(
+                GetSpacesSpaceIdDeploymentsDeploymentIdResponse200ErrorType0
+                | None
+                | Unset,
+                data,
+            )
+
+        error = _parse_error(d.pop("error", UNSET))
+
+        def _parse_error_code(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        error_code = _parse_error_code(d.pop("errorCode", UNSET))
+
+        def _parse_error_message(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        error_message = _parse_error_message(d.pop("errorMessage", UNSET))
+
         def _parse_failed_step(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -442,36 +459,16 @@ class GetSpacesSpaceIdDeploymentsDeploymentIdResponse200:
 
         failed_step = _parse_failed_step(d.pop("failedStep", UNSET))
 
-        _trigger = d.pop("trigger", UNSET)
-        trigger: GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Trigger | Unset
-        if isinstance(_trigger, Unset):
-            trigger = UNSET
-        else:
-            trigger = (
-                GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Trigger.from_dict(
-                    _trigger
-                )
-            )
+        id = d.pop("id", UNSET)
 
-        _actor = d.pop("actor", UNSET)
-        actor: GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Actor | Unset
-        if isinstance(_actor, Unset):
-            actor = UNSET
-        else:
-            actor = GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Actor.from_dict(
-                _actor
-            )
+        def _parse_phase(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
 
-        _source_detail = d.pop("sourceDetail", UNSET)
-        source_detail: (
-            GetSpacesSpaceIdDeploymentsDeploymentIdResponse200SourceDetail | Unset
-        )
-        if isinstance(_source_detail, Unset):
-            source_detail = UNSET
-        else:
-            source_detail = GetSpacesSpaceIdDeploymentsDeploymentIdResponse200SourceDetail.from_dict(
-                _source_detail
-            )
+        phase = _parse_phase(d.pop("phase", UNSET))
 
         def _parse_release(
             data: object,
@@ -542,53 +539,67 @@ class GetSpacesSpaceIdDeploymentsDeploymentIdResponse200:
 
         rollback_of = _parse_rollback_of(d.pop("rollbackOf", UNSET))
 
-        attempt = d.pop("attempt", UNSET)
-
-        def _parse_error_code(data: object) -> None | str | Unset:
+        def _parse_served_probe_at(data: object) -> None | str | Unset:
             if data is None:
                 return data
             if isinstance(data, Unset):
                 return data
             return cast(None | str | Unset, data)
 
-        error_code = _parse_error_code(d.pop("errorCode", UNSET))
+        served_probe_at = _parse_served_probe_at(d.pop("servedProbeAt", UNSET))
 
-        def _parse_error_message(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
-        error_message = _parse_error_message(d.pop("errorMessage", UNSET))
-
-        def _parse_error(
-            data: object,
-        ) -> (
-            GetSpacesSpaceIdDeploymentsDeploymentIdResponse200ErrorType0 | None | Unset
-        ):
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                error_type_0 = GetSpacesSpaceIdDeploymentsDeploymentIdResponse200ErrorType0.from_dict(
-                    data
-                )
-
-                return error_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            return cast(
-                GetSpacesSpaceIdDeploymentsDeploymentIdResponse200ErrorType0
-                | None
-                | Unset,
-                data,
+        _source_detail = d.pop("sourceDetail", UNSET)
+        source_detail: (
+            GetSpacesSpaceIdDeploymentsDeploymentIdResponse200SourceDetail | Unset
+        )
+        if isinstance(_source_detail, Unset):
+            source_detail = UNSET
+        else:
+            source_detail = GetSpacesSpaceIdDeploymentsDeploymentIdResponse200SourceDetail.from_dict(
+                _source_detail
             )
 
-        error = _parse_error(d.pop("error", UNSET))
+        _status = d.pop("status", UNSET)
+        status: GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Status | Unset
+        if isinstance(_status, Unset):
+            status = UNSET
+        else:
+            status = GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Status(_status)
+
+        _steps = d.pop("steps", UNSET)
+        steps: (
+            list[GetSpacesSpaceIdDeploymentsDeploymentIdResponse200StepsItem] | Unset
+        ) = UNSET
+        if _steps is not UNSET:
+            steps = []
+            for steps_item_data in _steps:
+                steps_item = GetSpacesSpaceIdDeploymentsDeploymentIdResponse200StepsItem.from_dict(
+                    steps_item_data
+                )
+
+                steps.append(steps_item)
+
+        _timings = d.pop("timings", UNSET)
+        timings: GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Timings | Unset
+        if isinstance(_timings, Unset):
+            timings = UNSET
+        else:
+            timings = (
+                GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Timings.from_dict(
+                    _timings
+                )
+            )
+
+        _trigger = d.pop("trigger", UNSET)
+        trigger: GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Trigger | Unset
+        if isinstance(_trigger, Unset):
+            trigger = UNSET
+        else:
+            trigger = (
+                GetSpacesSpaceIdDeploymentsDeploymentIdResponse200Trigger.from_dict(
+                    _trigger
+                )
+            )
 
         def _parse_verify(
             data: object,
@@ -627,42 +638,31 @@ class GetSpacesSpaceIdDeploymentsDeploymentIdResponse200:
 
         verify_state = _parse_verify_state(d.pop("verifyState", UNSET))
 
-        def _parse_served_probe_at(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
-        served_probe_at = _parse_served_probe_at(d.pop("servedProbeAt", UNSET))
-
-        created_at = d.pop("createdAt", UNSET)
-
         get_spaces_space_id_deployments_deployment_id_response_200 = cls(
-            id=id,
+            actor=actor,
             app_id=app_id,
             app_name=app_name,
-            status=status,
-            phase=phase,
-            duration_ms=duration_ms,
-            timings=timings,
-            steps=steps,
+            attempt=attempt,
+            created_at=created_at,
             current_step=current_step,
+            duration_ms=duration_ms,
+            error=error,
+            error_code=error_code,
+            error_message=error_message,
             failed_step=failed_step,
-            trigger=trigger,
-            actor=actor,
-            source_detail=source_detail,
+            id=id,
+            phase=phase,
             release=release,
             release_number=release_number,
             rollback_of=rollback_of,
-            attempt=attempt,
-            error_code=error_code,
-            error_message=error_message,
-            error=error,
+            served_probe_at=served_probe_at,
+            source_detail=source_detail,
+            status=status,
+            steps=steps,
+            timings=timings,
+            trigger=trigger,
             verify=verify,
             verify_state=verify_state,
-            served_probe_at=served_probe_at,
-            created_at=created_at,
         )
 
         get_spaces_space_id_deployments_deployment_id_response_200.additional_properties = d

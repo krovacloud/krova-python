@@ -21,22 +21,22 @@ T = TypeVar("T", bound="PostSpacesSpaceIdDeploymentsDeploymentIdCancelResponse42
 class PostSpacesSpaceIdDeploymentsDeploymentIdCancelResponse422:
     """
     Attributes:
-        error (str):  Example: That app was not found..
         code (str):  Example: app_not_found.
+        error (str):  Example: That app was not found..
         details (PostSpacesSpaceIdDeploymentsDeploymentIdCancelResponse422Details | Unset):  Example: {'field': 'name'}.
     """
 
-    error: str
     code: str
+    error: str
     details: (
         PostSpacesSpaceIdDeploymentsDeploymentIdCancelResponse422Details | Unset
     ) = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        error = self.error
-
         code = self.code
+
+        error = self.error
 
         details: dict[str, Any] | Unset = UNSET
         if not isinstance(self.details, Unset):
@@ -46,8 +46,8 @@ class PostSpacesSpaceIdDeploymentsDeploymentIdCancelResponse422:
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "error": error,
                 "code": code,
+                "error": error,
             }
         )
         if details is not UNSET:
@@ -62,9 +62,9 @@ class PostSpacesSpaceIdDeploymentsDeploymentIdCancelResponse422:
         )
 
         d = dict(src_dict)
-        error = d.pop("error")
-
         code = d.pop("code")
+
+        error = d.pop("error")
 
         _details = d.pop("details", UNSET)
         details: (
@@ -78,8 +78,8 @@ class PostSpacesSpaceIdDeploymentsDeploymentIdCancelResponse422:
             )
 
         post_spaces_space_id_deployments_deployment_id_cancel_response_422 = cls(
-            error=error,
             code=code,
+            error=error,
             details=details,
         )
 

@@ -21,92 +21,92 @@ T = TypeVar("T", bound="Backup")
 class Backup:
     """
     Example:
-        {'id': 'bk5n8d2xw0q7ja1ctm3yrhze', 'name': 'my-cube backup', 'status': 'complete', 'originalCubeId':
-            'tz4a98xxat96iws9zmbrgj3a', 'originalCubeName': 'my-cube', 'sizeBytes': 1073741824, 'diskSizeGb': 5, 'config':
-            {'vcpus': 1, 'ramMb': 1024, 'diskLimitGb': 5, 'imageId': 'ubuntu-24.04', 'regionId': 'ps7d2qk0m4wx9bn1ahe8tyfc',
-            'regionName': 'United States', 'domains': [{'domain': 'app.example.com', 'port': 8080}], 'tcpPorts':
-            [{'cubePort': 5432, 'label': 'db'}]}, 'sharedFromBackupId': None, 'redeployedCubeId': None, 'completedAt':
-            '2026-01-01T00:00:00Z', 'createdAt': '2026-01-01T00:00:00Z'}
+        {'completedAt': '2026-01-01T00:00:00Z', 'config': {'diskLimitGb': 5, 'domains': [{'domain': 'app.example.com',
+            'port': 8080}], 'imageId': 'ubuntu-24.04', 'ramMb': 1024, 'regionId': 'ps7d2qk0m4wx9bn1ahe8tyfc', 'regionName':
+            'United States', 'tcpPorts': [{'cubePort': 5432, 'label': 'db'}], 'vcpus': 1}, 'createdAt':
+            '2026-01-01T00:00:00Z', 'diskSizeGb': 5, 'id': 'bk5n8d2xw0q7ja1ctm3yrhze', 'name': 'my-cube backup',
+            'originalCubeId': 'tz4a98xxat96iws9zmbrgj3a', 'originalCubeName': 'my-cube', 'redeployedCubeId': None,
+            'sharedFromBackupId': None, 'sizeBytes': 1073741824, 'status': 'complete'}
 
     Attributes:
-        id (str):
-        name (str):
-        status (BackupStatus):
-        original_cube_id (str):
-        original_cube_name (str):
-        size_bytes (int | None):
-        disk_size_gb (int):
+        completed_at (datetime.datetime | None):
         config (BackupConfig): The Cube configuration captured with the backup, used by redeploy. A shared copy carries
             no domains.
+        created_at (datetime.datetime):
+        disk_size_gb (int):
+        id (str):
+        name (str):
+        original_cube_id (str):
+        original_cube_name (str):
+        redeployed_cube_id (None | str):
         shared_from_backup_id (None | str): Set on a shared copy: the backup it was shared from, which may since have
             been deleted. Null for a backup this space made itself.
-        redeployed_cube_id (None | str):
-        completed_at (datetime.datetime | None):
-        created_at (datetime.datetime):
+        size_bytes (int | None):
+        status (BackupStatus):
     """
 
+    completed_at: datetime.datetime | None
+    config: BackupConfig
+    created_at: datetime.datetime
+    disk_size_gb: int
     id: str
     name: str
-    status: BackupStatus
     original_cube_id: str
     original_cube_name: str
-    size_bytes: int | None
-    disk_size_gb: int
-    config: BackupConfig
-    shared_from_backup_id: None | str
     redeployed_cube_id: None | str
-    completed_at: datetime.datetime | None
-    created_at: datetime.datetime
+    shared_from_backup_id: None | str
+    size_bytes: int | None
+    status: BackupStatus
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        id = self.id
-
-        name = self.name
-
-        status = self.status.value
-
-        original_cube_id = self.original_cube_id
-
-        original_cube_name = self.original_cube_name
-
-        size_bytes: int | None
-        size_bytes = self.size_bytes
-
-        disk_size_gb = self.disk_size_gb
-
-        config = self.config.to_dict()
-
-        shared_from_backup_id: None | str
-        shared_from_backup_id = self.shared_from_backup_id
-
-        redeployed_cube_id: None | str
-        redeployed_cube_id = self.redeployed_cube_id
-
         completed_at: None | str
         if isinstance(self.completed_at, datetime.datetime):
             completed_at = self.completed_at.isoformat()
         else:
             completed_at = self.completed_at
 
+        config = self.config.to_dict()
+
         created_at = self.created_at.isoformat()
+
+        disk_size_gb = self.disk_size_gb
+
+        id = self.id
+
+        name = self.name
+
+        original_cube_id = self.original_cube_id
+
+        original_cube_name = self.original_cube_name
+
+        redeployed_cube_id: None | str
+        redeployed_cube_id = self.redeployed_cube_id
+
+        shared_from_backup_id: None | str
+        shared_from_backup_id = self.shared_from_backup_id
+
+        size_bytes: int | None
+        size_bytes = self.size_bytes
+
+        status = self.status.value
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
+                "completedAt": completed_at,
+                "config": config,
+                "createdAt": created_at,
+                "diskSizeGb": disk_size_gb,
                 "id": id,
                 "name": name,
-                "status": status,
                 "originalCubeId": original_cube_id,
                 "originalCubeName": original_cube_name,
-                "sizeBytes": size_bytes,
-                "diskSizeGb": disk_size_gb,
-                "config": config,
-                "sharedFromBackupId": shared_from_backup_id,
                 "redeployedCubeId": redeployed_cube_id,
-                "completedAt": completed_at,
-                "createdAt": created_at,
+                "sharedFromBackupId": shared_from_backup_id,
+                "sizeBytes": size_bytes,
+                "status": status,
             }
         )
 
@@ -117,42 +117,6 @@ class Backup:
         from ..models.backup_config import BackupConfig
 
         d = dict(src_dict)
-        id = d.pop("id")
-
-        name = d.pop("name")
-
-        status = BackupStatus(d.pop("status"))
-
-        original_cube_id = d.pop("originalCubeId")
-
-        original_cube_name = d.pop("originalCubeName")
-
-        def _parse_size_bytes(data: object) -> int | None:
-            if data is None:
-                return data
-            return cast(int | None, data)
-
-        size_bytes = _parse_size_bytes(d.pop("sizeBytes"))
-
-        disk_size_gb = d.pop("diskSizeGb")
-
-        config = BackupConfig.from_dict(d.pop("config"))
-
-        def _parse_shared_from_backup_id(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
-
-        shared_from_backup_id = _parse_shared_from_backup_id(
-            d.pop("sharedFromBackupId")
-        )
-
-        def _parse_redeployed_cube_id(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
-
-        redeployed_cube_id = _parse_redeployed_cube_id(d.pop("redeployedCubeId"))
 
         def _parse_completed_at(data: object) -> datetime.datetime | None:
             if data is None:
@@ -169,21 +133,58 @@ class Backup:
 
         completed_at = _parse_completed_at(d.pop("completedAt"))
 
+        config = BackupConfig.from_dict(d.pop("config"))
+
         created_at = isoparse(d.pop("createdAt"))
 
+        disk_size_gb = d.pop("diskSizeGb")
+
+        id = d.pop("id")
+
+        name = d.pop("name")
+
+        original_cube_id = d.pop("originalCubeId")
+
+        original_cube_name = d.pop("originalCubeName")
+
+        def _parse_redeployed_cube_id(data: object) -> None | str:
+            if data is None:
+                return data
+            return cast(None | str, data)
+
+        redeployed_cube_id = _parse_redeployed_cube_id(d.pop("redeployedCubeId"))
+
+        def _parse_shared_from_backup_id(data: object) -> None | str:
+            if data is None:
+                return data
+            return cast(None | str, data)
+
+        shared_from_backup_id = _parse_shared_from_backup_id(
+            d.pop("sharedFromBackupId")
+        )
+
+        def _parse_size_bytes(data: object) -> int | None:
+            if data is None:
+                return data
+            return cast(int | None, data)
+
+        size_bytes = _parse_size_bytes(d.pop("sizeBytes"))
+
+        status = BackupStatus(d.pop("status"))
+
         backup = cls(
+            completed_at=completed_at,
+            config=config,
+            created_at=created_at,
+            disk_size_gb=disk_size_gb,
             id=id,
             name=name,
-            status=status,
             original_cube_id=original_cube_id,
             original_cube_name=original_cube_name,
-            size_bytes=size_bytes,
-            disk_size_gb=disk_size_gb,
-            config=config,
-            shared_from_backup_id=shared_from_backup_id,
             redeployed_cube_id=redeployed_cube_id,
-            completed_at=completed_at,
-            created_at=created_at,
+            shared_from_backup_id=shared_from_backup_id,
+            size_bytes=size_bytes,
+            status=status,
         )
 
         backup.additional_properties = d

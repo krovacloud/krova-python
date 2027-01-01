@@ -13,7 +13,7 @@ T = TypeVar("T", bound="PostSpacesSpaceIdAppsAppBuildCachePurgeResponse200")
 class PostSpacesSpaceIdAppsAppBuildCachePurgeResponse200:
     """
     Example:
-        {'ok': True, 'id': 'task_1'}
+        {'id': 'task_1', 'ok': True}
 
     """
 

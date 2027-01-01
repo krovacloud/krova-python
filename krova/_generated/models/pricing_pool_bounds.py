@@ -18,25 +18,25 @@ T = TypeVar("T", bound="PricingPoolBounds")
 class PricingPoolBounds:
     """
     Attributes:
-        vcpu (PricingPoolBoundsVcpu):
         disk_gb (PricingPoolBoundsDiskGb):
+        vcpu (PricingPoolBoundsVcpu):
     """
 
-    vcpu: PricingPoolBoundsVcpu
     disk_gb: PricingPoolBoundsDiskGb
+    vcpu: PricingPoolBoundsVcpu
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        vcpu = self.vcpu.to_dict()
-
         disk_gb = self.disk_gb.to_dict()
+
+        vcpu = self.vcpu.to_dict()
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "vcpu": vcpu,
                 "diskGb": disk_gb,
+                "vcpu": vcpu,
             }
         )
 
@@ -48,13 +48,13 @@ class PricingPoolBounds:
         from ..models.pricing_pool_bounds_vcpu import PricingPoolBoundsVcpu
 
         d = dict(src_dict)
-        vcpu = PricingPoolBoundsVcpu.from_dict(d.pop("vcpu"))
-
         disk_gb = PricingPoolBoundsDiskGb.from_dict(d.pop("diskGb"))
 
+        vcpu = PricingPoolBoundsVcpu.from_dict(d.pop("vcpu"))
+
         pricing_pool_bounds = cls(
-            vcpu=vcpu,
             disk_gb=disk_gb,
+            vcpu=vcpu,
         )
 
         pricing_pool_bounds.additional_properties = d

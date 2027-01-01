@@ -12,24 +12,24 @@ T = TypeVar("T", bound="GetSpacesSpaceIdPoolMenuResponse200BoundsVcpu")
 class GetSpacesSpaceIdPoolMenuResponse200BoundsVcpu:
     """
     Attributes:
-        min_ (int):
         max_ (int):
+        min_ (int):
     """
 
-    min_: int
     max_: int
+    min_: int
 
     def to_dict(self) -> dict[str, Any]:
-        min_ = self.min_
-
         max_ = self.max_
+
+        min_ = self.min_
 
         field_dict: dict[str, Any] = {}
 
         field_dict.update(
             {
-                "min": min_,
                 "max": max_,
+                "min": min_,
             }
         )
 
@@ -38,13 +38,13 @@ class GetSpacesSpaceIdPoolMenuResponse200BoundsVcpu:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        min_ = d.pop("min")
-
         max_ = d.pop("max")
 
+        min_ = d.pop("min")
+
         get_spaces_space_id_pool_menu_response_200_bounds_vcpu = cls(
-            min_=min_,
             max_=max_,
+            min_=min_,
         )
 
         return get_spaces_space_id_pool_menu_response_200_bounds_vcpu

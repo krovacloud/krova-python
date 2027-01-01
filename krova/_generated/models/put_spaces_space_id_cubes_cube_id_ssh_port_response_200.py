@@ -13,28 +13,28 @@ T = TypeVar("T", bound="PutSpacesSpaceIdCubesCubeIdSshPortResponse200")
 class PutSpacesSpaceIdCubesCubeIdSshPortResponse200:
     """
     Example:
-        {'success': True, 'cubePort': 2222}
+        {'cubePort': 2222, 'success': True}
 
     Attributes:
-        success (bool):
         cube_port (int): The port inside the Cube that sshd now maps to.
+        success (bool):
     """
 
-    success: bool
     cube_port: int
+    success: bool
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        success = self.success
-
         cube_port = self.cube_port
+
+        success = self.success
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "success": success,
                 "cubePort": cube_port,
+                "success": success,
             }
         )
 
@@ -43,13 +43,13 @@ class PutSpacesSpaceIdCubesCubeIdSshPortResponse200:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        success = d.pop("success")
-
         cube_port = d.pop("cubePort")
 
+        success = d.pop("success")
+
         put_spaces_space_id_cubes_cube_id_ssh_port_response_200 = cls(
-            success=success,
             cube_port=cube_port,
+            success=success,
         )
 
         put_spaces_space_id_cubes_cube_id_ssh_port_response_200.additional_properties = d

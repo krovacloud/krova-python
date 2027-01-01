@@ -23,39 +23,39 @@ T = TypeVar(
 class GetSpacesSpaceIdDeploymentsDeploymentIdLogsResponse200LinesItem:
     """
     Attributes:
-        line (int):
         at (None | str):
+        line (int):
         stream (GetSpacesSpaceIdDeploymentsDeploymentIdLogsResponse200LinesItemStream):
         text (str):
-        service (str | Unset):
         phase (str | Unset):
+        service (str | Unset):
         stage (GetSpacesSpaceIdDeploymentsDeploymentIdLogsResponse200LinesItemStage | Unset):
     """
 
-    line: int
     at: None | str
+    line: int
     stream: GetSpacesSpaceIdDeploymentsDeploymentIdLogsResponse200LinesItemStream
     text: str
-    service: str | Unset = UNSET
     phase: str | Unset = UNSET
+    service: str | Unset = UNSET
     stage: (
         GetSpacesSpaceIdDeploymentsDeploymentIdLogsResponse200LinesItemStage | Unset
     ) = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        line = self.line
-
         at: None | str
         at = self.at
+
+        line = self.line
 
         stream = self.stream.value
 
         text = self.text
 
-        service = self.service
-
         phase = self.phase
+
+        service = self.service
 
         stage: str | Unset = UNSET
         if not isinstance(self.stage, Unset):
@@ -65,16 +65,16 @@ class GetSpacesSpaceIdDeploymentsDeploymentIdLogsResponse200LinesItem:
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "line": line,
                 "at": at,
+                "line": line,
                 "stream": stream,
                 "text": text,
             }
         )
-        if service is not UNSET:
-            field_dict["service"] = service
         if phase is not UNSET:
             field_dict["phase"] = phase
+        if service is not UNSET:
+            field_dict["service"] = service
         if stage is not UNSET:
             field_dict["stage"] = stage
 
@@ -83,7 +83,6 @@ class GetSpacesSpaceIdDeploymentsDeploymentIdLogsResponse200LinesItem:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        line = d.pop("line")
 
         def _parse_at(data: object) -> None | str:
             if data is None:
@@ -92,15 +91,17 @@ class GetSpacesSpaceIdDeploymentsDeploymentIdLogsResponse200LinesItem:
 
         at = _parse_at(d.pop("at"))
 
+        line = d.pop("line")
+
         stream = GetSpacesSpaceIdDeploymentsDeploymentIdLogsResponse200LinesItemStream(
             d.pop("stream")
         )
 
         text = d.pop("text")
 
-        service = d.pop("service", UNSET)
-
         phase = d.pop("phase", UNSET)
+
+        service = d.pop("service", UNSET)
 
         _stage = d.pop("stage", UNSET)
         stage: (
@@ -117,12 +118,12 @@ class GetSpacesSpaceIdDeploymentsDeploymentIdLogsResponse200LinesItem:
 
         get_spaces_space_id_deployments_deployment_id_logs_response_200_lines_item = (
             cls(
-                line=line,
                 at=at,
+                line=line,
                 stream=stream,
                 text=text,
-                service=service,
                 phase=phase,
+                service=service,
                 stage=stage,
             )
         )

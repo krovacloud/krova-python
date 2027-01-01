@@ -13,25 +13,25 @@ T = TypeVar("T", bound="CubeSshInfoHostKeysItem")
 class CubeSshInfoHostKeysItem:
     """
     Attributes:
-        type_ (str):
         key (str):
+        type_ (str):
     """
 
-    type_: str
     key: str
+    type_: str
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        type_ = self.type_
-
         key = self.key
+
+        type_ = self.type_
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "type": type_,
                 "key": key,
+                "type": type_,
             }
         )
 
@@ -40,13 +40,13 @@ class CubeSshInfoHostKeysItem:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        type_ = d.pop("type")
-
         key = d.pop("key")
 
+        type_ = d.pop("type")
+
         cube_ssh_info_host_keys_item = cls(
-            type_=type_,
             key=key,
+            type_=type_,
         )
 
         cube_ssh_info_host_keys_item.additional_properties = d

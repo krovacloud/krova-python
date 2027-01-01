@@ -277,6 +277,20 @@ class EnvResponse(_Model):
 
 
 @dataclass(frozen=True)
+class EnvExport(_Model):
+    """A names-only env template export: empty values, key metadata and flags only."""
+
+    app_id: str | None = None
+    format: str | None = None
+    content: str | None = None
+    keys: list[EnvKey] = field(default_factory=list)
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any] | None) -> EnvExport:
+        return _parse(cls, data, {"keys": _list_of(EnvKey)})
+
+
+@dataclass(frozen=True)
 class SpaceEnvResponse(_Model):
     """Workspace-shared env key names, flags, scopes and timestamps, never values."""
 
@@ -1163,6 +1177,10 @@ class AppPreview(_Model):
     expires_at: str | None = None
     created_at: str | None = None
     ready_at: str | None = None
+    commit_sha: str | None = None
+    pull_request_number: int | None = None
+    pull_request_url: str | None = None
+    title: str | None = None
     deployment: dict[str, Any] | None = None
 
     @classmethod
@@ -1177,10 +1195,17 @@ class AppPreviewCreated(_Model):
     preview: AppPreview | None = None
     link: str | None = field(default=None, repr=False)
     link_shown_once: bool | None = None
+    updated: bool | None = None
+    deployment_id: str | None = None
+    env_keys: list[EnvKey] = field(default_factory=list)
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any] | None) -> AppPreviewCreated:
-        return _parse(cls, data, {"preview": _model_of(AppPreview)})
+        return _parse(
+            cls,
+            data,
+            {"preview": _model_of(AppPreview), "env_keys": _list_of(EnvKey)},
+        )
 
 
 @dataclass(frozen=True)

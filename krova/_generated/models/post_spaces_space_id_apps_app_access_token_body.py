@@ -22,15 +22,15 @@ class PostSpacesSpaceIdAppsAppAccessTokenBody:
     """
     Attributes:
         ops (list[PostSpacesSpaceIdAppsAppAccessTokenBodyOpsItem]):  Example: ['files.read'].
+        purpose (str | Unset):  Example: open a terminal.
         service (str | Unset):  Example: web.
         shell (PostSpacesSpaceIdAppsAppAccessTokenBodyShell | Unset):
-        purpose (str | Unset):  Example: open a terminal.
     """
 
     ops: list[PostSpacesSpaceIdAppsAppAccessTokenBodyOpsItem]
+    purpose: str | Unset = UNSET
     service: str | Unset = UNSET
     shell: PostSpacesSpaceIdAppsAppAccessTokenBodyShell | Unset = UNSET
-    purpose: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -39,13 +39,13 @@ class PostSpacesSpaceIdAppsAppAccessTokenBody:
             ops_item = ops_item_data.value
             ops.append(ops_item)
 
+        purpose = self.purpose
+
         service = self.service
 
         shell: str | Unset = UNSET
         if not isinstance(self.shell, Unset):
             shell = self.shell.value
-
-        purpose = self.purpose
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -54,12 +54,12 @@ class PostSpacesSpaceIdAppsAppAccessTokenBody:
                 "ops": ops,
             }
         )
+        if purpose is not UNSET:
+            field_dict["purpose"] = purpose
         if service is not UNSET:
             field_dict["service"] = service
         if shell is not UNSET:
             field_dict["shell"] = shell
-        if purpose is not UNSET:
-            field_dict["purpose"] = purpose
 
         return field_dict
 
@@ -73,6 +73,8 @@ class PostSpacesSpaceIdAppsAppAccessTokenBody:
 
             ops.append(ops_item)
 
+        purpose = d.pop("purpose", UNSET)
+
         service = d.pop("service", UNSET)
 
         _shell = d.pop("shell", UNSET)
@@ -82,13 +84,11 @@ class PostSpacesSpaceIdAppsAppAccessTokenBody:
         else:
             shell = PostSpacesSpaceIdAppsAppAccessTokenBodyShell(_shell)
 
-        purpose = d.pop("purpose", UNSET)
-
         post_spaces_space_id_apps_app_access_token_body = cls(
             ops=ops,
+            purpose=purpose,
             service=service,
             shell=shell,
-            purpose=purpose,
         )
 
         post_spaces_space_id_apps_app_access_token_body.additional_properties = d

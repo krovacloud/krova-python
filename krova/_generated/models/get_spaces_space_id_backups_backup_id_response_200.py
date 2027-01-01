@@ -17,12 +17,12 @@ T = TypeVar("T", bound="GetSpacesSpaceIdBackupsBackupIdResponse200")
 class GetSpacesSpaceIdBackupsBackupIdResponse200:
     """
     Attributes:
-        backup (Backup):  Example: {'id': 'bk5n8d2xw0q7ja1ctm3yrhze', 'name': 'my-cube backup', 'status': 'complete',
-            'originalCubeId': 'tz4a98xxat96iws9zmbrgj3a', 'originalCubeName': 'my-cube', 'sizeBytes': 1073741824,
-            'diskSizeGb': 5, 'config': {'vcpus': 1, 'ramMb': 1024, 'diskLimitGb': 5, 'imageId': 'ubuntu-24.04', 'regionId':
-            'ps7d2qk0m4wx9bn1ahe8tyfc', 'regionName': 'United States', 'domains': [{'domain': 'app.example.com', 'port':
-            8080}], 'tcpPorts': [{'cubePort': 5432, 'label': 'db'}]}, 'sharedFromBackupId': None, 'redeployedCubeId': None,
-            'completedAt': '2026-01-01T00:00:00Z', 'createdAt': '2026-01-01T00:00:00Z'}.
+        backup (Backup):  Example: {'completedAt': '2026-01-01T00:00:00Z', 'config': {'diskLimitGb': 5, 'domains':
+            [{'domain': 'app.example.com', 'port': 8080}], 'imageId': 'ubuntu-24.04', 'ramMb': 1024, 'regionId':
+            'ps7d2qk0m4wx9bn1ahe8tyfc', 'regionName': 'United States', 'tcpPorts': [{'cubePort': 5432, 'label': 'db'}],
+            'vcpus': 1}, 'createdAt': '2026-01-01T00:00:00Z', 'diskSizeGb': 5, 'id': 'bk5n8d2xw0q7ja1ctm3yrhze', 'name':
+            'my-cube backup', 'originalCubeId': 'tz4a98xxat96iws9zmbrgj3a', 'originalCubeName': 'my-cube',
+            'redeployedCubeId': None, 'sharedFromBackupId': None, 'sizeBytes': 1073741824, 'status': 'complete'}.
     """
 
     backup: Backup

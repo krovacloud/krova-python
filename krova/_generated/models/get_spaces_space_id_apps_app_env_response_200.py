@@ -20,21 +20,19 @@ class GetSpacesSpaceIdAppsAppEnvResponse200:
     """
     Attributes:
         app_id (str):
-        revision (int):
         keys (list[GetSpacesSpaceIdAppsAppEnvResponse200KeysItem]):
         redeploy_required (bool):
+        revision (int):
     """
 
     app_id: str
-    revision: int
     keys: list[GetSpacesSpaceIdAppsAppEnvResponse200KeysItem]
     redeploy_required: bool
+    revision: int
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         app_id = self.app_id
-
-        revision = self.revision
 
         keys = []
         for keys_item_data in self.keys:
@@ -43,14 +41,16 @@ class GetSpacesSpaceIdAppsAppEnvResponse200:
 
         redeploy_required = self.redeploy_required
 
+        revision = self.revision
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
                 "appId": app_id,
-                "revision": revision,
                 "keys": keys,
                 "redeployRequired": redeploy_required,
+                "revision": revision,
             }
         )
 
@@ -65,8 +65,6 @@ class GetSpacesSpaceIdAppsAppEnvResponse200:
         d = dict(src_dict)
         app_id = d.pop("appId")
 
-        revision = d.pop("revision")
-
         keys = []
         _keys = d.pop("keys")
         for keys_item_data in _keys:
@@ -78,11 +76,13 @@ class GetSpacesSpaceIdAppsAppEnvResponse200:
 
         redeploy_required = d.pop("redeployRequired")
 
+        revision = d.pop("revision")
+
         get_spaces_space_id_apps_app_env_response_200 = cls(
             app_id=app_id,
-            revision=revision,
             keys=keys,
             redeploy_required=redeploy_required,
+            revision=revision,
         )
 
         get_spaces_space_id_apps_app_env_response_200.additional_properties = d

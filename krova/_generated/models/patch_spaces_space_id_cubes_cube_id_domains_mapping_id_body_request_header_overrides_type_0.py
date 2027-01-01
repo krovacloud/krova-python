@@ -25,33 +25,33 @@ class PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyRequestHeaderOverridesTyp
     """Header rewrites: `set` adds/overwrites, `remove` deletes. Null clears all.
 
     Attributes:
-        set_ (PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyRequestHeaderOverridesType0Set | Unset):
         remove (list[str] | Unset):
+        set_ (PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyRequestHeaderOverridesType0Set | Unset):
     """
 
+    remove: list[str] | Unset = UNSET
     set_: (
         PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyRequestHeaderOverridesType0Set
         | Unset
     ) = UNSET
-    remove: list[str] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        set_: dict[str, Any] | Unset = UNSET
-        if not isinstance(self.set_, Unset):
-            set_ = self.set_.to_dict()
-
         remove: list[str] | Unset = UNSET
         if not isinstance(self.remove, Unset):
             remove = self.remove
 
+        set_: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.set_, Unset):
+            set_ = self.set_.to_dict()
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
-        if set_ is not UNSET:
-            field_dict["set"] = set_
         if remove is not UNSET:
             field_dict["remove"] = remove
+        if set_ is not UNSET:
+            field_dict["set"] = set_
 
         return field_dict
 
@@ -62,6 +62,8 @@ class PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyRequestHeaderOverridesTyp
         )
 
         d = dict(src_dict)
+        remove = cast(list[str], d.pop("remove", UNSET))
+
         _set_ = d.pop("set", UNSET)
         set_: (
             PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyRequestHeaderOverridesType0Set
@@ -74,11 +76,9 @@ class PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyRequestHeaderOverridesTyp
                 _set_
             )
 
-        remove = cast(list[str], d.pop("remove", UNSET))
-
         patch_spaces_space_id_cubes_cube_id_domains_mapping_id_body_request_header_overrides_type_0 = cls(
-            set_=set_,
             remove=remove,
+            set_=set_,
         )
 
         patch_spaces_space_id_cubes_cube_id_domains_mapping_id_body_request_header_overrides_type_0.additional_properties = d

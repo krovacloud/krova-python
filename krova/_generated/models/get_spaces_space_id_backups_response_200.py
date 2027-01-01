@@ -19,7 +19,7 @@ class GetSpacesSpaceIdBackupsResponse200:
     """
     Attributes:
         backups (list[Backup]):
-        pagination (Pagination):  Example: {'page': 1, 'limit': 10, 'total': 1, 'totalPages': 1}.
+        pagination (Pagination):  Example: {'limit': 10, 'page': 1, 'total': 1, 'totalPages': 1}.
     """
 
     backups: list[Backup]

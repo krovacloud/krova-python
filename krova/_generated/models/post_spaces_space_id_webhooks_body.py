@@ -18,23 +18,26 @@ T = TypeVar("T", bound="PostSpacesSpaceIdWebhooksBody")
 class PostSpacesSpaceIdWebhooksBody:
     """
     Attributes:
+        events (list[PostSpacesSpaceIdWebhooksBodyEventsItem]): Events to subscribe to. A Krova Apps (app_platform)
+            workspace accepts the 41 app-platform events listed at https://krova.cloud/docs/webhooks in eight groups (apps,
+            backups, usage, domains, projects, templates, platform updates, workspace Cube); any other value is refused with
+            400. A legacy workspace also accepts its legacy Cube, snapshot, Nest and transfer events.
         url (str):
-        events (list[PostSpacesSpaceIdWebhooksBodyEventsItem]):
         description (str | Unset): Optional label. Trimmed; an empty or non-string value is stored as null.
     """
 
-    url: str
     events: list[PostSpacesSpaceIdWebhooksBodyEventsItem]
+    url: str
     description: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        url = self.url
-
         events = []
         for events_item_data in self.events:
             events_item = events_item_data.value
             events.append(events_item)
+
+        url = self.url
 
         description = self.description
 
@@ -42,8 +45,8 @@ class PostSpacesSpaceIdWebhooksBody:
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "url": url,
                 "events": events,
+                "url": url,
             }
         )
         if description is not UNSET:
@@ -54,8 +57,6 @@ class PostSpacesSpaceIdWebhooksBody:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        url = d.pop("url")
-
         events = []
         _events = d.pop("events")
         for events_item_data in _events:
@@ -63,11 +64,13 @@ class PostSpacesSpaceIdWebhooksBody:
 
             events.append(events_item)
 
+        url = d.pop("url")
+
         description = d.pop("description", UNSET)
 
         post_spaces_space_id_webhooks_body = cls(
-            url=url,
             events=events,
+            url=url,
             description=description,
         )
 

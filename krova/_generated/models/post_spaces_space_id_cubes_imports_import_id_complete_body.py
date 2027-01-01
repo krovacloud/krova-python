@@ -22,28 +22,28 @@ T = TypeVar("T", bound="PostSpacesSpaceIdCubesImportsImportIdCompleteBody")
 class PostSpacesSpaceIdCubesImportsImportIdCompleteBody:
     """
     Attributes:
-        parts (list[PostSpacesSpaceIdCubesImportsImportIdCompleteBodyPartsItem]):
         config (PostSpacesSpaceIdCubesImportsImportIdCompleteBodyConfig):
+        parts (list[PostSpacesSpaceIdCubesImportsImportIdCompleteBodyPartsItem]):
     """
 
-    parts: list[PostSpacesSpaceIdCubesImportsImportIdCompleteBodyPartsItem]
     config: PostSpacesSpaceIdCubesImportsImportIdCompleteBodyConfig
+    parts: list[PostSpacesSpaceIdCubesImportsImportIdCompleteBodyPartsItem]
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        config = self.config.to_dict()
+
         parts = []
         for parts_item_data in self.parts:
             parts_item = parts_item_data.to_dict()
             parts.append(parts_item)
 
-        config = self.config.to_dict()
-
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "parts": parts,
                 "config": config,
+                "parts": parts,
             }
         )
 
@@ -59,6 +59,10 @@ class PostSpacesSpaceIdCubesImportsImportIdCompleteBody:
         )
 
         d = dict(src_dict)
+        config = PostSpacesSpaceIdCubesImportsImportIdCompleteBodyConfig.from_dict(
+            d.pop("config")
+        )
+
         parts = []
         _parts = d.pop("parts")
         for parts_item_data in _parts:
@@ -70,13 +74,9 @@ class PostSpacesSpaceIdCubesImportsImportIdCompleteBody:
 
             parts.append(parts_item)
 
-        config = PostSpacesSpaceIdCubesImportsImportIdCompleteBodyConfig.from_dict(
-            d.pop("config")
-        )
-
         post_spaces_space_id_cubes_imports_import_id_complete_body = cls(
-            parts=parts,
             config=config,
+            parts=parts,
         )
 
         post_spaces_space_id_cubes_imports_import_id_complete_body.additional_properties = d

@@ -15,28 +15,28 @@ T = TypeVar("T", bound="PostSpacesSpaceIdCubesImportsImportIdCompleteBodyConfig"
 class PostSpacesSpaceIdCubesImportsImportIdCompleteBodyConfig:
     """
     Attributes:
-        vcpus (int):
-        ram_mb (int):
         disk_limit_gb (int):
         image_id (str):
+        ram_mb (int):
+        vcpus (int):
         user_data (None | str | Unset):
     """
 
-    vcpus: int
-    ram_mb: int
     disk_limit_gb: int
     image_id: str
+    ram_mb: int
+    vcpus: int
     user_data: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        vcpus = self.vcpus
-
-        ram_mb = self.ram_mb
-
         disk_limit_gb = self.disk_limit_gb
 
         image_id = self.image_id
+
+        ram_mb = self.ram_mb
+
+        vcpus = self.vcpus
 
         user_data: None | str | Unset
         if isinstance(self.user_data, Unset):
@@ -48,10 +48,10 @@ class PostSpacesSpaceIdCubesImportsImportIdCompleteBodyConfig:
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "vcpus": vcpus,
-                "ramMb": ram_mb,
                 "diskLimitGb": disk_limit_gb,
                 "imageId": image_id,
+                "ramMb": ram_mb,
+                "vcpus": vcpus,
             }
         )
         if user_data is not UNSET:
@@ -62,13 +62,13 @@ class PostSpacesSpaceIdCubesImportsImportIdCompleteBodyConfig:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        vcpus = d.pop("vcpus")
-
-        ram_mb = d.pop("ramMb")
-
         disk_limit_gb = d.pop("diskLimitGb")
 
         image_id = d.pop("imageId")
+
+        ram_mb = d.pop("ramMb")
+
+        vcpus = d.pop("vcpus")
 
         def _parse_user_data(data: object) -> None | str | Unset:
             if data is None:
@@ -80,10 +80,10 @@ class PostSpacesSpaceIdCubesImportsImportIdCompleteBodyConfig:
         user_data = _parse_user_data(d.pop("userData", UNSET))
 
         post_spaces_space_id_cubes_imports_import_id_complete_body_config = cls(
-            vcpus=vcpus,
-            ram_mb=ram_mb,
             disk_limit_gb=disk_limit_gb,
             image_id=image_id,
+            ram_mb=ram_mb,
+            vcpus=vcpus,
             user_data=user_data,
         )
 

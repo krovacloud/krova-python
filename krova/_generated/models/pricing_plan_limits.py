@@ -17,45 +17,45 @@ class PricingPlanLimits:
     has no cap.
 
         Attributes:
-            max_vcpus (int): The largest Cube any plan can run, in vCPUs (16); no plan caps lower. It is the platform
-                ceiling, not a per-plan limit.
-            max_ram_mb (int): The largest Cube any plan can run, in MB of RAM (32768); no plan caps lower. It is the
-                platform ceiling, not a per-plan limit.
+            auto_snapshot_cadence_hours (int | None):
             max_disk_gb (int): The most disk a Cube can have, in GB: the same on every plan. A Sandbox is capped lower, see
                 `pool.perCubeMaxCap`. Support can raise it for a space.
-            auto_snapshot_cadence_hours (int | None):
             max_manual_snapshots_per_cube (int | None):
+            max_ram_mb (int): The largest Cube any plan can run, in MB of RAM (32768); no plan caps lower. It is the
+                platform ceiling, not a per-plan limit.
+            max_vcpus (int): The largest Cube any plan can run, in vCPUs (16); no plan caps lower. It is the platform
+                ceiling, not a per-plan limit.
     """
 
-    max_vcpus: int
-    max_ram_mb: int
-    max_disk_gb: int
     auto_snapshot_cadence_hours: int | None
+    max_disk_gb: int
     max_manual_snapshots_per_cube: int | None
+    max_ram_mb: int
+    max_vcpus: int
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        max_vcpus = self.max_vcpus
-
-        max_ram_mb = self.max_ram_mb
-
-        max_disk_gb = self.max_disk_gb
-
         auto_snapshot_cadence_hours: int | None
         auto_snapshot_cadence_hours = self.auto_snapshot_cadence_hours
 
+        max_disk_gb = self.max_disk_gb
+
         max_manual_snapshots_per_cube: int | None
         max_manual_snapshots_per_cube = self.max_manual_snapshots_per_cube
+
+        max_ram_mb = self.max_ram_mb
+
+        max_vcpus = self.max_vcpus
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "maxVcpus": max_vcpus,
-                "maxRamMb": max_ram_mb,
-                "maxDiskGb": max_disk_gb,
                 "autoSnapshotCadenceHours": auto_snapshot_cadence_hours,
+                "maxDiskGb": max_disk_gb,
                 "maxManualSnapshotsPerCube": max_manual_snapshots_per_cube,
+                "maxRamMb": max_ram_mb,
+                "maxVcpus": max_vcpus,
             }
         )
 
@@ -64,11 +64,6 @@ class PricingPlanLimits:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        max_vcpus = d.pop("maxVcpus")
-
-        max_ram_mb = d.pop("maxRamMb")
-
-        max_disk_gb = d.pop("maxDiskGb")
 
         def _parse_auto_snapshot_cadence_hours(data: object) -> int | None:
             if data is None:
@@ -79,6 +74,8 @@ class PricingPlanLimits:
             d.pop("autoSnapshotCadenceHours")
         )
 
+        max_disk_gb = d.pop("maxDiskGb")
+
         def _parse_max_manual_snapshots_per_cube(data: object) -> int | None:
             if data is None:
                 return data
@@ -88,12 +85,16 @@ class PricingPlanLimits:
             d.pop("maxManualSnapshotsPerCube")
         )
 
+        max_ram_mb = d.pop("maxRamMb")
+
+        max_vcpus = d.pop("maxVcpus")
+
         pricing_plan_limits = cls(
-            max_vcpus=max_vcpus,
-            max_ram_mb=max_ram_mb,
-            max_disk_gb=max_disk_gb,
             auto_snapshot_cadence_hours=auto_snapshot_cadence_hours,
+            max_disk_gb=max_disk_gb,
             max_manual_snapshots_per_cube=max_manual_snapshots_per_cube,
+            max_ram_mb=max_ram_mb,
+            max_vcpus=max_vcpus,
         )
 
         pricing_plan_limits.additional_properties = d

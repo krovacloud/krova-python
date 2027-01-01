@@ -1,5 +1,38 @@
 """Contains all the data models used in inputs/outputs"""
 
+from .app_platform_pricing import AppPlatformPricing
+from .app_platform_pricing_auto_scaling import AppPlatformPricingAutoScaling
+from .app_platform_pricing_auto_scaling_steps import AppPlatformPricingAutoScalingSteps
+from .app_platform_pricing_ceilings import AppPlatformPricingCeilings
+from .app_platform_pricing_included import AppPlatformPricingIncluded
+from .app_platform_pricing_overage import AppPlatformPricingOverage
+from .app_platform_pricing_plan import AppPlatformPricingPlan
+from .app_platform_pricing_plan_included import AppPlatformPricingPlanIncluded
+from .app_platform_pricing_prepay import AppPlatformPricingPrepay
+from .app_platform_pricing_prepay_months_12 import AppPlatformPricingPrepayMonths12
+from .app_platform_pricing_prepay_months_24 import AppPlatformPricingPrepayMonths24
+from .app_platform_pricing_promo import AppPlatformPricingPromo
+from .app_platform_pricing_save_offers_item import AppPlatformPricingSaveOffersItem
+from .app_platform_pricing_spend_cap import AppPlatformPricingSpendCap
+from .app_template_detail import AppTemplateDetail
+from .app_template_detail_cube_type_0 import AppTemplateDetailCubeType0
+from .app_template_detail_inputs_item import AppTemplateDetailInputsItem
+from .app_template_detail_kind import AppTemplateDetailKind
+from .app_template_detail_links_type_0_item import AppTemplateDetailLinksType0Item
+from .app_template_detail_ready_for_cube import AppTemplateDetailReadyForCube
+from .app_template_detail_requires import AppTemplateDetailRequires
+from .app_template_detail_services_item import AppTemplateDetailServicesItem
+from .app_template_detail_shortfall_type_0 import AppTemplateDetailShortfallType0
+from .app_template_detail_stack import AppTemplateDetailStack
+from .app_template_list import AppTemplateList
+from .app_template_summary import AppTemplateSummary
+from .app_template_summary_cube_type_0 import AppTemplateSummaryCubeType0
+from .app_template_summary_inputs_item import AppTemplateSummaryInputsItem
+from .app_template_summary_kind import AppTemplateSummaryKind
+from .app_template_summary_requires import AppTemplateSummaryRequires
+from .app_template_summary_services_item import AppTemplateSummaryServicesItem
+from .app_template_summary_shortfall_type_0 import AppTemplateSummaryShortfallType0
+from .app_template_summary_stack import AppTemplateSummaryStack
 from .backup import Backup
 from .backup_config import BackupConfig
 from .backup_config_domains_item import BackupConfigDomainsItem
@@ -948,6 +981,45 @@ from .get_spaces_space_id_apps_app_domains_response_404 import (
 from .get_spaces_space_id_apps_app_domains_response_404_details import (
     GetSpacesSpaceIdAppsAppDomainsResponse404Details,
 )
+from .get_spaces_space_id_apps_app_env_export_format import (
+    GetSpacesSpaceIdAppsAppEnvExportFormat,
+)
+from .get_spaces_space_id_apps_app_env_export_response_200 import (
+    GetSpacesSpaceIdAppsAppEnvExportResponse200,
+)
+from .get_spaces_space_id_apps_app_env_export_response_200_format import (
+    GetSpacesSpaceIdAppsAppEnvExportResponse200Format,
+)
+from .get_spaces_space_id_apps_app_env_export_response_200_keys_item import (
+    GetSpacesSpaceIdAppsAppEnvExportResponse200KeysItem,
+)
+from .get_spaces_space_id_apps_app_env_export_response_200_keys_item_scope import (
+    GetSpacesSpaceIdAppsAppEnvExportResponse200KeysItemScope,
+)
+from .get_spaces_space_id_apps_app_env_export_response_400 import (
+    GetSpacesSpaceIdAppsAppEnvExportResponse400,
+)
+from .get_spaces_space_id_apps_app_env_export_response_400_details import (
+    GetSpacesSpaceIdAppsAppEnvExportResponse400Details,
+)
+from .get_spaces_space_id_apps_app_env_export_response_401 import (
+    GetSpacesSpaceIdAppsAppEnvExportResponse401,
+)
+from .get_spaces_space_id_apps_app_env_export_response_401_details import (
+    GetSpacesSpaceIdAppsAppEnvExportResponse401Details,
+)
+from .get_spaces_space_id_apps_app_env_export_response_403 import (
+    GetSpacesSpaceIdAppsAppEnvExportResponse403,
+)
+from .get_spaces_space_id_apps_app_env_export_response_403_details import (
+    GetSpacesSpaceIdAppsAppEnvExportResponse403Details,
+)
+from .get_spaces_space_id_apps_app_env_export_response_404 import (
+    GetSpacesSpaceIdAppsAppEnvExportResponse404,
+)
+from .get_spaces_space_id_apps_app_env_export_response_404_details import (
+    GetSpacesSpaceIdAppsAppEnvExportResponse404Details,
+)
 from .get_spaces_space_id_apps_app_env_response_200 import (
     GetSpacesSpaceIdAppsAppEnvResponse200,
 )
@@ -1152,6 +1224,36 @@ from .get_spaces_space_id_apps_app_logs_response_404 import (
 from .get_spaces_space_id_apps_app_logs_response_404_details import (
     GetSpacesSpaceIdAppsAppLogsResponse404Details,
 )
+from .get_spaces_space_id_apps_app_metrics_range import (
+    GetSpacesSpaceIdAppsAppMetricsRange,
+)
+from .get_spaces_space_id_apps_app_metrics_response_200 import (
+    GetSpacesSpaceIdAppsAppMetricsResponse200,
+)
+from .get_spaces_space_id_apps_app_metrics_response_400 import (
+    GetSpacesSpaceIdAppsAppMetricsResponse400,
+)
+from .get_spaces_space_id_apps_app_metrics_response_400_details import (
+    GetSpacesSpaceIdAppsAppMetricsResponse400Details,
+)
+from .get_spaces_space_id_apps_app_metrics_response_401 import (
+    GetSpacesSpaceIdAppsAppMetricsResponse401,
+)
+from .get_spaces_space_id_apps_app_metrics_response_401_details import (
+    GetSpacesSpaceIdAppsAppMetricsResponse401Details,
+)
+from .get_spaces_space_id_apps_app_metrics_response_403 import (
+    GetSpacesSpaceIdAppsAppMetricsResponse403,
+)
+from .get_spaces_space_id_apps_app_metrics_response_403_details import (
+    GetSpacesSpaceIdAppsAppMetricsResponse403Details,
+)
+from .get_spaces_space_id_apps_app_metrics_response_404 import (
+    GetSpacesSpaceIdAppsAppMetricsResponse404,
+)
+from .get_spaces_space_id_apps_app_metrics_response_404_details import (
+    GetSpacesSpaceIdAppsAppMetricsResponse404Details,
+)
 from .get_spaces_space_id_apps_app_mounts_response_200 import (
     GetSpacesSpaceIdAppsAppMountsResponse200,
 )
@@ -1208,6 +1310,24 @@ from .get_spaces_space_id_apps_app_ports_response_404_details import (
 )
 from .get_spaces_space_id_apps_app_previews_response_200 import (
     GetSpacesSpaceIdAppsAppPreviewsResponse200,
+)
+from .get_spaces_space_id_apps_app_previews_response_200_items_item import (
+    GetSpacesSpaceIdAppsAppPreviewsResponse200ItemsItem,
+)
+from .get_spaces_space_id_apps_app_previews_response_200_items_item_deployment_type_0 import (
+    GetSpacesSpaceIdAppsAppPreviewsResponse200ItemsItemDeploymentType0,
+)
+from .get_spaces_space_id_apps_app_previews_response_200_items_item_link_type_0 import (
+    GetSpacesSpaceIdAppsAppPreviewsResponse200ItemsItemLinkType0,
+)
+from .get_spaces_space_id_apps_app_previews_response_200_items_item_ref_type import (
+    GetSpacesSpaceIdAppsAppPreviewsResponse200ItemsItemRefType,
+)
+from .get_spaces_space_id_apps_app_previews_response_200_items_item_status import (
+    GetSpacesSpaceIdAppsAppPreviewsResponse200ItemsItemStatus,
+)
+from .get_spaces_space_id_apps_app_previews_response_200_limits import (
+    GetSpacesSpaceIdAppsAppPreviewsResponse200Limits,
 )
 from .get_spaces_space_id_apps_app_previews_response_400 import (
     GetSpacesSpaceIdAppsAppPreviewsResponse400,
@@ -1451,6 +1571,21 @@ from .get_spaces_space_id_apps_app_volumes_response_404_details import (
 )
 from .get_spaces_space_id_apps_previews_preview_id_response_200 import (
     GetSpacesSpaceIdAppsPreviewsPreviewIdResponse200,
+)
+from .get_spaces_space_id_apps_previews_preview_id_response_200_preview import (
+    GetSpacesSpaceIdAppsPreviewsPreviewIdResponse200Preview,
+)
+from .get_spaces_space_id_apps_previews_preview_id_response_200_preview_deployment_type_0 import (
+    GetSpacesSpaceIdAppsPreviewsPreviewIdResponse200PreviewDeploymentType0,
+)
+from .get_spaces_space_id_apps_previews_preview_id_response_200_preview_link_type_0 import (
+    GetSpacesSpaceIdAppsPreviewsPreviewIdResponse200PreviewLinkType0,
+)
+from .get_spaces_space_id_apps_previews_preview_id_response_200_preview_ref_type import (
+    GetSpacesSpaceIdAppsPreviewsPreviewIdResponse200PreviewRefType,
+)
+from .get_spaces_space_id_apps_previews_preview_id_response_200_preview_status import (
+    GetSpacesSpaceIdAppsPreviewsPreviewIdResponse200PreviewStatus,
 )
 from .get_spaces_space_id_apps_previews_preview_id_response_400 import (
     GetSpacesSpaceIdAppsPreviewsPreviewIdResponse400,
@@ -1734,6 +1869,60 @@ from .get_spaces_space_id_cubes_response_403 import GetSpacesSpaceIdCubesRespons
 from .get_spaces_space_id_cubes_response_403_code import (
     GetSpacesSpaceIdCubesResponse403Code,
 )
+from .get_spaces_space_id_databases_database_id_response_200 import (
+    GetSpacesSpaceIdDatabasesDatabaseIdResponse200,
+)
+from .get_spaces_space_id_databases_database_id_response_400 import (
+    GetSpacesSpaceIdDatabasesDatabaseIdResponse400,
+)
+from .get_spaces_space_id_databases_database_id_response_400_details import (
+    GetSpacesSpaceIdDatabasesDatabaseIdResponse400Details,
+)
+from .get_spaces_space_id_databases_database_id_response_401 import (
+    GetSpacesSpaceIdDatabasesDatabaseIdResponse401,
+)
+from .get_spaces_space_id_databases_database_id_response_401_details import (
+    GetSpacesSpaceIdDatabasesDatabaseIdResponse401Details,
+)
+from .get_spaces_space_id_databases_database_id_response_403 import (
+    GetSpacesSpaceIdDatabasesDatabaseIdResponse403,
+)
+from .get_spaces_space_id_databases_database_id_response_403_details import (
+    GetSpacesSpaceIdDatabasesDatabaseIdResponse403Details,
+)
+from .get_spaces_space_id_databases_database_id_response_404 import (
+    GetSpacesSpaceIdDatabasesDatabaseIdResponse404,
+)
+from .get_spaces_space_id_databases_database_id_response_404_details import (
+    GetSpacesSpaceIdDatabasesDatabaseIdResponse404Details,
+)
+from .get_spaces_space_id_databases_response_200 import (
+    GetSpacesSpaceIdDatabasesResponse200,
+)
+from .get_spaces_space_id_databases_response_400 import (
+    GetSpacesSpaceIdDatabasesResponse400,
+)
+from .get_spaces_space_id_databases_response_400_details import (
+    GetSpacesSpaceIdDatabasesResponse400Details,
+)
+from .get_spaces_space_id_databases_response_401 import (
+    GetSpacesSpaceIdDatabasesResponse401,
+)
+from .get_spaces_space_id_databases_response_401_details import (
+    GetSpacesSpaceIdDatabasesResponse401Details,
+)
+from .get_spaces_space_id_databases_response_403 import (
+    GetSpacesSpaceIdDatabasesResponse403,
+)
+from .get_spaces_space_id_databases_response_403_details import (
+    GetSpacesSpaceIdDatabasesResponse403Details,
+)
+from .get_spaces_space_id_databases_response_404 import (
+    GetSpacesSpaceIdDatabasesResponse404,
+)
+from .get_spaces_space_id_databases_response_404_details import (
+    GetSpacesSpaceIdDatabasesResponse404Details,
+)
 from .get_spaces_space_id_deployments_deployment_id_build_logs_response_200 import (
     GetSpacesSpaceIdDeploymentsDeploymentIdBuildLogsResponse200,
 )
@@ -1926,6 +2115,33 @@ from .get_spaces_space_id_deployments_response_404 import (
 from .get_spaces_space_id_deployments_response_404_details import (
     GetSpacesSpaceIdDeploymentsResponse404Details,
 )
+from .get_spaces_space_id_docs_search_response_200 import (
+    GetSpacesSpaceIdDocsSearchResponse200,
+)
+from .get_spaces_space_id_docs_search_response_400 import (
+    GetSpacesSpaceIdDocsSearchResponse400,
+)
+from .get_spaces_space_id_docs_search_response_400_details import (
+    GetSpacesSpaceIdDocsSearchResponse400Details,
+)
+from .get_spaces_space_id_docs_search_response_401 import (
+    GetSpacesSpaceIdDocsSearchResponse401,
+)
+from .get_spaces_space_id_docs_search_response_401_details import (
+    GetSpacesSpaceIdDocsSearchResponse401Details,
+)
+from .get_spaces_space_id_docs_search_response_403 import (
+    GetSpacesSpaceIdDocsSearchResponse403,
+)
+from .get_spaces_space_id_docs_search_response_403_details import (
+    GetSpacesSpaceIdDocsSearchResponse403Details,
+)
+from .get_spaces_space_id_docs_search_response_404 import (
+    GetSpacesSpaceIdDocsSearchResponse404,
+)
+from .get_spaces_space_id_docs_search_response_404_details import (
+    GetSpacesSpaceIdDocsSearchResponse404Details,
+)
 from .get_spaces_space_id_env_response_200 import GetSpacesSpaceIdEnvResponse200
 from .get_spaces_space_id_env_response_200_keys_item import (
     GetSpacesSpaceIdEnvResponse200KeysItem,
@@ -1948,6 +2164,23 @@ from .get_spaces_space_id_env_response_403_details import (
 from .get_spaces_space_id_env_response_404 import GetSpacesSpaceIdEnvResponse404
 from .get_spaces_space_id_env_response_404_details import (
     GetSpacesSpaceIdEnvResponse404Details,
+)
+from .get_spaces_space_id_events_response_200 import GetSpacesSpaceIdEventsResponse200
+from .get_spaces_space_id_events_response_400 import GetSpacesSpaceIdEventsResponse400
+from .get_spaces_space_id_events_response_400_details import (
+    GetSpacesSpaceIdEventsResponse400Details,
+)
+from .get_spaces_space_id_events_response_401 import GetSpacesSpaceIdEventsResponse401
+from .get_spaces_space_id_events_response_401_details import (
+    GetSpacesSpaceIdEventsResponse401Details,
+)
+from .get_spaces_space_id_events_response_403 import GetSpacesSpaceIdEventsResponse403
+from .get_spaces_space_id_events_response_403_details import (
+    GetSpacesSpaceIdEventsResponse403Details,
+)
+from .get_spaces_space_id_events_response_404 import GetSpacesSpaceIdEventsResponse404
+from .get_spaces_space_id_events_response_404_details import (
+    GetSpacesSpaceIdEventsResponse404Details,
 )
 from .get_spaces_space_id_pool_menu_response_200 import (
     GetSpacesSpaceIdPoolMenuResponse200,
@@ -2156,17 +2389,11 @@ from .get_spaces_space_id_template_runs_template_run_id_response_404 import (
 from .get_spaces_space_id_template_runs_template_run_id_response_404_details import (
     GetSpacesSpaceIdTemplateRunsTemplateRunIdResponse404Details,
 )
-from .get_spaces_space_id_templates_response_200 import (
-    GetSpacesSpaceIdTemplatesResponse200,
-)
 from .get_spaces_space_id_templates_response_403 import (
     GetSpacesSpaceIdTemplatesResponse403,
 )
 from .get_spaces_space_id_templates_response_403_code import (
     GetSpacesSpaceIdTemplatesResponse403Code,
-)
-from .get_spaces_space_id_templates_slug_response_200 import (
-    GetSpacesSpaceIdTemplatesSlugResponse200,
 )
 from .get_spaces_space_id_templates_slug_response_400 import (
     GetSpacesSpaceIdTemplatesSlugResponse400,
@@ -2259,6 +2486,70 @@ from .patch_spaces_space_id_apps_app_backup_policies_policy_id_response_422 impo
 )
 from .patch_spaces_space_id_apps_app_backup_policies_policy_id_response_422_details import (
     PatchSpacesSpaceIdAppsAppBackupPoliciesPolicyIdResponse422Details,
+)
+from .patch_spaces_space_id_apps_app_body import PatchSpacesSpaceIdAppsAppBody
+from .patch_spaces_space_id_apps_app_body_build import (
+    PatchSpacesSpaceIdAppsAppBodyBuild,
+)
+from .patch_spaces_space_id_apps_app_body_build_secrets import (
+    PatchSpacesSpaceIdAppsAppBodyBuildSecrets,
+)
+from .patch_spaces_space_id_apps_app_body_compose_type_1 import (
+    PatchSpacesSpaceIdAppsAppBodyComposeType1,
+)
+from .patch_spaces_space_id_apps_app_body_compose_type_1_gateway import (
+    PatchSpacesSpaceIdAppsAppBodyComposeType1Gateway,
+)
+from .patch_spaces_space_id_apps_app_body_health_check import (
+    PatchSpacesSpaceIdAppsAppBodyHealthCheck,
+)
+from .patch_spaces_space_id_apps_app_body_labels import (
+    PatchSpacesSpaceIdAppsAppBodyLabels,
+)
+from .patch_spaces_space_id_apps_app_body_limits import (
+    PatchSpacesSpaceIdAppsAppBodyLimits,
+)
+from .patch_spaces_space_id_apps_app_body_preview_type_0 import (
+    PatchSpacesSpaceIdAppsAppBodyPreviewType0,
+)
+from .patch_spaces_space_id_apps_app_body_restart_policy import (
+    PatchSpacesSpaceIdAppsAppBodyRestartPolicy,
+)
+from .patch_spaces_space_id_apps_app_body_source_type_0 import (
+    PatchSpacesSpaceIdAppsAppBodySourceType0,
+)
+from .patch_spaces_space_id_apps_app_body_source_type_0_build import (
+    PatchSpacesSpaceIdAppsAppBodySourceType0Build,
+)
+from .patch_spaces_space_id_apps_app_body_source_type_0_type import (
+    PatchSpacesSpaceIdAppsAppBodySourceType0Type,
+)
+from .patch_spaces_space_id_apps_app_body_source_type_1 import (
+    PatchSpacesSpaceIdAppsAppBodySourceType1,
+)
+from .patch_spaces_space_id_apps_app_body_source_type_1_build import (
+    PatchSpacesSpaceIdAppsAppBodySourceType1Build,
+)
+from .patch_spaces_space_id_apps_app_body_source_type_1_type import (
+    PatchSpacesSpaceIdAppsAppBodySourceType1Type,
+)
+from .patch_spaces_space_id_apps_app_body_source_type_2 import (
+    PatchSpacesSpaceIdAppsAppBodySourceType2,
+)
+from .patch_spaces_space_id_apps_app_body_source_type_2_type import (
+    PatchSpacesSpaceIdAppsAppBodySourceType2Type,
+)
+from .patch_spaces_space_id_apps_app_body_source_type_3 import (
+    PatchSpacesSpaceIdAppsAppBodySourceType3,
+)
+from .patch_spaces_space_id_apps_app_body_source_type_3_gateway import (
+    PatchSpacesSpaceIdAppsAppBodySourceType3Gateway,
+)
+from .patch_spaces_space_id_apps_app_body_source_type_3_mode import (
+    PatchSpacesSpaceIdAppsAppBodySourceType3Mode,
+)
+from .patch_spaces_space_id_apps_app_body_source_type_3_type import (
+    PatchSpacesSpaceIdAppsAppBodySourceType3Type,
 )
 from .patch_spaces_space_id_apps_app_mounts_mount_id_response_200 import (
     PatchSpacesSpaceIdAppsAppMountsMountIdResponse200,
@@ -3191,8 +3482,35 @@ from .post_spaces_space_id_apps_app_mounts_response_422 import (
 from .post_spaces_space_id_apps_app_mounts_response_422_details import (
     PostSpacesSpaceIdAppsAppMountsResponse422Details,
 )
+from .post_spaces_space_id_apps_app_previews_body import (
+    PostSpacesSpaceIdAppsAppPreviewsBody,
+)
+from .post_spaces_space_id_apps_app_previews_body_ref_type import (
+    PostSpacesSpaceIdAppsAppPreviewsBodyRefType,
+)
 from .post_spaces_space_id_apps_app_previews_response_200 import (
     PostSpacesSpaceIdAppsAppPreviewsResponse200,
+)
+from .post_spaces_space_id_apps_app_previews_response_200_env_keys_item import (
+    PostSpacesSpaceIdAppsAppPreviewsResponse200EnvKeysItem,
+)
+from .post_spaces_space_id_apps_app_previews_response_200_env_keys_item_scope import (
+    PostSpacesSpaceIdAppsAppPreviewsResponse200EnvKeysItemScope,
+)
+from .post_spaces_space_id_apps_app_previews_response_200_preview import (
+    PostSpacesSpaceIdAppsAppPreviewsResponse200Preview,
+)
+from .post_spaces_space_id_apps_app_previews_response_200_preview_deployment_type_0 import (
+    PostSpacesSpaceIdAppsAppPreviewsResponse200PreviewDeploymentType0,
+)
+from .post_spaces_space_id_apps_app_previews_response_200_preview_link_type_0 import (
+    PostSpacesSpaceIdAppsAppPreviewsResponse200PreviewLinkType0,
+)
+from .post_spaces_space_id_apps_app_previews_response_200_preview_ref_type import (
+    PostSpacesSpaceIdAppsAppPreviewsResponse200PreviewRefType,
+)
+from .post_spaces_space_id_apps_app_previews_response_200_preview_status import (
+    PostSpacesSpaceIdAppsAppPreviewsResponse200PreviewStatus,
 )
 from .post_spaces_space_id_apps_app_previews_response_400 import (
     PostSpacesSpaceIdAppsAppPreviewsResponse400,
@@ -3580,6 +3898,62 @@ from .post_spaces_space_id_apps_app_stop_response_422 import (
 )
 from .post_spaces_space_id_apps_app_stop_response_422_details import (
     PostSpacesSpaceIdAppsAppStopResponse422Details,
+)
+from .post_spaces_space_id_apps_body import PostSpacesSpaceIdAppsBody
+from .post_spaces_space_id_apps_body_compose_type_1 import (
+    PostSpacesSpaceIdAppsBodyComposeType1,
+)
+from .post_spaces_space_id_apps_body_compose_type_1_gateway import (
+    PostSpacesSpaceIdAppsBodyComposeType1Gateway,
+)
+from .post_spaces_space_id_apps_body_engine import PostSpacesSpaceIdAppsBodyEngine
+from .post_spaces_space_id_apps_body_env_keys_item import (
+    PostSpacesSpaceIdAppsBodyEnvKeysItem,
+)
+from .post_spaces_space_id_apps_body_health_check import (
+    PostSpacesSpaceIdAppsBodyHealthCheck,
+)
+from .post_spaces_space_id_apps_body_kind import PostSpacesSpaceIdAppsBodyKind
+from .post_spaces_space_id_apps_body_labels import PostSpacesSpaceIdAppsBodyLabels
+from .post_spaces_space_id_apps_body_limits import PostSpacesSpaceIdAppsBodyLimits
+from .post_spaces_space_id_apps_body_restart_policy import (
+    PostSpacesSpaceIdAppsBodyRestartPolicy,
+)
+from .post_spaces_space_id_apps_body_source_type_0 import (
+    PostSpacesSpaceIdAppsBodySourceType0,
+)
+from .post_spaces_space_id_apps_body_source_type_0_build import (
+    PostSpacesSpaceIdAppsBodySourceType0Build,
+)
+from .post_spaces_space_id_apps_body_source_type_0_type import (
+    PostSpacesSpaceIdAppsBodySourceType0Type,
+)
+from .post_spaces_space_id_apps_body_source_type_1 import (
+    PostSpacesSpaceIdAppsBodySourceType1,
+)
+from .post_spaces_space_id_apps_body_source_type_1_build import (
+    PostSpacesSpaceIdAppsBodySourceType1Build,
+)
+from .post_spaces_space_id_apps_body_source_type_1_type import (
+    PostSpacesSpaceIdAppsBodySourceType1Type,
+)
+from .post_spaces_space_id_apps_body_source_type_2 import (
+    PostSpacesSpaceIdAppsBodySourceType2,
+)
+from .post_spaces_space_id_apps_body_source_type_2_type import (
+    PostSpacesSpaceIdAppsBodySourceType2Type,
+)
+from .post_spaces_space_id_apps_body_source_type_3 import (
+    PostSpacesSpaceIdAppsBodySourceType3,
+)
+from .post_spaces_space_id_apps_body_source_type_3_gateway import (
+    PostSpacesSpaceIdAppsBodySourceType3Gateway,
+)
+from .post_spaces_space_id_apps_body_source_type_3_mode import (
+    PostSpacesSpaceIdAppsBodySourceType3Mode,
+)
+from .post_spaces_space_id_apps_body_source_type_3_type import (
+    PostSpacesSpaceIdAppsBodySourceType3Type,
 )
 from .post_spaces_space_id_apps_previews_preview_id_link_response_200 import (
     PostSpacesSpaceIdAppsPreviewsPreviewIdLinkResponse200,
@@ -4587,9 +4961,13 @@ from .put_spaces_space_id_pool_response_422 import PutSpacesSpaceIdPoolResponse4
 from .region import Region
 from .snapshot import Snapshot
 from .snapshot_labels import SnapshotLabels
+from .snapshot_template_list import SnapshotTemplateList
 from .space import Space
 from .space_api_key_type_0 import SpaceApiKeyType0
+from .space_cube_type_0 import SpaceCubeType0
+from .space_cube_type_0_sold import SpaceCubeType0Sold
 from .space_plan_type_0 import SpacePlanType0
+from .space_product_mode import SpaceProductMode
 from .tcp_mapping import TcpMapping
 from .tcp_mapping_whitelisted_ips_item import TcpMappingWhitelistedIpsItem
 from .webhook import Webhook
@@ -4598,6 +4976,39 @@ from .webhook_delivery_status import WebhookDeliveryStatus
 from .webhook_with_secret import WebhookWithSecret
 
 __all__ = (
+    "AppPlatformPricing",
+    "AppPlatformPricingAutoScaling",
+    "AppPlatformPricingAutoScalingSteps",
+    "AppPlatformPricingCeilings",
+    "AppPlatformPricingIncluded",
+    "AppPlatformPricingOverage",
+    "AppPlatformPricingPlan",
+    "AppPlatformPricingPlanIncluded",
+    "AppPlatformPricingPrepay",
+    "AppPlatformPricingPrepayMonths12",
+    "AppPlatformPricingPrepayMonths24",
+    "AppPlatformPricingPromo",
+    "AppPlatformPricingSaveOffersItem",
+    "AppPlatformPricingSpendCap",
+    "AppTemplateDetail",
+    "AppTemplateDetailCubeType0",
+    "AppTemplateDetailInputsItem",
+    "AppTemplateDetailKind",
+    "AppTemplateDetailLinksType0Item",
+    "AppTemplateDetailReadyForCube",
+    "AppTemplateDetailRequires",
+    "AppTemplateDetailServicesItem",
+    "AppTemplateDetailShortfallType0",
+    "AppTemplateDetailStack",
+    "AppTemplateList",
+    "AppTemplateSummary",
+    "AppTemplateSummaryCubeType0",
+    "AppTemplateSummaryInputsItem",
+    "AppTemplateSummaryKind",
+    "AppTemplateSummaryRequires",
+    "AppTemplateSummaryServicesItem",
+    "AppTemplateSummaryShortfallType0",
+    "AppTemplateSummaryStack",
     "Backup",
     "BackupConfig",
     "BackupConfigDomainsItem",
@@ -4944,6 +5355,19 @@ __all__ = (
     "GetSpacesSpaceIdAppsAppDomainsResponse403Details",
     "GetSpacesSpaceIdAppsAppDomainsResponse404",
     "GetSpacesSpaceIdAppsAppDomainsResponse404Details",
+    "GetSpacesSpaceIdAppsAppEnvExportFormat",
+    "GetSpacesSpaceIdAppsAppEnvExportResponse200",
+    "GetSpacesSpaceIdAppsAppEnvExportResponse200Format",
+    "GetSpacesSpaceIdAppsAppEnvExportResponse200KeysItem",
+    "GetSpacesSpaceIdAppsAppEnvExportResponse200KeysItemScope",
+    "GetSpacesSpaceIdAppsAppEnvExportResponse400",
+    "GetSpacesSpaceIdAppsAppEnvExportResponse400Details",
+    "GetSpacesSpaceIdAppsAppEnvExportResponse401",
+    "GetSpacesSpaceIdAppsAppEnvExportResponse401Details",
+    "GetSpacesSpaceIdAppsAppEnvExportResponse403",
+    "GetSpacesSpaceIdAppsAppEnvExportResponse403Details",
+    "GetSpacesSpaceIdAppsAppEnvExportResponse404",
+    "GetSpacesSpaceIdAppsAppEnvExportResponse404Details",
     "GetSpacesSpaceIdAppsAppEnvResponse200",
     "GetSpacesSpaceIdAppsAppEnvResponse200KeysItem",
     "GetSpacesSpaceIdAppsAppEnvResponse200KeysItemScope",
@@ -5012,6 +5436,16 @@ __all__ = (
     "GetSpacesSpaceIdAppsAppLogsResponse403Details",
     "GetSpacesSpaceIdAppsAppLogsResponse404",
     "GetSpacesSpaceIdAppsAppLogsResponse404Details",
+    "GetSpacesSpaceIdAppsAppMetricsRange",
+    "GetSpacesSpaceIdAppsAppMetricsResponse200",
+    "GetSpacesSpaceIdAppsAppMetricsResponse400",
+    "GetSpacesSpaceIdAppsAppMetricsResponse400Details",
+    "GetSpacesSpaceIdAppsAppMetricsResponse401",
+    "GetSpacesSpaceIdAppsAppMetricsResponse401Details",
+    "GetSpacesSpaceIdAppsAppMetricsResponse403",
+    "GetSpacesSpaceIdAppsAppMetricsResponse403Details",
+    "GetSpacesSpaceIdAppsAppMetricsResponse404",
+    "GetSpacesSpaceIdAppsAppMetricsResponse404Details",
     "GetSpacesSpaceIdAppsAppMountsResponse200",
     "GetSpacesSpaceIdAppsAppMountsResponse400",
     "GetSpacesSpaceIdAppsAppMountsResponse400Details",
@@ -5031,6 +5465,12 @@ __all__ = (
     "GetSpacesSpaceIdAppsAppPortsResponse404",
     "GetSpacesSpaceIdAppsAppPortsResponse404Details",
     "GetSpacesSpaceIdAppsAppPreviewsResponse200",
+    "GetSpacesSpaceIdAppsAppPreviewsResponse200ItemsItem",
+    "GetSpacesSpaceIdAppsAppPreviewsResponse200ItemsItemDeploymentType0",
+    "GetSpacesSpaceIdAppsAppPreviewsResponse200ItemsItemLinkType0",
+    "GetSpacesSpaceIdAppsAppPreviewsResponse200ItemsItemRefType",
+    "GetSpacesSpaceIdAppsAppPreviewsResponse200ItemsItemStatus",
+    "GetSpacesSpaceIdAppsAppPreviewsResponse200Limits",
     "GetSpacesSpaceIdAppsAppPreviewsResponse400",
     "GetSpacesSpaceIdAppsAppPreviewsResponse400Details",
     "GetSpacesSpaceIdAppsAppPreviewsResponse401",
@@ -5112,6 +5552,11 @@ __all__ = (
     "GetSpacesSpaceIdAppsAppVolumesResponse404",
     "GetSpacesSpaceIdAppsAppVolumesResponse404Details",
     "GetSpacesSpaceIdAppsPreviewsPreviewIdResponse200",
+    "GetSpacesSpaceIdAppsPreviewsPreviewIdResponse200Preview",
+    "GetSpacesSpaceIdAppsPreviewsPreviewIdResponse200PreviewDeploymentType0",
+    "GetSpacesSpaceIdAppsPreviewsPreviewIdResponse200PreviewLinkType0",
+    "GetSpacesSpaceIdAppsPreviewsPreviewIdResponse200PreviewRefType",
+    "GetSpacesSpaceIdAppsPreviewsPreviewIdResponse200PreviewStatus",
     "GetSpacesSpaceIdAppsPreviewsPreviewIdResponse400",
     "GetSpacesSpaceIdAppsPreviewsPreviewIdResponse400Details",
     "GetSpacesSpaceIdAppsPreviewsPreviewIdResponse401",
@@ -5212,6 +5657,24 @@ __all__ = (
     "GetSpacesSpaceIdCubesResponse200",
     "GetSpacesSpaceIdCubesResponse403",
     "GetSpacesSpaceIdCubesResponse403Code",
+    "GetSpacesSpaceIdDatabasesDatabaseIdResponse200",
+    "GetSpacesSpaceIdDatabasesDatabaseIdResponse400",
+    "GetSpacesSpaceIdDatabasesDatabaseIdResponse400Details",
+    "GetSpacesSpaceIdDatabasesDatabaseIdResponse401",
+    "GetSpacesSpaceIdDatabasesDatabaseIdResponse401Details",
+    "GetSpacesSpaceIdDatabasesDatabaseIdResponse403",
+    "GetSpacesSpaceIdDatabasesDatabaseIdResponse403Details",
+    "GetSpacesSpaceIdDatabasesDatabaseIdResponse404",
+    "GetSpacesSpaceIdDatabasesDatabaseIdResponse404Details",
+    "GetSpacesSpaceIdDatabasesResponse200",
+    "GetSpacesSpaceIdDatabasesResponse400",
+    "GetSpacesSpaceIdDatabasesResponse400Details",
+    "GetSpacesSpaceIdDatabasesResponse401",
+    "GetSpacesSpaceIdDatabasesResponse401Details",
+    "GetSpacesSpaceIdDatabasesResponse403",
+    "GetSpacesSpaceIdDatabasesResponse403Details",
+    "GetSpacesSpaceIdDatabasesResponse404",
+    "GetSpacesSpaceIdDatabasesResponse404Details",
     "GetSpacesSpaceIdDeploymentsDeploymentIdBuildLogsResponse200",
     "GetSpacesSpaceIdDeploymentsDeploymentIdBuildLogsResponse400",
     "GetSpacesSpaceIdDeploymentsDeploymentIdBuildLogsResponse400Details",
@@ -5276,6 +5739,15 @@ __all__ = (
     "GetSpacesSpaceIdDeploymentsResponse403Details",
     "GetSpacesSpaceIdDeploymentsResponse404",
     "GetSpacesSpaceIdDeploymentsResponse404Details",
+    "GetSpacesSpaceIdDocsSearchResponse200",
+    "GetSpacesSpaceIdDocsSearchResponse400",
+    "GetSpacesSpaceIdDocsSearchResponse400Details",
+    "GetSpacesSpaceIdDocsSearchResponse401",
+    "GetSpacesSpaceIdDocsSearchResponse401Details",
+    "GetSpacesSpaceIdDocsSearchResponse403",
+    "GetSpacesSpaceIdDocsSearchResponse403Details",
+    "GetSpacesSpaceIdDocsSearchResponse404",
+    "GetSpacesSpaceIdDocsSearchResponse404Details",
     "GetSpacesSpaceIdEnvResponse200",
     "GetSpacesSpaceIdEnvResponse200KeysItem",
     "GetSpacesSpaceIdEnvResponse200KeysItemScope",
@@ -5287,6 +5759,15 @@ __all__ = (
     "GetSpacesSpaceIdEnvResponse403Details",
     "GetSpacesSpaceIdEnvResponse404",
     "GetSpacesSpaceIdEnvResponse404Details",
+    "GetSpacesSpaceIdEventsResponse200",
+    "GetSpacesSpaceIdEventsResponse400",
+    "GetSpacesSpaceIdEventsResponse400Details",
+    "GetSpacesSpaceIdEventsResponse401",
+    "GetSpacesSpaceIdEventsResponse401Details",
+    "GetSpacesSpaceIdEventsResponse403",
+    "GetSpacesSpaceIdEventsResponse403Details",
+    "GetSpacesSpaceIdEventsResponse404",
+    "GetSpacesSpaceIdEventsResponse404Details",
     "GetSpacesSpaceIdPoolMenuResponse200",
     "GetSpacesSpaceIdPoolMenuResponse200Bounds",
     "GetSpacesSpaceIdPoolMenuResponse200BoundsDiskGb",
@@ -5358,10 +5839,8 @@ __all__ = (
     "GetSpacesSpaceIdTemplateRunsTemplateRunIdResponse403Details",
     "GetSpacesSpaceIdTemplateRunsTemplateRunIdResponse404",
     "GetSpacesSpaceIdTemplateRunsTemplateRunIdResponse404Details",
-    "GetSpacesSpaceIdTemplatesResponse200",
     "GetSpacesSpaceIdTemplatesResponse403",
     "GetSpacesSpaceIdTemplatesResponse403Code",
-    "GetSpacesSpaceIdTemplatesSlugResponse200",
     "GetSpacesSpaceIdTemplatesSlugResponse400",
     "GetSpacesSpaceIdTemplatesSlugResponse400Details",
     "GetSpacesSpaceIdTemplatesSlugResponse401",
@@ -5394,6 +5873,28 @@ __all__ = (
     "PatchSpacesSpaceIdAppsAppBackupPoliciesPolicyIdResponse409Details",
     "PatchSpacesSpaceIdAppsAppBackupPoliciesPolicyIdResponse422",
     "PatchSpacesSpaceIdAppsAppBackupPoliciesPolicyIdResponse422Details",
+    "PatchSpacesSpaceIdAppsAppBody",
+    "PatchSpacesSpaceIdAppsAppBodyBuild",
+    "PatchSpacesSpaceIdAppsAppBodyBuildSecrets",
+    "PatchSpacesSpaceIdAppsAppBodyComposeType1",
+    "PatchSpacesSpaceIdAppsAppBodyComposeType1Gateway",
+    "PatchSpacesSpaceIdAppsAppBodyHealthCheck",
+    "PatchSpacesSpaceIdAppsAppBodyLabels",
+    "PatchSpacesSpaceIdAppsAppBodyLimits",
+    "PatchSpacesSpaceIdAppsAppBodyPreviewType0",
+    "PatchSpacesSpaceIdAppsAppBodyRestartPolicy",
+    "PatchSpacesSpaceIdAppsAppBodySourceType0",
+    "PatchSpacesSpaceIdAppsAppBodySourceType0Build",
+    "PatchSpacesSpaceIdAppsAppBodySourceType0Type",
+    "PatchSpacesSpaceIdAppsAppBodySourceType1",
+    "PatchSpacesSpaceIdAppsAppBodySourceType1Build",
+    "PatchSpacesSpaceIdAppsAppBodySourceType1Type",
+    "PatchSpacesSpaceIdAppsAppBodySourceType2",
+    "PatchSpacesSpaceIdAppsAppBodySourceType2Type",
+    "PatchSpacesSpaceIdAppsAppBodySourceType3",
+    "PatchSpacesSpaceIdAppsAppBodySourceType3Gateway",
+    "PatchSpacesSpaceIdAppsAppBodySourceType3Mode",
+    "PatchSpacesSpaceIdAppsAppBodySourceType3Type",
     "PatchSpacesSpaceIdAppsAppMountsMountIdResponse200",
     "PatchSpacesSpaceIdAppsAppMountsMountIdResponse400",
     "PatchSpacesSpaceIdAppsAppMountsMountIdResponse400Details",
@@ -5711,7 +6212,16 @@ __all__ = (
     "PostSpacesSpaceIdAppsAppMountsResponse409Details",
     "PostSpacesSpaceIdAppsAppMountsResponse422",
     "PostSpacesSpaceIdAppsAppMountsResponse422Details",
+    "PostSpacesSpaceIdAppsAppPreviewsBody",
+    "PostSpacesSpaceIdAppsAppPreviewsBodyRefType",
     "PostSpacesSpaceIdAppsAppPreviewsResponse200",
+    "PostSpacesSpaceIdAppsAppPreviewsResponse200EnvKeysItem",
+    "PostSpacesSpaceIdAppsAppPreviewsResponse200EnvKeysItemScope",
+    "PostSpacesSpaceIdAppsAppPreviewsResponse200Preview",
+    "PostSpacesSpaceIdAppsAppPreviewsResponse200PreviewDeploymentType0",
+    "PostSpacesSpaceIdAppsAppPreviewsResponse200PreviewLinkType0",
+    "PostSpacesSpaceIdAppsAppPreviewsResponse200PreviewRefType",
+    "PostSpacesSpaceIdAppsAppPreviewsResponse200PreviewStatus",
     "PostSpacesSpaceIdAppsAppPreviewsResponse400",
     "PostSpacesSpaceIdAppsAppPreviewsResponse400Details",
     "PostSpacesSpaceIdAppsAppPreviewsResponse401",
@@ -5841,6 +6351,28 @@ __all__ = (
     "PostSpacesSpaceIdAppsAppStopResponse409Details",
     "PostSpacesSpaceIdAppsAppStopResponse422",
     "PostSpacesSpaceIdAppsAppStopResponse422Details",
+    "PostSpacesSpaceIdAppsBody",
+    "PostSpacesSpaceIdAppsBodyComposeType1",
+    "PostSpacesSpaceIdAppsBodyComposeType1Gateway",
+    "PostSpacesSpaceIdAppsBodyEngine",
+    "PostSpacesSpaceIdAppsBodyEnvKeysItem",
+    "PostSpacesSpaceIdAppsBodyHealthCheck",
+    "PostSpacesSpaceIdAppsBodyKind",
+    "PostSpacesSpaceIdAppsBodyLabels",
+    "PostSpacesSpaceIdAppsBodyLimits",
+    "PostSpacesSpaceIdAppsBodyRestartPolicy",
+    "PostSpacesSpaceIdAppsBodySourceType0",
+    "PostSpacesSpaceIdAppsBodySourceType0Build",
+    "PostSpacesSpaceIdAppsBodySourceType0Type",
+    "PostSpacesSpaceIdAppsBodySourceType1",
+    "PostSpacesSpaceIdAppsBodySourceType1Build",
+    "PostSpacesSpaceIdAppsBodySourceType1Type",
+    "PostSpacesSpaceIdAppsBodySourceType2",
+    "PostSpacesSpaceIdAppsBodySourceType2Type",
+    "PostSpacesSpaceIdAppsBodySourceType3",
+    "PostSpacesSpaceIdAppsBodySourceType3Gateway",
+    "PostSpacesSpaceIdAppsBodySourceType3Mode",
+    "PostSpacesSpaceIdAppsBodySourceType3Type",
     "PostSpacesSpaceIdAppsPreviewsPreviewIdLinkResponse200",
     "PostSpacesSpaceIdAppsPreviewsPreviewIdLinkResponse400",
     "PostSpacesSpaceIdAppsPreviewsPreviewIdLinkResponse400Details",
@@ -6209,9 +6741,13 @@ __all__ = (
     "Region",
     "Snapshot",
     "SnapshotLabels",
+    "SnapshotTemplateList",
     "Space",
     "SpaceApiKeyType0",
+    "SpaceCubeType0",
+    "SpaceCubeType0Sold",
     "SpacePlanType0",
+    "SpaceProductMode",
     "TcpMapping",
     "TcpMappingWhitelistedIpsItem",
     "Webhook",

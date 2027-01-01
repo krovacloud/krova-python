@@ -13,25 +13,25 @@ T = TypeVar("T", bound="TcpMappingWhitelistedIpsItem")
 class TcpMappingWhitelistedIpsItem:
     """
     Attributes:
-        id (str):
         cidr (str):
+        id (str):
     """
 
-    id: str
     cidr: str
+    id: str
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        id = self.id
-
         cidr = self.cidr
+
+        id = self.id
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "id": id,
                 "cidr": cidr,
+                "id": id,
             }
         )
 
@@ -40,13 +40,13 @@ class TcpMappingWhitelistedIpsItem:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        id = d.pop("id")
-
         cidr = d.pop("cidr")
 
+        id = d.pop("id")
+
         tcp_mapping_whitelisted_ips_item = cls(
-            id=id,
             cidr=cidr,
+            id=id,
         )
 
         tcp_mapping_whitelisted_ips_item.additional_properties = d

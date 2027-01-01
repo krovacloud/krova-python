@@ -19,27 +19,27 @@ T = TypeVar("T", bound="GetSpacesSpaceIdDeploymentsResponse200")
 class GetSpacesSpaceIdDeploymentsResponse200:
     """
     Example:
-        {'items': [{'id': 'dep_1', 'appId': 'app_1', 'appName': 'atlas-web', 'status': 'succeeded', 'phase': None,
-            'source': {'type': 'git', 'provider': 'github', 'owner': 'acme', 'repo': 'atlas-web', 'ref': 'main'}, 'message':
-            None, 'createdAt': '2026-12-29T10:00:00.000Z', 'startedAt': '2026-12-29T10:00:02.000Z', 'finishedAt':
-            '2026-12-29T10:01:44.000Z', 'servedProbeAt': '2026-12-29T10:01:42.000Z', 'durationMs': 102000, 'timings':
-            {'queuedAt': '2026-12-29T10:00:00.000Z', 'startedAt': '2026-12-29T10:00:02.000Z', 'finishedAt':
-            '2026-12-29T10:01:44.000Z', 'durationMs': 102000}, 'steps': [{'key': 'build', 'label': 'Build', 'state':
+        {'items': [{'actor': {'kind': 'webhook', 'label': 'GitHub webhook', 'name': None, 'userId': None}, 'appId':
+            'app_1', 'appName': 'atlas-web', 'attempt': 1, 'createdAt': '2026-12-29T10:00:00.000Z', 'currentStep': None,
+            'durationMs': 102000, 'error': None, 'errorCode': None, 'errorMessage': None, 'failedStep': None, 'finishedAt':
+            '2026-12-29T10:01:44.000Z', 'id': 'dep_1', 'message': None, 'phase': None, 'release': {'id': 'rel_1',
+            'imageDigest': 'sha256:9c27f8d1e4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1', 'imageRef':
+            'registry.krova.cloud/apps/atlas-web', 'number': 4821, 'shortCommit': 'c41f2ab', 'shortDigest': '9c27f8d1e4a5',
+            'sourceCommit': 'c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3'}, 'releaseId': 'rel_1', 'releaseNumber': 4821,
+            'rollbackOf': None, 'servedProbeAt': '2026-12-29T10:01:42.000Z', 'source': {'owner': 'acme', 'provider':
+            'github', 'ref': 'main', 'repo': 'atlas-web', 'type': 'git'}, 'sourceDetail': {'branch': 'main', 'commit':
+            'c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3', 'digest': None, 'image': None, 'kind': 'git', 'provider': 'github',
+            'repository': 'acme/atlas-web', 'shortCommit': 'c41f2ab', 'shortDigest': None}, 'startedAt':
+            '2026-12-29T10:00:02.000Z', 'status': 'succeeded', 'steps': [{'key': 'build', 'label': 'Build', 'state':
             'done'}, {'key': 'publish', 'label': 'Publish', 'state': 'done'}, {'key': 'start', 'label': 'Start', 'state':
             'done'}, {'key': 'verify', 'label': 'Verify', 'state': 'done'}, {'key': 'live', 'label': 'Live', 'state':
-            'done'}], 'currentStep': None, 'failedStep': None, 'trigger': {'kind': 'auto_deploy', 'label': 'GitHub push',
-            'repository': 'acme/atlas-web', 'branch': 'main', 'commit': 'c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3', 'via':
-            'github'}, 'actor': {'kind': 'webhook', 'label': 'GitHub webhook', 'userId': None, 'name': None},
-            'sourceDetail': {'kind': 'git', 'provider': 'github', 'repository': 'acme/atlas-web', 'branch': 'main',
-            'commit': 'c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3', 'shortCommit': 'c41f2ab', 'image': None, 'digest': None,
-            'shortDigest': None}, 'releaseId': 'rel_1', 'release': {'id': 'rel_1', 'number': 4821, 'imageDigest':
-            'sha256:9c27f8d1e4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1', 'shortDigest': '9c27f8d1e4a5',
-            'imageRef': 'registry.krova.cloud/apps/atlas-web', 'sourceCommit': 'c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3',
-            'shortCommit': 'c41f2ab'}, 'releaseNumber': 4821, 'rollbackOf': None, 'attempt': 1, 'errorCode': None,
-            'errorMessage': None, 'error': None, 'verify': {'state': 'passed', 'hostname': 'atlas-web.k3f9.a04.2sc.dev',
-            'via': 'edge', 'attempts': 1, 'lastHttpStatus': 200, 'lastErrorCode': None, 'durationMs': 420}, 'verifyState':
-            'passed', 'verifyHostname': 'atlas-web.k3f9.a04.2sc.dev', 'verifyVia': 'edge', 'verifyAttempts': 1,
-            'verifyLastHttpStatus': 200, 'verifyLastErrorCode': None}], 'nextCursor': None}
+            'done'}], 'timings': {'durationMs': 102000, 'finishedAt': '2026-12-29T10:01:44.000Z', 'queuedAt':
+            '2026-12-29T10:00:00.000Z', 'startedAt': '2026-12-29T10:00:02.000Z'}, 'trigger': {'branch': 'main', 'commit':
+            'c41f2ab9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3', 'kind': 'auto_deploy', 'label': 'GitHub push', 'repository':
+            'acme/atlas-web', 'via': 'github'}, 'verify': {'attempts': 1, 'durationMs': 420, 'hostname': 'atlas-
+            web.k3f9.a04.2sc.dev', 'lastErrorCode': None, 'lastHttpStatus': 200, 'state': 'passed', 'via': 'edge'},
+            'verifyAttempts': 1, 'verifyHostname': 'atlas-web.k3f9.a04.2sc.dev', 'verifyLastErrorCode': None,
+            'verifyLastHttpStatus': 200, 'verifyState': 'passed', 'verifyVia': 'edge'}], 'nextCursor': None}
 
     Attributes:
         items (list[GetSpacesSpaceIdDeploymentsResponse200ItemsItem]):

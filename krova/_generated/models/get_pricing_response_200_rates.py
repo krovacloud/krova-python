@@ -13,30 +13,30 @@ T = TypeVar("T", bound="GetPricingResponse200Rates")
 class GetPricingResponse200Rates:
     """
     Attributes:
-        vcpu_per_hour (float):
-        ram_gb_per_hour (float):
         disk_gb_per_hour (float):
+        ram_gb_per_hour (float):
+        vcpu_per_hour (float):
     """
 
-    vcpu_per_hour: float
-    ram_gb_per_hour: float
     disk_gb_per_hour: float
+    ram_gb_per_hour: float
+    vcpu_per_hour: float
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        vcpu_per_hour = self.vcpu_per_hour
+        disk_gb_per_hour = self.disk_gb_per_hour
 
         ram_gb_per_hour = self.ram_gb_per_hour
 
-        disk_gb_per_hour = self.disk_gb_per_hour
+        vcpu_per_hour = self.vcpu_per_hour
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "vcpuPerHour": vcpu_per_hour,
-                "ramGbPerHour": ram_gb_per_hour,
                 "diskGbPerHour": disk_gb_per_hour,
+                "ramGbPerHour": ram_gb_per_hour,
+                "vcpuPerHour": vcpu_per_hour,
             }
         )
 
@@ -45,16 +45,16 @@ class GetPricingResponse200Rates:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        vcpu_per_hour = d.pop("vcpuPerHour")
+        disk_gb_per_hour = d.pop("diskGbPerHour")
 
         ram_gb_per_hour = d.pop("ramGbPerHour")
 
-        disk_gb_per_hour = d.pop("diskGbPerHour")
+        vcpu_per_hour = d.pop("vcpuPerHour")
 
         get_pricing_response_200_rates = cls(
-            vcpu_per_hour=vcpu_per_hour,
-            ram_gb_per_hour=ram_gb_per_hour,
             disk_gb_per_hour=disk_gb_per_hour,
+            ram_gb_per_hour=ram_gb_per_hour,
+            vcpu_per_hour=vcpu_per_hour,
         )
 
         get_pricing_response_200_rates.additional_properties = d

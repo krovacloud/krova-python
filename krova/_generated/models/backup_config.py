@@ -19,38 +19,40 @@ class BackupConfig:
     """The Cube configuration captured with the backup, used by redeploy. A shared copy carries no domains.
 
     Attributes:
-        vcpus (float | None):
-        ram_mb (int | None):
         disk_limit_gb (int | None):
+        domains (list[BackupConfigDomainsItem]):
         image_id (None | str):
+        ram_mb (int | None):
         region_id (None | str):
         region_name (None | str):
-        domains (list[BackupConfigDomainsItem]):
         tcp_ports (list[BackupConfigTcpPortsItem]):
+        vcpus (float | None):
     """
 
-    vcpus: float | None
-    ram_mb: int | None
     disk_limit_gb: int | None
+    domains: list[BackupConfigDomainsItem]
     image_id: None | str
+    ram_mb: int | None
     region_id: None | str
     region_name: None | str
-    domains: list[BackupConfigDomainsItem]
     tcp_ports: list[BackupConfigTcpPortsItem]
+    vcpus: float | None
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        vcpus: float | None
-        vcpus = self.vcpus
-
-        ram_mb: int | None
-        ram_mb = self.ram_mb
-
         disk_limit_gb: int | None
         disk_limit_gb = self.disk_limit_gb
 
+        domains = []
+        for domains_item_data in self.domains:
+            domains_item = domains_item_data.to_dict()
+            domains.append(domains_item)
+
         image_id: None | str
         image_id = self.image_id
+
+        ram_mb: int | None
+        ram_mb = self.ram_mb
 
         region_id: None | str
         region_id = self.region_id
@@ -58,28 +60,26 @@ class BackupConfig:
         region_name: None | str
         region_name = self.region_name
 
-        domains = []
-        for domains_item_data in self.domains:
-            domains_item = domains_item_data.to_dict()
-            domains.append(domains_item)
-
         tcp_ports = []
         for tcp_ports_item_data in self.tcp_ports:
             tcp_ports_item = tcp_ports_item_data.to_dict()
             tcp_ports.append(tcp_ports_item)
 
+        vcpus: float | None
+        vcpus = self.vcpus
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "vcpus": vcpus,
-                "ramMb": ram_mb,
                 "diskLimitGb": disk_limit_gb,
+                "domains": domains,
                 "imageId": image_id,
+                "ramMb": ram_mb,
                 "regionId": region_id,
                 "regionName": region_name,
-                "domains": domains,
                 "tcpPorts": tcp_ports,
+                "vcpus": vcpus,
             }
         )
 
@@ -92,20 +92,6 @@ class BackupConfig:
 
         d = dict(src_dict)
 
-        def _parse_vcpus(data: object) -> float | None:
-            if data is None:
-                return data
-            return cast(float | None, data)
-
-        vcpus = _parse_vcpus(d.pop("vcpus"))
-
-        def _parse_ram_mb(data: object) -> int | None:
-            if data is None:
-                return data
-            return cast(int | None, data)
-
-        ram_mb = _parse_ram_mb(d.pop("ramMb"))
-
         def _parse_disk_limit_gb(data: object) -> int | None:
             if data is None:
                 return data
@@ -113,12 +99,26 @@ class BackupConfig:
 
         disk_limit_gb = _parse_disk_limit_gb(d.pop("diskLimitGb"))
 
+        domains = []
+        _domains = d.pop("domains")
+        for domains_item_data in _domains:
+            domains_item = BackupConfigDomainsItem.from_dict(domains_item_data)
+
+            domains.append(domains_item)
+
         def _parse_image_id(data: object) -> None | str:
             if data is None:
                 return data
             return cast(None | str, data)
 
         image_id = _parse_image_id(d.pop("imageId"))
+
+        def _parse_ram_mb(data: object) -> int | None:
+            if data is None:
+                return data
+            return cast(int | None, data)
+
+        ram_mb = _parse_ram_mb(d.pop("ramMb"))
 
         def _parse_region_id(data: object) -> None | str:
             if data is None:
@@ -134,13 +134,6 @@ class BackupConfig:
 
         region_name = _parse_region_name(d.pop("regionName"))
 
-        domains = []
-        _domains = d.pop("domains")
-        for domains_item_data in _domains:
-            domains_item = BackupConfigDomainsItem.from_dict(domains_item_data)
-
-            domains.append(domains_item)
-
         tcp_ports = []
         _tcp_ports = d.pop("tcpPorts")
         for tcp_ports_item_data in _tcp_ports:
@@ -148,15 +141,22 @@ class BackupConfig:
 
             tcp_ports.append(tcp_ports_item)
 
+        def _parse_vcpus(data: object) -> float | None:
+            if data is None:
+                return data
+            return cast(float | None, data)
+
+        vcpus = _parse_vcpus(d.pop("vcpus"))
+
         backup_config = cls(
-            vcpus=vcpus,
-            ram_mb=ram_mb,
             disk_limit_gb=disk_limit_gb,
+            domains=domains,
             image_id=image_id,
+            ram_mb=ram_mb,
             region_id=region_id,
             region_name=region_name,
-            domains=domains,
             tcp_ports=tcp_ports,
+            vcpus=vcpus,
         )
 
         backup_config.additional_properties = d

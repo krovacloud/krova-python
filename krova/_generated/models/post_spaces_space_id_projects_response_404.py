@@ -21,20 +21,20 @@ T = TypeVar("T", bound="PostSpacesSpaceIdProjectsResponse404")
 class PostSpacesSpaceIdProjectsResponse404:
     """
     Attributes:
-        error (str):  Example: That app was not found..
         code (str):  Example: app_not_found.
+        error (str):  Example: That app was not found..
         details (PostSpacesSpaceIdProjectsResponse404Details | Unset):  Example: {'field': 'name'}.
     """
 
-    error: str
     code: str
+    error: str
     details: PostSpacesSpaceIdProjectsResponse404Details | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        error = self.error
-
         code = self.code
+
+        error = self.error
 
         details: dict[str, Any] | Unset = UNSET
         if not isinstance(self.details, Unset):
@@ -44,8 +44,8 @@ class PostSpacesSpaceIdProjectsResponse404:
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "error": error,
                 "code": code,
+                "error": error,
             }
         )
         if details is not UNSET:
@@ -60,9 +60,9 @@ class PostSpacesSpaceIdProjectsResponse404:
         )
 
         d = dict(src_dict)
-        error = d.pop("error")
-
         code = d.pop("code")
+
+        error = d.pop("error")
 
         _details = d.pop("details", UNSET)
         details: PostSpacesSpaceIdProjectsResponse404Details | Unset
@@ -72,8 +72,8 @@ class PostSpacesSpaceIdProjectsResponse404:
             details = PostSpacesSpaceIdProjectsResponse404Details.from_dict(_details)
 
         post_spaces_space_id_projects_response_404 = cls(
-            error=error,
             code=code,
+            error=error,
             details=details,
         )
 

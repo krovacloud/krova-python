@@ -18,28 +18,28 @@ T = TypeVar("T", bound="GetSpacesSpaceIdCubesCubeIdPreviewsResponse200")
 class GetSpacesSpaceIdCubesCubeIdPreviewsResponse200:
     """
     Attributes:
+        pagination (Pagination):  Example: {'limit': 10, 'page': 1, 'total': 1, 'totalPages': 1}.
         previews (list[Preview]):
-        pagination (Pagination):  Example: {'page': 1, 'limit': 10, 'total': 1, 'totalPages': 1}.
     """
 
-    previews: list[Preview]
     pagination: Pagination
+    previews: list[Preview]
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        pagination = self.pagination.to_dict()
+
         previews = []
         for previews_item_data in self.previews:
             previews_item = previews_item_data.to_dict()
             previews.append(previews_item)
 
-        pagination = self.pagination.to_dict()
-
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "previews": previews,
                 "pagination": pagination,
+                "previews": previews,
             }
         )
 
@@ -51,6 +51,8 @@ class GetSpacesSpaceIdCubesCubeIdPreviewsResponse200:
         from ..models.preview import Preview
 
         d = dict(src_dict)
+        pagination = Pagination.from_dict(d.pop("pagination"))
+
         previews = []
         _previews = d.pop("previews")
         for previews_item_data in _previews:
@@ -58,11 +60,9 @@ class GetSpacesSpaceIdCubesCubeIdPreviewsResponse200:
 
             previews.append(previews_item)
 
-        pagination = Pagination.from_dict(d.pop("pagination"))
-
         get_spaces_space_id_cubes_cube_id_previews_response_200 = cls(
-            previews=previews,
             pagination=pagination,
+            previews=previews,
         )
 
         get_spaces_space_id_cubes_cube_id_previews_response_200.additional_properties = d

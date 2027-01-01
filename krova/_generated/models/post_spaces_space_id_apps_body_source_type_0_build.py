@@ -6,14 +6,13 @@ from typing import Any, Self, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-T = TypeVar("T", bound="GetSpacesSpaceIdTemplatesSlugResponse200")
+T = TypeVar("T", bound="PostSpacesSpaceIdAppsBodySourceType0Build")
 
 
 @_attrs_define
-class GetSpacesSpaceIdTemplatesSlugResponse200:
-    """
-    Example:
-        {'items': [], 'nextCursor': None}
+class PostSpacesSpaceIdAppsBodySourceType0Build:
+    """Builder settings: type (nixpacks, dockerfile, static, railpack or buildpacks), paths, publish directory, build args,
+    secrets and timeout.
 
     """
 
@@ -29,10 +28,10 @@ class GetSpacesSpaceIdTemplatesSlugResponse200:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        get_spaces_space_id_templates_slug_response_200 = cls()
+        post_spaces_space_id_apps_body_source_type_0_build = cls()
 
-        get_spaces_space_id_templates_slug_response_200.additional_properties = d
-        return get_spaces_space_id_templates_slug_response_200
+        post_spaces_space_id_apps_body_source_type_0_build.additional_properties = d
+        return post_spaces_space_id_apps_body_source_type_0_build
 
     @property
     def additional_keys(self) -> list[str]:

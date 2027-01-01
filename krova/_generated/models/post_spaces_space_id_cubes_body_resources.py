@@ -15,22 +15,22 @@ T = TypeVar("T", bound="PostSpacesSpaceIdCubesBodyResources")
 class PostSpacesSpaceIdCubesBodyResources:
     """
     Attributes:
-        vcpu (float):
         ram_gb (float):
+        vcpu (float):
         disk_gb (float | Unset): Disk size in GB. Required unless you send `snapshotId`. With `snapshotId` it defaults
             to the source Cube's disk and can't be smaller than that (a disk can grow, never shrink); a smaller value is a
             400.
     """
 
-    vcpu: float
     ram_gb: float
+    vcpu: float
     disk_gb: float | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        vcpu = self.vcpu
-
         ram_gb = self.ram_gb
+
+        vcpu = self.vcpu
 
         disk_gb = self.disk_gb
 
@@ -38,8 +38,8 @@ class PostSpacesSpaceIdCubesBodyResources:
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "vcpu": vcpu,
                 "ramGb": ram_gb,
+                "vcpu": vcpu,
             }
         )
         if disk_gb is not UNSET:
@@ -50,15 +50,15 @@ class PostSpacesSpaceIdCubesBodyResources:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        vcpu = d.pop("vcpu")
-
         ram_gb = d.pop("ramGb")
+
+        vcpu = d.pop("vcpu")
 
         disk_gb = d.pop("diskGb", UNSET)
 
         post_spaces_space_id_cubes_body_resources = cls(
-            vcpu=vcpu,
             ram_gb=ram_gb,
+            vcpu=vcpu,
             disk_gb=disk_gb,
         )
 

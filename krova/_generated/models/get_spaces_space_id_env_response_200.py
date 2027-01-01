@@ -19,19 +19,17 @@ T = TypeVar("T", bound="GetSpacesSpaceIdEnvResponse200")
 class GetSpacesSpaceIdEnvResponse200:
     """
     Attributes:
-        space_id (str):
         keys (list[GetSpacesSpaceIdEnvResponse200KeysItem]):
         redeploy_required (bool):
+        space_id (str):
     """
 
-    space_id: str
     keys: list[GetSpacesSpaceIdEnvResponse200KeysItem]
     redeploy_required: bool
+    space_id: str
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        space_id = self.space_id
-
         keys = []
         for keys_item_data in self.keys:
             keys_item = keys_item_data.to_dict()
@@ -39,13 +37,15 @@ class GetSpacesSpaceIdEnvResponse200:
 
         redeploy_required = self.redeploy_required
 
+        space_id = self.space_id
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "spaceId": space_id,
                 "keys": keys,
                 "redeployRequired": redeploy_required,
+                "spaceId": space_id,
             }
         )
 
@@ -58,8 +58,6 @@ class GetSpacesSpaceIdEnvResponse200:
         )
 
         d = dict(src_dict)
-        space_id = d.pop("spaceId")
-
         keys = []
         _keys = d.pop("keys")
         for keys_item_data in _keys:
@@ -69,10 +67,12 @@ class GetSpacesSpaceIdEnvResponse200:
 
         redeploy_required = d.pop("redeployRequired")
 
+        space_id = d.pop("spaceId")
+
         get_spaces_space_id_env_response_200 = cls(
-            space_id=space_id,
             keys=keys,
             redeploy_required=redeploy_required,
+            space_id=space_id,
         )
 
         get_spaces_space_id_env_response_200.additional_properties = d

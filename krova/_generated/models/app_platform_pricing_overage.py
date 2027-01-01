@@ -1,0 +1,93 @@
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any, Self, TypeVar
+
+from attrs import define as _attrs_define
+from attrs import field as _attrs_field
+
+T = TypeVar("T", bound="AppPlatformPricingOverage")
+
+
+@_attrs_define
+class AppPlatformPricingOverage:
+    """
+    Attributes:
+        carry_forward_usd (float):
+        disk_gb_per_hour (float):
+        ram_gb_per_hour (float):
+        usage_based_scaling_default (bool):
+        vcpu_per_hour (float):
+    """
+
+    carry_forward_usd: float
+    disk_gb_per_hour: float
+    ram_gb_per_hour: float
+    usage_based_scaling_default: bool
+    vcpu_per_hour: float
+    additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        carry_forward_usd = self.carry_forward_usd
+
+        disk_gb_per_hour = self.disk_gb_per_hour
+
+        ram_gb_per_hour = self.ram_gb_per_hour
+
+        usage_based_scaling_default = self.usage_based_scaling_default
+
+        vcpu_per_hour = self.vcpu_per_hour
+
+        field_dict: dict[str, Any] = {}
+        field_dict.update(self.additional_properties)
+        field_dict.update(
+            {
+                "carryForwardUsd": carry_forward_usd,
+                "diskGbPerHour": disk_gb_per_hour,
+                "ramGbPerHour": ram_gb_per_hour,
+                "usageBasedScalingDefault": usage_based_scaling_default,
+                "vcpuPerHour": vcpu_per_hour,
+            }
+        )
+
+        return field_dict
+
+    @classmethod
+    def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
+        d = dict(src_dict)
+        carry_forward_usd = d.pop("carryForwardUsd")
+
+        disk_gb_per_hour = d.pop("diskGbPerHour")
+
+        ram_gb_per_hour = d.pop("ramGbPerHour")
+
+        usage_based_scaling_default = d.pop("usageBasedScalingDefault")
+
+        vcpu_per_hour = d.pop("vcpuPerHour")
+
+        app_platform_pricing_overage = cls(
+            carry_forward_usd=carry_forward_usd,
+            disk_gb_per_hour=disk_gb_per_hour,
+            ram_gb_per_hour=ram_gb_per_hour,
+            usage_based_scaling_default=usage_based_scaling_default,
+            vcpu_per_hour=vcpu_per_hour,
+        )
+
+        app_platform_pricing_overage.additional_properties = d
+        return app_platform_pricing_overage
+
+    @property
+    def additional_keys(self) -> list[str]:
+        return list(self.additional_properties.keys())
+
+    def __getitem__(self, key: str) -> Any:
+        return self.additional_properties[key]
+
+    def __setitem__(self, key: str, value: Any) -> None:
+        self.additional_properties[key] = value
+
+    def __delitem__(self, key: str) -> None:
+        del self.additional_properties[key]
+
+    def __contains__(self, key: str) -> bool:
+        return key in self.additional_properties

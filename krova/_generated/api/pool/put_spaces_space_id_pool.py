@@ -167,7 +167,7 @@ def sync_detailed(
     Args:
         space_id (str):
         idempotency_key (str | Unset):
-        body (PutSpacesSpaceIdPoolBody): The pool size to set. Example: {'vcpu': 2, 'diskGb': 40}.
+        body (PutSpacesSpaceIdPoolBody): The pool size to set. Example: {'diskGb': 40, 'vcpu': 2}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -222,7 +222,7 @@ def sync(
     Args:
         space_id (str):
         idempotency_key (str | Unset):
-        body (PutSpacesSpaceIdPoolBody): The pool size to set. Example: {'vcpu': 2, 'diskGb': 40}.
+        body (PutSpacesSpaceIdPoolBody): The pool size to set. Example: {'diskGb': 40, 'vcpu': 2}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -271,7 +271,7 @@ async def asyncio_detailed(
     Args:
         space_id (str):
         idempotency_key (str | Unset):
-        body (PutSpacesSpaceIdPoolBody): The pool size to set. Example: {'vcpu': 2, 'diskGb': 40}.
+        body (PutSpacesSpaceIdPoolBody): The pool size to set. Example: {'diskGb': 40, 'vcpu': 2}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -324,7 +324,7 @@ async def asyncio(
     Args:
         space_id (str):
         idempotency_key (str | Unset):
-        body (PutSpacesSpaceIdPoolBody): The pool size to set. Example: {'vcpu': 2, 'diskGb': 40}.
+        body (PutSpacesSpaceIdPoolBody): The pool size to set. Example: {'diskGb': 40, 'vcpu': 2}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

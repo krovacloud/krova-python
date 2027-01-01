@@ -22,19 +22,17 @@ T = TypeVar("T", bound="GetSpacesSpaceIdPoolResponse200")
 class GetSpacesSpaceIdPoolResponse200:
     """
     Attributes:
-        state (GetSpacesSpaceIdPoolResponse200State):
         pool (GetSpacesSpaceIdPoolResponse200PoolType0 | None):
+        state (GetSpacesSpaceIdPoolResponse200State):
     """
 
-    state: GetSpacesSpaceIdPoolResponse200State
     pool: GetSpacesSpaceIdPoolResponse200PoolType0 | None
+    state: GetSpacesSpaceIdPoolResponse200State
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.get_spaces_space_id_pool_response_200_pool_type_0 import (
             GetSpacesSpaceIdPoolResponse200PoolType0,
         )
-
-        state = self.state.value
 
         pool: dict[str, Any] | None
         if isinstance(self.pool, GetSpacesSpaceIdPoolResponse200PoolType0):
@@ -42,12 +40,14 @@ class GetSpacesSpaceIdPoolResponse200:
         else:
             pool = self.pool
 
+        state = self.state.value
+
         field_dict: dict[str, Any] = {}
 
         field_dict.update(
             {
-                "state": state,
                 "pool": pool,
+                "state": state,
             }
         )
 
@@ -60,7 +60,6 @@ class GetSpacesSpaceIdPoolResponse200:
         )
 
         d = dict(src_dict)
-        state = GetSpacesSpaceIdPoolResponse200State(d.pop("state"))
 
         def _parse_pool(
             data: object,
@@ -79,9 +78,11 @@ class GetSpacesSpaceIdPoolResponse200:
 
         pool = _parse_pool(d.pop("pool"))
 
+        state = GetSpacesSpaceIdPoolResponse200State(d.pop("state"))
+
         get_spaces_space_id_pool_response_200 = cls(
-            state=state,
             pool=pool,
+            state=state,
         )
 
         return get_spaces_space_id_pool_response_200

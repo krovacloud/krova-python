@@ -153,8 +153,8 @@ def sync_detailed(
 
     Args:
         space_id (str):
-        body (PostSpacesSpaceIdPoolPreviewBody): The pool size to price. Example: {'vcpu': 2,
-            'diskGb': 40}.
+        body (PostSpacesSpaceIdPoolPreviewBody): The pool size to price. Example: {'diskGb': 40,
+            'vcpu': 2}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -200,8 +200,8 @@ def sync(
 
     Args:
         space_id (str):
-        body (PostSpacesSpaceIdPoolPreviewBody): The pool size to price. Example: {'vcpu': 2,
-            'diskGb': 40}.
+        body (PostSpacesSpaceIdPoolPreviewBody): The pool size to price. Example: {'diskGb': 40,
+            'vcpu': 2}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -241,8 +241,8 @@ async def asyncio_detailed(
 
     Args:
         space_id (str):
-        body (PostSpacesSpaceIdPoolPreviewBody): The pool size to price. Example: {'vcpu': 2,
-            'diskGb': 40}.
+        body (PostSpacesSpaceIdPoolPreviewBody): The pool size to price. Example: {'diskGb': 40,
+            'vcpu': 2}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -286,8 +286,8 @@ async def asyncio(
 
     Args:
         space_id (str):
-        body (PostSpacesSpaceIdPoolPreviewBody): The pool size to price. Example: {'vcpu': 2,
-            'diskGb': 40}.
+        body (PostSpacesSpaceIdPoolPreviewBody): The pool size to price. Example: {'diskGb': 40,
+            'vcpu': 2}.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

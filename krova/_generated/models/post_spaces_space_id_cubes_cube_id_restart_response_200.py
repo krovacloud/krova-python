@@ -17,23 +17,19 @@ T = TypeVar("T", bound="PostSpacesSpaceIdCubesCubeIdRestartResponse200")
 class PostSpacesSpaceIdCubesCubeIdRestartResponse200:
     """
     Attributes:
-        success (bool):
-        job_id (str): The id of the queued restart job.
         cube (Cube | None): The Cube as `GET` returns it. `null` only when the change was queued but the Cube could not
             be read back a moment later; the change is not undone, so read it with `GET`.
+        job_id (str): The id of the queued restart job.
+        success (bool):
     """
 
-    success: bool
-    job_id: str
     cube: Cube | None
+    job_id: str
+    success: bool
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.cube import Cube
-
-        success = self.success
-
-        job_id = self.job_id
 
         cube: dict[str, Any] | None
         if isinstance(self.cube, Cube):
@@ -41,13 +37,17 @@ class PostSpacesSpaceIdCubesCubeIdRestartResponse200:
         else:
             cube = self.cube
 
+        job_id = self.job_id
+
+        success = self.success
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "success": success,
-                "jobId": job_id,
                 "cube": cube,
+                "jobId": job_id,
+                "success": success,
             }
         )
 
@@ -58,9 +58,6 @@ class PostSpacesSpaceIdCubesCubeIdRestartResponse200:
         from ..models.cube import Cube
 
         d = dict(src_dict)
-        success = d.pop("success")
-
-        job_id = d.pop("jobId")
 
         def _parse_cube(data: object) -> Cube | None:
             if data is None:
@@ -77,10 +74,14 @@ class PostSpacesSpaceIdCubesCubeIdRestartResponse200:
 
         cube = _parse_cube(d.pop("cube"))
 
+        job_id = d.pop("jobId")
+
+        success = d.pop("success")
+
         post_spaces_space_id_cubes_cube_id_restart_response_200 = cls(
-            success=success,
-            job_id=job_id,
             cube=cube,
+            job_id=job_id,
+            success=success,
         )
 
         post_spaces_space_id_cubes_cube_id_restart_response_200.additional_properties = d

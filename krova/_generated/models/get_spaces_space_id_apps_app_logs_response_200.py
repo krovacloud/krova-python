@@ -19,74 +19,74 @@ T = TypeVar("T", bound="GetSpacesSpaceIdAppsAppLogsResponse200")
 class GetSpacesSpaceIdAppsAppLogsResponse200:
     """
     Example:
-        {'appId': 'app_1', 'lines': [{'line': 1, 'at': '2026-12-29T10:00:00.000Z', 'stream': 'stdout', 'text':
-            'listening on :3000'}], 'nextLine': 2, 'oldestLine': 1, 'newestLine': 1, 'maxLine': 1, 'reset': False,
-            'truncated': False, 'done': True, 'retentionHours': 1}
+        {'appId': 'app_1', 'done': True, 'lines': [{'at': '2026-12-29T10:00:00.000Z', 'line': 1, 'stream': 'stdout',
+            'text': 'listening on :3000'}], 'maxLine': 1, 'newestLine': 1, 'nextLine': 2, 'oldestLine': 1, 'reset': False,
+            'retentionHours': 1, 'truncated': False}
 
     Attributes:
         app_id (str):
+        done (bool):
         lines (list[GetSpacesSpaceIdAppsAppLogsResponse200LinesItem]):
+        max_line (int):
+        newest_line (int):
         next_line (int):
         oldest_line (int):
-        newest_line (int):
-        max_line (int):
         reset (bool):
-        truncated (bool):
-        done (bool):
         retention_hours (float | None):
+        truncated (bool):
     """
 
     app_id: str
+    done: bool
     lines: list[GetSpacesSpaceIdAppsAppLogsResponse200LinesItem]
+    max_line: int
+    newest_line: int
     next_line: int
     oldest_line: int
-    newest_line: int
-    max_line: int
     reset: bool
-    truncated: bool
-    done: bool
     retention_hours: float | None
+    truncated: bool
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         app_id = self.app_id
+
+        done = self.done
 
         lines = []
         for lines_item_data in self.lines:
             lines_item = lines_item_data.to_dict()
             lines.append(lines_item)
 
+        max_line = self.max_line
+
+        newest_line = self.newest_line
+
         next_line = self.next_line
 
         oldest_line = self.oldest_line
 
-        newest_line = self.newest_line
-
-        max_line = self.max_line
-
         reset = self.reset
-
-        truncated = self.truncated
-
-        done = self.done
 
         retention_hours: float | None
         retention_hours = self.retention_hours
+
+        truncated = self.truncated
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
                 "appId": app_id,
+                "done": done,
                 "lines": lines,
+                "maxLine": max_line,
+                "newestLine": newest_line,
                 "nextLine": next_line,
                 "oldestLine": oldest_line,
-                "newestLine": newest_line,
-                "maxLine": max_line,
                 "reset": reset,
-                "truncated": truncated,
-                "done": done,
                 "retentionHours": retention_hours,
+                "truncated": truncated,
             }
         )
 
@@ -101,6 +101,8 @@ class GetSpacesSpaceIdAppsAppLogsResponse200:
         d = dict(src_dict)
         app_id = d.pop("appId")
 
+        done = d.pop("done")
+
         lines = []
         _lines = d.pop("lines")
         for lines_item_data in _lines:
@@ -110,19 +112,15 @@ class GetSpacesSpaceIdAppsAppLogsResponse200:
 
             lines.append(lines_item)
 
+        max_line = d.pop("maxLine")
+
+        newest_line = d.pop("newestLine")
+
         next_line = d.pop("nextLine")
 
         oldest_line = d.pop("oldestLine")
 
-        newest_line = d.pop("newestLine")
-
-        max_line = d.pop("maxLine")
-
         reset = d.pop("reset")
-
-        truncated = d.pop("truncated")
-
-        done = d.pop("done")
 
         def _parse_retention_hours(data: object) -> float | None:
             if data is None:
@@ -131,17 +129,19 @@ class GetSpacesSpaceIdAppsAppLogsResponse200:
 
         retention_hours = _parse_retention_hours(d.pop("retentionHours"))
 
+        truncated = d.pop("truncated")
+
         get_spaces_space_id_apps_app_logs_response_200 = cls(
             app_id=app_id,
+            done=done,
             lines=lines,
+            max_line=max_line,
+            newest_line=newest_line,
             next_line=next_line,
             oldest_line=oldest_line,
-            newest_line=newest_line,
-            max_line=max_line,
             reset=reset,
-            truncated=truncated,
-            done=done,
             retention_hours=retention_hours,
+            truncated=truncated,
         )
 
         get_spaces_space_id_apps_app_logs_response_200.additional_properties = d

@@ -20,9 +20,9 @@ class DeleteSpacesSpaceIdCubesCubeIdPreviewsPreviewIdResponse202:
         preview (Preview): A private preview link of a Cube port. The link itself (hostname plus a secret token) is
             returned once, by the create call, and never again: a preview read shows the hostname and the state but cannot
             show the token. Anyone who holds the link can open the port until the preview expires or is revoked. Example:
-            {'id': 'k2m8x5ytq1wz7vbe0pcj4nra', 'cubeId': 'tz4a98xxat96iws9zmbrgj3a', 'port': 3000, 'mode': 'view', 'status':
-            'ready', 'hostname': '3000-abcdefghijklmnopqrst.s03.2sc.dev', 'expiresAt': '2026-01-01T01:00:00Z', 'createdAt':
-            '2026-01-01T00:00:00Z', 'readyAt': '2026-01-01T00:00:20Z', 'endedAt': None, 'endReason': None}.
+            {'createdAt': '2026-01-01T00:00:00Z', 'cubeId': 'tz4a98xxat96iws9zmbrgj3a', 'endReason': None, 'endedAt': None,
+            'expiresAt': '2026-01-01T01:00:00Z', 'hostname': '3000-abcdefghijklmnopqrst.s03.2sc.dev', 'id':
+            'k2m8x5ytq1wz7vbe0pcj4nra', 'mode': 'view', 'port': 3000, 'readyAt': '2026-01-01T00:00:20Z', 'status': 'ready'}.
     """
 
     preview: Preview

@@ -1259,7 +1259,79 @@ def test_error_mapping_keeps_code_and_status():
     assert caught.value.body["requiredScope"] == "apps:write"
 
 
-def test_space_and_pricing_keep_the_app_platform_fields_in_additional_properties():
+def test_apps_export_env_returns_a_names_only_template():
+    exported = {
+        "appId": "app_1",
+        "format": "json",
+        "content": '{\n  "API_TOKEN": ""\n}\n',
+        "keys": [
+            {
+                "key": "API_TOKEN",
+                "secret": True,
+                "scope": "runtime",
+                "updatedAt": "2026-12-29T09:00:00.000Z",
+            }
+        ],
+    }
+    client, rec = make_client(json_response(200, exported))
+
+    result = client.apps.export_env("app_1", format="json")
+
+    assert result.app_id == "app_1" and result.format == "json"
+    assert result.keys[0].key == "API_TOKEN" and result.keys[0].secret is True
+    assert result.content == exported["content"]
+    assert rec.requests[0].url.path == f"{API}/apps/app_1/env/export"
+    assert rec.requests[0].url.params["format"] == "json"
+
+
+def test_app_preview_create_sends_commit_sha_and_env_overrides():
+    preview = {
+        "id": "prv_1",
+        "baseAppId": "app_1",
+        "ref": "42",
+        "refType": "pr",
+        "status": "ready",
+        "hostname": "pr-42.example.com",
+        "commitSha": "b" * 40,
+        "pullRequestNumber": 42,
+        "pullRequestUrl": "https://github.com/acme/app/pull/42",
+        "title": "Add checkout",
+    }
+    client, rec = make_client(
+        json_response(
+            200,
+            {
+                "preview": preview,
+                "link": "https://pr-42.example.com/?krova_token=x",
+                "updated": True,
+                "deploymentId": "dep_2",
+            },
+        ),
+        json_response(
+            200, {"items": [preview], "nextCursor": None, "limits": {"perApp": 3, "perSpace": 5}}
+        ),
+    )
+
+    created = client.apps.create_preview(
+        "app_1",
+        ref="42",
+        ref_type="pr",
+        commit_sha="b" * 40,
+        env={"set": {"FEATURE": "on"}, "secretFlags": {"FEATURE": False}},
+    )
+    listed = client.previews.list_app("app_1")
+
+    assert created.updated is True and created.deployment_id == "dep_2"
+    assert json.loads(rec.requests[0].content) == {
+        "ref": "42",
+        "refType": "pr",
+        "commitSha": "b" * 40,
+        "env": {"set": {"FEATURE": "on"}, "secretFlags": {"FEATURE": False}},
+    }
+    assert listed[0].pull_request_number == 42 and listed[0].title == "Add checkout"
+
+
+def test_space_and_pricing_expose_the_documented_app_platform_fields():
     space = {
         "id": "spc_1",
         "name": "Apps",
@@ -1299,8 +1371,16 @@ def test_space_and_pricing_keep_the_app_platform_fields_in_additional_properties
                 "carryForwardUsd": 0.5,
             },
             "formula": "$5 + ...",
-            "prepay": {},
-            "promo": {"active": True, "firstMonthUsd": 1, "thenUsdMonth": 5},
+            "prepay": {"months12": {}, "months24": {}},
+            "promo": {
+                "active": True,
+                "cardRequired": True,
+                "firstMonthOnly": True,
+                "firstMonthUsd": 1,
+                "onePerCustomer": True,
+                "priceShownAtCheckout": True,
+                "thenUsdMonth": 5,
+            },
             "saveOffers": [],
             "ceilings": {"vcpu": 32, "ramGb": 128, "diskGb": 16384},
             "included": {"buildMinutes": 15, "buildsPerApp": 1, "buildsPerWorkspace": 3},
@@ -1311,6 +1391,18 @@ def test_space_and_pricing_keep_the_app_platform_fields_in_additional_properties
                 "alertsPct": [50, 80, 100],
                 "stopNoticeHours": 24,
             },
+            "autoScaling": {
+                "bootCeilingVcpus": 16,
+                "customerControl": "usage_based_scaling_switch_and_spend_cap_only",
+                "diskShrinkEnabled": False,
+                "diskShrinkNote": "disk only grows",
+                "enabledByDefault": False,
+                "noManualResize": True,
+                "ramShrinkEnabled": False,
+                "ramShrinkNote": "RAM does not shrink",
+                "restartCopy": "automatic",
+                "steps": {},
+            },
             "ratesVersion": "v2",
         },
     }
@@ -1319,11 +1411,11 @@ def test_space_and_pricing_keep_the_app_platform_fields_in_additional_properties
     got = client.get_space()
     card = client.catalog.pricing()
 
-    assert got["productMode"] == "app_platform"
-    assert got["cube"]["id"] == "cub_1" and got["cube"]["sold"]["ramMb"] == 4096
-    assert card["appPlatform"]["plan"]["baseUsdMonth"] == 5
-    assert card["appPlatform"]["overage"]["vcpuPerHour"] == 0.0043
-    assert card["appPlatform"]["spendCap"]["alertsPct"] == [50, 80, 100]
+    assert got.product_mode.value == "app_platform"
+    assert got.cube.id == "cub_1" and got.cube.sold.ram_mb == 4096
+    assert card.app_platform.plan.base_usd_month == 5
+    assert card.app_platform.overage.vcpu_per_hour == 0.0043
+    assert card.app_platform.spend_cap.alerts_pct == [50, 80, 100]
     assert rec.requests[0].url.path == "/api/v1/space"
     assert rec.requests[1].url.path == "/api/v1/pricing"
 

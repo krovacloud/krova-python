@@ -43,6 +43,7 @@ from .app_models import (
     DeploymentPage,
     DeployResult,
     DomainVerifyResult,
+    EnvExport,
     EnvResponse,
     EnvUpdateResult,
     QuickTunnelResult,
@@ -87,6 +88,14 @@ def _dict_or_unset(value: Any) -> Any:
         return UNSET
     if value is None:
         return None
+    return dict(value)
+
+
+def _compose_or_unset(value: Any) -> Any:
+    if isinstance(value, Unset):
+        return UNSET
+    if value is None or isinstance(value, str):
+        return value
     return dict(value)
 
 
@@ -162,11 +171,15 @@ class Apps:
         project_id: str | None = None,
         engine: str | None = None,
         engine_version: str | None = None,
+        port: int | None = None,
         limits: Mapping[str, Any] | None = None,
         health_check: Mapping[str, Any] | None = None,
         restart_policy: str | None = None,
         labels: Mapping[str, str] | None = None,
         env_keys: Sequence[Any] | Mapping[str, Any] | None = None,
+        compose: str | Mapping[str, Any] | None = None,
+        auto_deploy: bool | None = None,
+        trigger_tags: Sequence[str] | None = None,
         idempotency_key: str | None = None,
     ) -> App:
         """Create a draft app, compose stack or database. It starts stopped until deployed."""
@@ -177,11 +190,19 @@ class Apps:
             project_id=UNSET if project_id is None else project_id,
             engine=UNSET if engine is None else engine,
             engine_version=UNSET if engine_version is None else engine_version,
+            port=UNSET if port is None else port,
             limits=UNSET if limits is None else dict(limits),
             health_check=UNSET if health_check is None else dict(health_check),
             restart_policy=UNSET if restart_policy is None else restart_policy,
             labels=UNSET if labels is None else dict(labels),
             env_keys=UNSET if env_keys is None else _env_keys_body(env_keys),
+            compose=(
+                UNSET
+                if compose is None
+                else (compose if isinstance(compose, str) else dict(compose))
+            ),
+            auto_deploy=UNSET if auto_deploy is None else auto_deploy,
+            trigger_tags=_list_or_unset(UNSET if trigger_tags is None else trigger_tags),
         )
         data = call(
             self._transport,
@@ -219,6 +240,10 @@ class Apps:
         trigger_tags: Sequence[str] | None | Any = UNSET,
         preview: Mapping[str, Any] | None | Any = UNSET,
         project_id: str | None | Any = UNSET,
+        build: Mapping[str, Any] | None | Any = UNSET,
+        build_secrets: Mapping[str, str] | None | Any = UNSET,
+        compose: str | Mapping[str, Any] | None | Any = UNSET,
+        git_token: str | None | Any = UNSET,
         idempotency_key: str | None = None,
     ) -> App:
         """Update spec fields. ``revision`` is required and must match the current revision."""
@@ -241,6 +266,10 @@ class Apps:
             trigger_tags=_list_or_unset(trigger_tags),
             preview=_dict_or_unset(preview),
             project_id=project_id,
+            build=_dict_or_unset(build),
+            build_secrets=_dict_or_unset(build_secrets),
+            compose=_compose_or_unset(compose),
+            git_token=git_token,
         )
         data = call(
             self._transport,
@@ -354,6 +383,12 @@ class Apps:
         return EnvResponse.from_dict(data)
 
     get_env = env
+
+    def export_env(self, app_id: str, *, format: str | None = None) -> EnvExport:
+        """Export variable names and flags as an empty-value template (dotenv or json)."""
+        params = clean_params(format=format)
+        data = call(self._transport, "GET", self._path(app_id, "env", "export"), params=params)
+        return EnvExport.from_dict(data)
 
     def set_env(
         self,
@@ -934,6 +969,9 @@ class Apps:
         ref_type: str | None = None,
         port: int | None = None,
         ttl_seconds: int | None = None,
+        deploy: bool | None = None,
+        commit_sha: str | None = None,
+        env: Mapping[str, Any] | None = None,
         idempotency_key: str | None = None,
     ) -> AppPreviewCreated:
         return Previews(self._transport, self._space_id).create_app(
@@ -942,6 +980,9 @@ class Apps:
             ref_type=ref_type,
             port=port,
             ttl_seconds=ttl_seconds,
+            deploy=deploy,
+            commit_sha=commit_sha,
+            env=env,
             idempotency_key=idempotency_key,
         )
 

@@ -21,43 +21,43 @@ T = TypeVar("T", bound="PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployBod
 class PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployBody:
     """
     Attributes:
-        inputs (PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployBodyInputs | Unset): Template input values by key.
-            Secret values are encrypted and never echoed.
-        database_only (bool | Unset): Deploy only the database services of a services-kind template that also has app
-            services. Requires the database subset to fit the Cube; the capacity check uses the database services' limits.
-            Returns 422 `invalid_input` with reason `database_only_unavailable` when the template has no database-only
-            subset.
         confirm_requires (bool | Unset): Set true after the customer confirms growing the Cube to the template's
             required resources (billed hourly above the included block). Without it, a template that needs more than the
             Cube currently has returns 409 `template_requires_capacity` with {requires, cube, shortfall, growable, options,
             estimate}.
+        database_only (bool | Unset): Deploy only the database services of a services-kind template that also has app
+            services. Requires the database subset to fit the Cube; the capacity check uses the database services' limits.
+            Returns 422 `invalid_input` with reason `database_only_unavailable` when the template has no database-only
+            subset.
+        inputs (PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployBodyInputs | Unset): Template input values by key.
+            Secret values are encrypted and never echoed.
     """
 
+    confirm_requires: bool | Unset = UNSET
+    database_only: bool | Unset = UNSET
     inputs: PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployBodyInputs | Unset = (
         UNSET
     )
-    database_only: bool | Unset = UNSET
-    confirm_requires: bool | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        confirm_requires = self.confirm_requires
+
+        database_only = self.database_only
+
         inputs: dict[str, Any] | Unset = UNSET
         if not isinstance(self.inputs, Unset):
             inputs = self.inputs.to_dict()
 
-        database_only = self.database_only
-
-        confirm_requires = self.confirm_requires
-
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
-        if inputs is not UNSET:
-            field_dict["inputs"] = inputs
-        if database_only is not UNSET:
-            field_dict["databaseOnly"] = database_only
         if confirm_requires is not UNSET:
             field_dict["confirmRequires"] = confirm_requires
+        if database_only is not UNSET:
+            field_dict["databaseOnly"] = database_only
+        if inputs is not UNSET:
+            field_dict["inputs"] = inputs
 
         return field_dict
 
@@ -68,6 +68,10 @@ class PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployBody:
         )
 
         d = dict(src_dict)
+        confirm_requires = d.pop("confirmRequires", UNSET)
+
+        database_only = d.pop("databaseOnly", UNSET)
+
         _inputs = d.pop("inputs", UNSET)
         inputs: PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployBodyInputs | Unset
         if isinstance(_inputs, Unset):
@@ -77,14 +81,10 @@ class PostSpacesSpaceIdProjectsProjectIdTemplatesSlugDeployBody:
                 _inputs
             )
 
-        database_only = d.pop("databaseOnly", UNSET)
-
-        confirm_requires = d.pop("confirmRequires", UNSET)
-
         post_spaces_space_id_projects_project_id_templates_slug_deploy_body = cls(
-            inputs=inputs,
-            database_only=database_only,
             confirm_requires=confirm_requires,
+            database_only=database_only,
+            inputs=inputs,
         )
 
         post_spaces_space_id_projects_project_id_templates_slug_deploy_body.additional_properties = d

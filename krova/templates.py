@@ -13,10 +13,8 @@ from ._generated.api.snapshots import (
 from ._generated.api.snapshots import (
     get_spaces_space_id_templates as _list_templates,
 )
-from ._generated.models.get_spaces_space_id_templates_response_200 import (
-    GetSpacesSpaceIdTemplatesResponse200,
-)
 from ._generated.models.snapshot import Snapshot
+from ._generated.models.snapshot_template_list import SnapshotTemplateList
 from ._generated.types import UNSET
 from ._http import Transport, body_dict, complete_page
 from .app_models import (
@@ -86,7 +84,7 @@ class Templates:
         data = response.json()
         if "pagination" not in data:
             data["pagination"] = complete_page(data["templates"])
-        parsed = GetSpacesSpaceIdTemplatesResponse200.from_dict(data)
+        parsed = SnapshotTemplateList.from_dict(data)
         return TemplatePage(
             templates=parsed.templates,
             page=parsed.pagination.page,

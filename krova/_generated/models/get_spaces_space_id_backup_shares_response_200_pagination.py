@@ -17,8 +17,8 @@ T = TypeVar("T", bound="GetSpacesSpaceIdBackupSharesResponse200Pagination")
 class GetSpacesSpaceIdBackupSharesResponse200Pagination:
     """
     Attributes:
-        incoming (Pagination):  Example: {'page': 1, 'limit': 10, 'total': 1, 'totalPages': 1}.
-        outgoing (Pagination):  Example: {'page': 1, 'limit': 10, 'total': 1, 'totalPages': 1}.
+        incoming (Pagination):  Example: {'limit': 10, 'page': 1, 'total': 1, 'totalPages': 1}.
+        outgoing (Pagination):  Example: {'limit': 10, 'page': 1, 'total': 1, 'totalPages': 1}.
     """
 
     incoming: Pagination

@@ -6,13 +6,12 @@ import httpx
 
 from ... import errors
 from ...client import AuthenticatedClient, Client
+from ...models.app_template_list import AppTemplateList
 from ...models.error import Error
-from ...models.get_spaces_space_id_templates_response_200 import (
-    GetSpacesSpaceIdTemplatesResponse200,
-)
 from ...models.get_spaces_space_id_templates_response_403 import (
     GetSpacesSpaceIdTemplatesResponse403,
 )
+from ...models.snapshot_template_list import SnapshotTemplateList
 from ...types import UNSET, Response, Unset
 
 
@@ -58,13 +57,30 @@ def _get_kwargs(
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
 ) -> (
-    Error
-    | GetSpacesSpaceIdTemplatesResponse200
+    AppTemplateList
+    | SnapshotTemplateList
+    | Error
     | GetSpacesSpaceIdTemplatesResponse403
     | None
 ):
     if response.status_code == 200:
-        response_200 = GetSpacesSpaceIdTemplatesResponse200.from_dict(response.json())
+
+        def _parse_response_200(data: object) -> AppTemplateList | SnapshotTemplateList:
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                response_200_type_0 = AppTemplateList.from_dict(data)
+
+                return response_200_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            if not isinstance(data, dict):
+                raise TypeError()
+            response_200_type_1 = SnapshotTemplateList.from_dict(data)
+
+            return response_200_type_1
+
+        response_200 = _parse_response_200(response.json())
 
         return response_200
 
@@ -92,7 +108,10 @@ def _parse_response(
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
 ) -> Response[
-    Error | GetSpacesSpaceIdTemplatesResponse200 | GetSpacesSpaceIdTemplatesResponse403
+    AppTemplateList
+    | SnapshotTemplateList
+    | Error
+    | GetSpacesSpaceIdTemplatesResponse403
 ]:
     return Response(
         status_code=HTTPStatus(response.status_code),
@@ -112,7 +131,10 @@ def sync_detailed(
     category: str | Unset = UNSET,
     q: str | Unset = UNSET,
 ) -> Response[
-    Error | GetSpacesSpaceIdTemplatesResponse200 | GetSpacesSpaceIdTemplatesResponse403
+    AppTemplateList
+    | SnapshotTemplateList
+    | Error
+    | GetSpacesSpaceIdTemplatesResponse403
 ]:
     """List snapshot templates or the app-platform stack template catalogue
 
@@ -146,7 +168,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | GetSpacesSpaceIdTemplatesResponse200 | GetSpacesSpaceIdTemplatesResponse403]
+        Response[AppTemplateList | SnapshotTemplateList | Error | GetSpacesSpaceIdTemplatesResponse403]
     """
 
     kwargs = _get_kwargs(
@@ -175,8 +197,9 @@ def sync(
     category: str | Unset = UNSET,
     q: str | Unset = UNSET,
 ) -> (
-    Error
-    | GetSpacesSpaceIdTemplatesResponse200
+    AppTemplateList
+    | SnapshotTemplateList
+    | Error
     | GetSpacesSpaceIdTemplatesResponse403
     | None
 ):
@@ -212,7 +235,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | GetSpacesSpaceIdTemplatesResponse200 | GetSpacesSpaceIdTemplatesResponse403
+        AppTemplateList | SnapshotTemplateList | Error | GetSpacesSpaceIdTemplatesResponse403
     """
 
     return sync_detailed(
@@ -236,7 +259,10 @@ async def asyncio_detailed(
     category: str | Unset = UNSET,
     q: str | Unset = UNSET,
 ) -> Response[
-    Error | GetSpacesSpaceIdTemplatesResponse200 | GetSpacesSpaceIdTemplatesResponse403
+    AppTemplateList
+    | SnapshotTemplateList
+    | Error
+    | GetSpacesSpaceIdTemplatesResponse403
 ]:
     """List snapshot templates or the app-platform stack template catalogue
 
@@ -270,7 +296,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | GetSpacesSpaceIdTemplatesResponse200 | GetSpacesSpaceIdTemplatesResponse403]
+        Response[AppTemplateList | SnapshotTemplateList | Error | GetSpacesSpaceIdTemplatesResponse403]
     """
 
     kwargs = _get_kwargs(
@@ -297,8 +323,9 @@ async def asyncio(
     category: str | Unset = UNSET,
     q: str | Unset = UNSET,
 ) -> (
-    Error
-    | GetSpacesSpaceIdTemplatesResponse200
+    AppTemplateList
+    | SnapshotTemplateList
+    | Error
     | GetSpacesSpaceIdTemplatesResponse403
     | None
 ):
@@ -334,7 +361,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | GetSpacesSpaceIdTemplatesResponse200 | GetSpacesSpaceIdTemplatesResponse403
+        AppTemplateList | SnapshotTemplateList | Error | GetSpacesSpaceIdTemplatesResponse403
     """
 
     return (

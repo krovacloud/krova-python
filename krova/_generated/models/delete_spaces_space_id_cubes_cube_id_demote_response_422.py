@@ -17,25 +17,25 @@ T = TypeVar("T", bound="DeleteSpacesSpaceIdCubesCubeIdDemoteResponse422")
 class DeleteSpacesSpaceIdCubesCubeIdDemoteResponse422:
     """
     Attributes:
-        error (str):  Example: Idempotency-Key was already used for a different request.
         code (DeleteSpacesSpaceIdCubesCubeIdDemoteResponse422Code):
+        error (str):  Example: Idempotency-Key was already used for a different request.
     """
 
-    error: str
     code: DeleteSpacesSpaceIdCubesCubeIdDemoteResponse422Code
+    error: str
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        error = self.error
-
         code = self.code.value
+
+        error = self.error
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "error": error,
                 "code": code,
+                "error": error,
             }
         )
 
@@ -44,13 +44,13 @@ class DeleteSpacesSpaceIdCubesCubeIdDemoteResponse422:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        error = d.pop("error")
-
         code = DeleteSpacesSpaceIdCubesCubeIdDemoteResponse422Code(d.pop("code"))
 
+        error = d.pop("error")
+
         delete_spaces_space_id_cubes_cube_id_demote_response_422 = cls(
-            error=error,
             code=code,
+            error=error,
         )
 
         delete_spaces_space_id_cubes_cube_id_demote_response_422.additional_properties = d

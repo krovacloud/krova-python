@@ -16,29 +16,29 @@ class PostSpacesSpaceIdCubesCubeIdGuestAccessResponse200:
     """
     Attributes:
         base_url (str):  Example: https://peach.krova.cloud/_krova/guest/v1/cubes/cube_test000000000000000001.
-        token (str):  Example: v1.eyJraWQiOiJ0ZXN0In0.signature.
         expires_at (datetime.datetime):  Example: 2026-12-26T12:00:00Z.
+        token (str):  Example: v1.eyJraWQiOiJ0ZXN0In0.signature.
     """
 
     base_url: str
-    token: str
     expires_at: datetime.datetime
+    token: str
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         base_url = self.base_url
 
-        token = self.token
-
         expires_at = self.expires_at.isoformat()
+
+        token = self.token
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
                 "baseUrl": base_url,
-                "token": token,
                 "expiresAt": expires_at,
+                "token": token,
             }
         )
 
@@ -49,14 +49,14 @@ class PostSpacesSpaceIdCubesCubeIdGuestAccessResponse200:
         d = dict(src_dict)
         base_url = d.pop("baseUrl")
 
-        token = d.pop("token")
-
         expires_at = isoparse(d.pop("expiresAt"))
+
+        token = d.pop("token")
 
         post_spaces_space_id_cubes_cube_id_guest_access_response_200 = cls(
             base_url=base_url,
-            token=token,
             expires_at=expires_at,
+            token=token,
         )
 
         post_spaces_space_id_cubes_cube_id_guest_access_response_200.additional_properties = d

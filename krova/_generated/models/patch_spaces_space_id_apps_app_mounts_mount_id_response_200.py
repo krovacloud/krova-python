@@ -13,7 +13,7 @@ T = TypeVar("T", bound="PatchSpacesSpaceIdAppsAppMountsMountIdResponse200")
 class PatchSpacesSpaceIdAppsAppMountsMountIdResponse200:
     """
     Example:
-        {'ok': True, 'id': 'task_1'}
+        {'id': 'task_1', 'ok': True}
 
     """
 

@@ -16,44 +16,44 @@ class SpacePlanType0:
     """The space's Cube plan, or null when it is not on one. `tier` is unchanged and still the plan slug.
 
     Attributes:
-        slug (str): The plan's slug.
         current_period_end (datetime.datetime | None): When the paid period ends. Null when the plan has no paid period
             running.
-        included_usage_usd (float): USD of plan credit the plan includes each month (the field keeps its older name). It
-            resets each month, unused credit is lost, and it does not roll over.
         included_usage_remaining_usd (float | None): USD of plan credit left to use now. A Sandbox Pool, a Cube or a
             backup charge draws on it before the balance (the plan fee does not). Null unless the caller is an owner or
             holds billing.view, the same as the balance.
+        included_usage_usd (float): USD of plan credit the plan includes each month (the field keeps its older name). It
+            resets each month, unused credit is lost, and it does not roll over.
+        slug (str): The plan's slug.
     """
 
-    slug: str
     current_period_end: datetime.datetime | None
-    included_usage_usd: float
     included_usage_remaining_usd: float | None
+    included_usage_usd: float
+    slug: str
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        slug = self.slug
-
         current_period_end: None | str
         if isinstance(self.current_period_end, datetime.datetime):
             current_period_end = self.current_period_end.isoformat()
         else:
             current_period_end = self.current_period_end
 
-        included_usage_usd = self.included_usage_usd
-
         included_usage_remaining_usd: float | None
         included_usage_remaining_usd = self.included_usage_remaining_usd
+
+        included_usage_usd = self.included_usage_usd
+
+        slug = self.slug
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "slug": slug,
                 "currentPeriodEnd": current_period_end,
-                "includedUsageUsd": included_usage_usd,
                 "includedUsageRemainingUsd": included_usage_remaining_usd,
+                "includedUsageUsd": included_usage_usd,
+                "slug": slug,
             }
         )
 
@@ -62,7 +62,6 @@ class SpacePlanType0:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        slug = d.pop("slug")
 
         def _parse_current_period_end(data: object) -> datetime.datetime | None:
             if data is None:
@@ -79,8 +78,6 @@ class SpacePlanType0:
 
         current_period_end = _parse_current_period_end(d.pop("currentPeriodEnd"))
 
-        included_usage_usd = d.pop("includedUsageUsd")
-
         def _parse_included_usage_remaining_usd(data: object) -> float | None:
             if data is None:
                 return data
@@ -90,11 +87,15 @@ class SpacePlanType0:
             d.pop("includedUsageRemainingUsd")
         )
 
+        included_usage_usd = d.pop("includedUsageUsd")
+
+        slug = d.pop("slug")
+
         space_plan_type_0 = cls(
-            slug=slug,
             current_period_end=current_period_end,
-            included_usage_usd=included_usage_usd,
             included_usage_remaining_usd=included_usage_remaining_usd,
+            included_usage_usd=included_usage_usd,
+            slug=slug,
         )
 
         space_plan_type_0.additional_properties = d

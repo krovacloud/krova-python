@@ -19,23 +19,19 @@ T = TypeVar("T", bound="PostSpacesSpaceIdCubesCubeIdUndoCancelResponse200")
 class PostSpacesSpaceIdCubesCubeIdUndoCancelResponse200:
     """
     Attributes:
-        success (bool):
-        renews_at (datetime.datetime): When the Cube renews: the end of its current month.
         cube (Cube | None): The Cube as `GET` returns it. `null` only when the change was queued but the Cube could not
             be read back a moment later; the change is not undone, so read it with `GET`.
+        renews_at (datetime.datetime): When the Cube renews: the end of its current month.
+        success (bool):
     """
 
-    success: bool
-    renews_at: datetime.datetime
     cube: Cube | None
+    renews_at: datetime.datetime
+    success: bool
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.cube import Cube
-
-        success = self.success
-
-        renews_at = self.renews_at.isoformat()
 
         cube: dict[str, Any] | None
         if isinstance(self.cube, Cube):
@@ -43,13 +39,17 @@ class PostSpacesSpaceIdCubesCubeIdUndoCancelResponse200:
         else:
             cube = self.cube
 
+        renews_at = self.renews_at.isoformat()
+
+        success = self.success
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "success": success,
-                "renewsAt": renews_at,
                 "cube": cube,
+                "renewsAt": renews_at,
+                "success": success,
             }
         )
 
@@ -60,9 +60,6 @@ class PostSpacesSpaceIdCubesCubeIdUndoCancelResponse200:
         from ..models.cube import Cube
 
         d = dict(src_dict)
-        success = d.pop("success")
-
-        renews_at = isoparse(d.pop("renewsAt"))
 
         def _parse_cube(data: object) -> Cube | None:
             if data is None:
@@ -79,10 +76,14 @@ class PostSpacesSpaceIdCubesCubeIdUndoCancelResponse200:
 
         cube = _parse_cube(d.pop("cube"))
 
+        renews_at = isoparse(d.pop("renewsAt"))
+
+        success = d.pop("success")
+
         post_spaces_space_id_cubes_cube_id_undo_cancel_response_200 = cls(
-            success=success,
-            renews_at=renews_at,
             cube=cube,
+            renews_at=renews_at,
+            success=success,
         )
 
         post_spaces_space_id_cubes_cube_id_undo_cancel_response_200.additional_properties = d

@@ -6,6 +6,7 @@ import httpx
 
 from ... import errors
 from ...client import AuthenticatedClient, Client
+from ...models.post_spaces_space_id_apps_body import PostSpacesSpaceIdAppsBody
 from ...models.post_spaces_space_id_apps_response_200 import (
     PostSpacesSpaceIdAppsResponse200,
 )
@@ -33,6 +34,7 @@ from ...types import UNSET, Response, Unset
 def _get_kwargs(
     space_id: str,
     *,
+    body: PostSpacesSpaceIdAppsBody,
     idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
@@ -45,6 +47,10 @@ def _get_kwargs(
             space_id=quote(str(space_id), safe=""),
         ),
     }
+
+    _kwargs["json"] = body.to_dict()
+
+    headers["Content-Type"] = "application/json"
 
     _kwargs["headers"] = headers
     return _kwargs
@@ -126,6 +132,7 @@ def sync_detailed(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
+    body: PostSpacesSpaceIdAppsBody,
     idempotency_key: str | Unset = UNSET,
 ) -> Response[
     PostSpacesSpaceIdAppsResponse200
@@ -136,14 +143,18 @@ def sync_detailed(
     | PostSpacesSpaceIdAppsResponse409
     | PostSpacesSpaceIdAppsResponse422
 ]:
-    """Create a draft app, compose stack or database (optional port).
+    r"""Create a draft app, compose stack or database (optional port).
 
-     Create a draft app, compose stack or database (optional port). Requires the `Apps` permissions and
-    an API key scope per api-design/01 §2.4.
+     Create an app with a `git`, `image`, `compose` or uploaded-archive `drop` source. The `drop` source
+    takes `archiveKey`, `filename`, `bytes`, `sha256` and optional `contentType` and `build` (archiveKey
+    comes from the console upload flow; there is no public v1 presign upload route). Database apps use
+    `kind: \"database\"` with `engine`; compose apps use `source.type: \"compose\"` or `compose` YAML.
+    Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
         idempotency_key (str | Unset):
+        body (PostSpacesSpaceIdAppsBody):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -155,6 +166,7 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         space_id=space_id,
+        body=body,
         idempotency_key=idempotency_key,
     )
 
@@ -169,6 +181,7 @@ def sync(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
+    body: PostSpacesSpaceIdAppsBody,
     idempotency_key: str | Unset = UNSET,
 ) -> (
     PostSpacesSpaceIdAppsResponse200
@@ -180,14 +193,18 @@ def sync(
     | PostSpacesSpaceIdAppsResponse422
     | None
 ):
-    """Create a draft app, compose stack or database (optional port).
+    r"""Create a draft app, compose stack or database (optional port).
 
-     Create a draft app, compose stack or database (optional port). Requires the `Apps` permissions and
-    an API key scope per api-design/01 §2.4.
+     Create an app with a `git`, `image`, `compose` or uploaded-archive `drop` source. The `drop` source
+    takes `archiveKey`, `filename`, `bytes`, `sha256` and optional `contentType` and `build` (archiveKey
+    comes from the console upload flow; there is no public v1 presign upload route). Database apps use
+    `kind: \"database\"` with `engine`; compose apps use `source.type: \"compose\"` or `compose` YAML.
+    Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
         idempotency_key (str | Unset):
+        body (PostSpacesSpaceIdAppsBody):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -200,6 +217,7 @@ def sync(
     return sync_detailed(
         space_id=space_id,
         client=client,
+        body=body,
         idempotency_key=idempotency_key,
     ).parsed
 
@@ -208,6 +226,7 @@ async def asyncio_detailed(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
+    body: PostSpacesSpaceIdAppsBody,
     idempotency_key: str | Unset = UNSET,
 ) -> Response[
     PostSpacesSpaceIdAppsResponse200
@@ -218,14 +237,18 @@ async def asyncio_detailed(
     | PostSpacesSpaceIdAppsResponse409
     | PostSpacesSpaceIdAppsResponse422
 ]:
-    """Create a draft app, compose stack or database (optional port).
+    r"""Create a draft app, compose stack or database (optional port).
 
-     Create a draft app, compose stack or database (optional port). Requires the `Apps` permissions and
-    an API key scope per api-design/01 §2.4.
+     Create an app with a `git`, `image`, `compose` or uploaded-archive `drop` source. The `drop` source
+    takes `archiveKey`, `filename`, `bytes`, `sha256` and optional `contentType` and `build` (archiveKey
+    comes from the console upload flow; there is no public v1 presign upload route). Database apps use
+    `kind: \"database\"` with `engine`; compose apps use `source.type: \"compose\"` or `compose` YAML.
+    Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
         idempotency_key (str | Unset):
+        body (PostSpacesSpaceIdAppsBody):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -237,6 +260,7 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         space_id=space_id,
+        body=body,
         idempotency_key=idempotency_key,
     )
 
@@ -249,6 +273,7 @@ async def asyncio(
     space_id: str,
     *,
     client: AuthenticatedClient | Client,
+    body: PostSpacesSpaceIdAppsBody,
     idempotency_key: str | Unset = UNSET,
 ) -> (
     PostSpacesSpaceIdAppsResponse200
@@ -260,14 +285,18 @@ async def asyncio(
     | PostSpacesSpaceIdAppsResponse422
     | None
 ):
-    """Create a draft app, compose stack or database (optional port).
+    r"""Create a draft app, compose stack or database (optional port).
 
-     Create a draft app, compose stack or database (optional port). Requires the `Apps` permissions and
-    an API key scope per api-design/01 §2.4.
+     Create an app with a `git`, `image`, `compose` or uploaded-archive `drop` source. The `drop` source
+    takes `archiveKey`, `filename`, `bytes`, `sha256` and optional `contentType` and `build` (archiveKey
+    comes from the console upload flow; there is no public v1 presign upload route). Database apps use
+    `kind: \"database\"` with `engine`; compose apps use `source.type: \"compose\"` or `compose` YAML.
+    Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
         idempotency_key (str | Unset):
+        body (PostSpacesSpaceIdAppsBody):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -281,6 +310,7 @@ async def asyncio(
         await asyncio_detailed(
             space_id=space_id,
             client=client,
+            body=body,
             idempotency_key=idempotency_key,
         )
     ).parsed

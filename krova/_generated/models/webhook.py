@@ -17,42 +17,42 @@ T = TypeVar("T", bound="Webhook")
 class Webhook:
     """
     Example:
-        {'id': 'b9r4ed7m1xwk0zsa6jqhnc2f', 'url': 'https://example.com/hooks/krova', 'description': 'Cube state
-            changes', 'events': ['cube.running', 'cube.stopped'], 'enabled': True, 'createdAt': '2026-01-01T00:00:00Z',
-            'updatedAt': '2026-01-01T00:00:00Z'}
+        {'createdAt': '2026-01-01T00:00:00Z', 'description': 'App and deploy events', 'enabled': True, 'events':
+            ['app.created', 'deployment.succeeded'], 'id': 'b9r4ed7m1xwk0zsa6jqhnc2f', 'updatedAt': '2026-01-01T00:00:00Z',
+            'url': 'https://example.com/hooks/krova'}
 
     Attributes:
-        id (str):
-        url (str):
-        events (list[str]):
-        enabled (bool):
         created_at (datetime.datetime):
+        enabled (bool):
+        events (list[str]):
+        id (str):
         updated_at (datetime.datetime):
+        url (str):
         description (None | str | Unset): Optional label for the endpoint. Returned by create and get-one; the list
             response omits it.
     """
 
-    id: str
-    url: str
-    events: list[str]
-    enabled: bool
     created_at: datetime.datetime
+    enabled: bool
+    events: list[str]
+    id: str
     updated_at: datetime.datetime
+    url: str
     description: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        id = self.id
-
-        url = self.url
-
-        events = self.events
+        created_at = self.created_at.isoformat()
 
         enabled = self.enabled
 
-        created_at = self.created_at.isoformat()
+        events = self.events
+
+        id = self.id
 
         updated_at = self.updated_at.isoformat()
+
+        url = self.url
 
         description: None | str | Unset
         if isinstance(self.description, Unset):
@@ -64,12 +64,12 @@ class Webhook:
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "id": id,
-                "url": url,
-                "events": events,
-                "enabled": enabled,
                 "createdAt": created_at,
+                "enabled": enabled,
+                "events": events,
+                "id": id,
                 "updatedAt": updated_at,
+                "url": url,
             }
         )
         if description is not UNSET:
@@ -80,17 +80,17 @@ class Webhook:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        id = d.pop("id")
-
-        url = d.pop("url")
-
-        events = cast(list[str], d.pop("events"))
+        created_at = isoparse(d.pop("createdAt"))
 
         enabled = d.pop("enabled")
 
-        created_at = isoparse(d.pop("createdAt"))
+        events = cast(list[str], d.pop("events"))
+
+        id = d.pop("id")
 
         updated_at = isoparse(d.pop("updatedAt"))
+
+        url = d.pop("url")
 
         def _parse_description(data: object) -> None | str | Unset:
             if data is None:
@@ -102,12 +102,12 @@ class Webhook:
         description = _parse_description(d.pop("description", UNSET))
 
         webhook = cls(
-            id=id,
-            url=url,
-            events=events,
-            enabled=enabled,
             created_at=created_at,
+            enabled=enabled,
+            events=events,
+            id=id,
             updated_at=updated_at,
+            url=url,
             description=description,
         )
 

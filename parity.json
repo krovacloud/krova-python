@@ -303,7 +303,24 @@
   },
   "POST /spaces/{spaceId}/apps": {
     "method": "apps.create",
-    "headers": { "Idempotency-Key": "idempotency_key" }
+    "headers": { "Idempotency-Key": "idempotency_key" },
+    "body": {
+      "name": "name",
+      "kind": "kind",
+      "source": "source",
+      "projectId": "project_id",
+      "engine": "engine",
+      "engineVersion": "engine_version",
+      "port": "port",
+      "limits": "limits",
+      "healthCheck": "health_check",
+      "restartPolicy": "restart_policy",
+      "labels": "labels",
+      "envKeys": "env_keys",
+      "compose": "compose",
+      "autoDeploy": "auto_deploy",
+      "triggerTags": "trigger_tags"
+    }
   },
   "GET /spaces/{spaceId}/apps/usage": {
     "method": "usage.get"
@@ -313,7 +330,31 @@
   },
   "PATCH /spaces/{spaceId}/apps/{app}": {
     "method": "apps.update",
-    "headers": { "Idempotency-Key": "idempotency_key" }
+    "headers": { "Idempotency-Key": "idempotency_key" },
+    "body": {
+      "revision": "revision",
+      "name": "name",
+      "source": "source",
+      "port": "port",
+      "limits": "limits",
+      "healthCheck": "health_check",
+      "restartPolicy": "restart_policy",
+      "command": "command",
+      "args": "args",
+      "pidsLimit": "pids_limit",
+      "stopGraceSeconds": "stop_grace_seconds",
+      "logMaxSizeMb": "log_max_size_mb",
+      "logMaxFiles": "log_max_files",
+      "labels": "labels",
+      "autoDeploy": "auto_deploy",
+      "triggerTags": "trigger_tags",
+      "preview": "preview",
+      "projectId": "project_id",
+      "build": "build",
+      "buildSecrets": "build_secrets",
+      "compose": "compose",
+      "gitToken": "git_token"
+    }
   },
   "DELETE /spaces/{spaceId}/apps/{app}": {
     "method": "apps.delete",
@@ -376,6 +417,10 @@
   },
   "GET /spaces/{spaceId}/apps/{app}/env": {
     "method": "apps.env"
+  },
+  "GET /spaces/{spaceId}/apps/{app}/env/export": {
+    "method": "apps.export_env",
+    "query": { "format": "format" }
   },
   "PUT /spaces/{spaceId}/apps/{app}/env": {
     "method": "apps.set_env",
@@ -577,7 +622,16 @@
   },
   "POST /spaces/{spaceId}/apps/{app}/previews": {
     "method": "previews.create_app",
-    "headers": { "Idempotency-Key": "idempotency_key" }
+    "headers": { "Idempotency-Key": "idempotency_key" },
+    "body": {
+      "ref": "ref",
+      "refType": "ref_type",
+      "port": "port",
+      "ttlSeconds": "ttl_seconds",
+      "deploy": "deploy",
+      "commitSha": "commit_sha",
+      "env": "env"
+    }
   },
   "GET /spaces/{spaceId}/apps/previews/{previewId}": {
     "method": "previews.get_app"
@@ -701,5 +755,10 @@
   "GET /spaces/{spaceId}/apps/{app}/files/roots": { "skip": "The app terminal/file routes and platform-update routes are outside this SDK change; see the README for the wrapped surface." },
   "PATCH /spaces/{spaceId}/cube/update-settings": { "skip": "The app terminal/file routes and platform-update routes are outside this SDK change; see the README for the wrapped surface." },
   "POST /spaces/{spaceId}/cube/update": { "skip": "The app terminal/file routes and platform-update routes are outside this SDK change; see the README for the wrapped surface." },
-  "GET /spaces/{spaceId}/cube/updates": { "skip": "The app terminal/file routes and platform-update routes are outside this SDK change; see the README for the wrapped surface." }
+  "GET /spaces/{spaceId}/cube/updates": { "skip": "The app terminal/file routes and platform-update routes are outside this SDK change; see the README for the wrapped surface." },
+  "GET /spaces/{spaceId}/apps/{app}/metrics": { "skip": "Display-only app metrics are not wrapped in this SDK change; reach them through the raw generated client." },
+  "GET /spaces/{spaceId}/databases": { "skip": "The workspace database list is not wrapped in this SDK change; use projects.list_databases or the raw generated client." },
+  "GET /spaces/{spaceId}/databases/{databaseId}": { "skip": "Single-database detail is not wrapped in this SDK change; reach it through the raw generated client." },
+  "GET /spaces/{spaceId}/docs/search": { "skip": "Public docs search is not wrapped in this SDK change; reach it through the raw generated client." },
+  "GET /spaces/{spaceId}/events": { "skip": "Workspace event history is not wrapped in this SDK change; reach it through the raw generated client." }
 }

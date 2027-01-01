@@ -107,10 +107,16 @@ def sync_detailed(
     | GetSpacesSpaceIdAppsUsageResponse403
     | GetSpacesSpaceIdAppsUsageResponse404
 ]:
-    """Sold size, overage estimate, cap (money fields need billing.view).
+    """Workspace usage: sold size, included block, per-resource overage (`overageByResource`, metered hours
+    only), uncapped accrued `subtotalOverageUsd` (= `cap.usageUsedUsd`), `carriedInUsd` carry-in (sum of
+    `overageByResource` + `carriedInUsd` = `subtotalOverageUsd`), cap-clipped billed `cappedOverageUsd`,
+    `estimatedTotalUsd` (base + `cappedOverageUsd`) and spend cap. Money fields need billing.view.
 
-     Sold size, overage estimate, cap (money fields need billing.view). Requires the `Apps` permissions
-    and an API key scope per api-design/01 §2.4.
+     Workspace usage: sold size, included block, per-resource overage (`overageByResource`, metered hours
+    only), uncapped accrued `subtotalOverageUsd` (= `cap.usageUsedUsd`), `carriedInUsd` carry-in (sum of
+    `overageByResource` + `carriedInUsd` = `subtotalOverageUsd`), cap-clipped billed `cappedOverageUsd`,
+    `estimatedTotalUsd` (base + `cappedOverageUsd`) and spend cap. Money fields need billing.view.
+    Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -146,10 +152,16 @@ def sync(
     | GetSpacesSpaceIdAppsUsageResponse404
     | None
 ):
-    """Sold size, overage estimate, cap (money fields need billing.view).
+    """Workspace usage: sold size, included block, per-resource overage (`overageByResource`, metered hours
+    only), uncapped accrued `subtotalOverageUsd` (= `cap.usageUsedUsd`), `carriedInUsd` carry-in (sum of
+    `overageByResource` + `carriedInUsd` = `subtotalOverageUsd`), cap-clipped billed `cappedOverageUsd`,
+    `estimatedTotalUsd` (base + `cappedOverageUsd`) and spend cap. Money fields need billing.view.
 
-     Sold size, overage estimate, cap (money fields need billing.view). Requires the `Apps` permissions
-    and an API key scope per api-design/01 §2.4.
+     Workspace usage: sold size, included block, per-resource overage (`overageByResource`, metered hours
+    only), uncapped accrued `subtotalOverageUsd` (= `cap.usageUsedUsd`), `carriedInUsd` carry-in (sum of
+    `overageByResource` + `carriedInUsd` = `subtotalOverageUsd`), cap-clipped billed `cappedOverageUsd`,
+    `estimatedTotalUsd` (base + `cappedOverageUsd`) and spend cap. Money fields need billing.view.
+    Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -179,10 +191,16 @@ async def asyncio_detailed(
     | GetSpacesSpaceIdAppsUsageResponse403
     | GetSpacesSpaceIdAppsUsageResponse404
 ]:
-    """Sold size, overage estimate, cap (money fields need billing.view).
+    """Workspace usage: sold size, included block, per-resource overage (`overageByResource`, metered hours
+    only), uncapped accrued `subtotalOverageUsd` (= `cap.usageUsedUsd`), `carriedInUsd` carry-in (sum of
+    `overageByResource` + `carriedInUsd` = `subtotalOverageUsd`), cap-clipped billed `cappedOverageUsd`,
+    `estimatedTotalUsd` (base + `cappedOverageUsd`) and spend cap. Money fields need billing.view.
 
-     Sold size, overage estimate, cap (money fields need billing.view). Requires the `Apps` permissions
-    and an API key scope per api-design/01 §2.4.
+     Workspace usage: sold size, included block, per-resource overage (`overageByResource`, metered hours
+    only), uncapped accrued `subtotalOverageUsd` (= `cap.usageUsedUsd`), `carriedInUsd` carry-in (sum of
+    `overageByResource` + `carriedInUsd` = `subtotalOverageUsd`), cap-clipped billed `cappedOverageUsd`,
+    `estimatedTotalUsd` (base + `cappedOverageUsd`) and spend cap. Money fields need billing.view.
+    Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -216,10 +234,16 @@ async def asyncio(
     | GetSpacesSpaceIdAppsUsageResponse404
     | None
 ):
-    """Sold size, overage estimate, cap (money fields need billing.view).
+    """Workspace usage: sold size, included block, per-resource overage (`overageByResource`, metered hours
+    only), uncapped accrued `subtotalOverageUsd` (= `cap.usageUsedUsd`), `carriedInUsd` carry-in (sum of
+    `overageByResource` + `carriedInUsd` = `subtotalOverageUsd`), cap-clipped billed `cappedOverageUsd`,
+    `estimatedTotalUsd` (base + `cappedOverageUsd`) and spend cap. Money fields need billing.view.
 
-     Sold size, overage estimate, cap (money fields need billing.view). Requires the `Apps` permissions
-    and an API key scope per api-design/01 §2.4.
+     Workspace usage: sold size, included block, per-resource overage (`overageByResource`, metered hours
+    only), uncapped accrued `subtotalOverageUsd` (= `cap.usageUsedUsd`), `carriedInUsd` carry-in (sum of
+    `overageByResource` + `carriedInUsd` = `subtotalOverageUsd`), cap-clipped billed `cappedOverageUsd`,
+    `estimatedTotalUsd` (base + `cappedOverageUsd`) and spend cap. Money fields need billing.view.
+    Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
