@@ -2,9 +2,15 @@
 
 Krova signs each delivery with HMAC-SHA256 over ``"<timestamp>.<raw body>"`` and sends the result
 as ``X-Krova-Signature: t=<unix seconds>,v1=<lowercase hex>``. These helpers recompute it, compare
-it in constant time and refuse a timestamp more than 300 seconds from now, so a recorded delivery
-cannot be replayed. They follow ``verify.ts`` of ``@krovacloud/webhook``, and use only the standard
-library.
+it in constant time and refuse a timestamp more than 300 seconds from now. They follow
+``verify.ts`` of ``@krovacloud/webhook``, and use only the standard library.
+
+The signature covers the timestamp and the raw body, nothing else. The ``X-Krova-Event`` and
+``X-Krova-Delivery`` headers are informational metadata, not covered by the signature, so never
+route or deduplicate on them: read the signed JSON body instead (``event`` and ``id`` for Cloud
+webhooks, ``processId`` with process hooks). The timestamp tolerance bounds how long a captured
+delivery stays fresh; it is not deduplication, so a delivery replayed inside the window still
+verifies and you must deduplicate on the signed body's id.
 
 Always verify the raw body exactly as it arrived. A body that was parsed and written out again no
 longer matches its signature.
@@ -20,11 +26,12 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Literal
 
-from .webhook_events import WebhookEvent
-
 DEFAULT_TOLERANCE_SECONDS = 300
 
 SIGNATURE_HEADER = "x-krova-signature"
+# Informational metadata Krova sends beside the signature. The signature does not cover these
+# headers and nothing here returns them as verified: route and deduplicate on the signed JSON body
+# (``event`` and ``id`` for Cloud webhooks, ``processId`` for process hooks).
 EVENT_HEADER = "x-krova-event"
 DELIVERY_HEADER = "x-krova-delivery"
 
@@ -62,17 +69,15 @@ class ParsedSignature:
 class VerifyResult:
     """The answer of a check that does not raise. Trust the payload only when ``valid`` is true.
 
-    ``timestamp`` is the signed time, set when the header parsed. ``reason`` is set when
-    ``valid`` is false. ``event`` and ``delivery`` come from ``verify_webhook_request``, for a
-    delivery that passed. ``event`` is typed ``WebhookEvent | str``: a newer server can send a name
-    this SDK does not list yet, and it is returned as it arrived, never refused.
+    The signature covers only the timestamp and the raw body, so these are the only facts a pass
+    attests to: ``timestamp`` is the signed time, set when the header parsed, and ``reason`` is
+    set when ``valid`` is false. Read the event name and delivery id from the verified raw body,
+    never from the unsigned ``X-Krova-Event`` or ``X-Krova-Delivery`` headers.
     """
 
     valid: bool
     reason: WebhookErrorReason | None = None
     timestamp: int | None = None
-    event: WebhookEvent | str | None = None
-    delivery: str | None = None
 
 
 def parse_webhook_signature(header: str) -> ParsedSignature:
@@ -196,27 +201,22 @@ def verify_webhook_request(
     tolerance_seconds: int = DEFAULT_TOLERANCE_SECONDS,
     now: int | None = None,
 ) -> VerifyResult:
-    """Verify a delivery from its headers, and return its event name and delivery id too.
+    """Verify a delivery from its headers, returning only the signature-bound fields.
 
     ``headers`` is anything that has ``items()`` with string values: a dict, ``httpx.Headers``,
     Flask's ``request.headers`` or Starlette's ``request.headers``. Names are matched without
-    regard to case. A missing ``X-Krova-Signature`` is ``malformed_header``.
+    regard to case. A missing ``X-Krova-Signature`` is ``malformed_header``. Only
+    ``X-Krova-Signature`` is read: the unsigned ``X-Krova-Event`` and ``X-Krova-Delivery`` headers
+    are ignored, so on a pass parse the verified raw body and use its signed fields (``event`` and
+    ``id`` for Cloud webhooks, ``processId`` with process hooks), and deduplicate on the signed id.
     """
     lowered = {str(name).lower(): value for name, value in headers.items()}
     get = lowered.get
 
-    result = verify_webhook(
+    return verify_webhook(
         payload=payload,
         signature=get(SIGNATURE_HEADER) or "",
         secret=secret,
         tolerance_seconds=tolerance_seconds,
         now=now,
-    )
-    if not result.valid:
-        return result
-    return VerifyResult(
-        valid=True,
-        timestamp=result.timestamp,
-        event=get(EVENT_HEADER),
-        delivery=get(DELIVERY_HEADER),
     )

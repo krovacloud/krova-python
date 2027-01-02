@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
+from dataclasses import asdict
 
 import httpx
 import pytest
@@ -221,10 +223,10 @@ def test_the_comparison_is_constant_time(monkeypatch):
     assert len(calls) == 1
 
 
-# The request helper: signature, event and delivery from the headers. -----------------------------
+# The request helper: only the signature-bound fields, never the unsigned headers. --------------
 
 
-def test_verify_request_returns_event_and_delivery_from_an_httpx_headers_object():
+def test_verify_request_returns_only_valid_timestamp_and_reason_from_httpx_headers():
     headers = httpx.Headers(
         {
             "X-Krova-Signature": sign(BODY, SECRET, NOW),
@@ -236,21 +238,19 @@ def test_verify_request_returns_event_and_delivery_from_an_httpx_headers_object(
     result = verify_webhook_request(payload=BODY, headers=headers, secret=SECRET, now=NOW)
 
     assert result.valid is True
-    assert (result.event, result.delivery, result.timestamp) == (
-        "cube.running",
-        "dlv_abc123",
-        NOW,
-    )
+    assert (result.valid, result.reason, result.timestamp) == (True, None, NOW)
+    assert asdict(result) == {"valid": True, "reason": None, "timestamp": NOW}
+    assert not hasattr(result, "event")
+    assert not hasattr(result, "delivery")
 
 
-def test_verify_request_reads_a_plain_dict_in_any_case():
+def test_verify_request_matches_the_signature_header_in_any_case():
     headers = {"x-krova-signature": sign(BODY, SECRET, NOW), "X-KROVA-EVENT": "space.credit_low"}
 
     result = verify_webhook_request(payload=BODY, headers=headers, secret=SECRET, now=NOW)
 
-    assert result.valid is True
-    assert result.event == "space.credit_low"
-    assert result.delivery is None
+    assert (result.valid, result.timestamp) == (True, NOW)
+    assert asdict(result) == {"valid": True, "reason": None, "timestamp": NOW}
 
 
 def test_verify_request_without_a_signature_header_is_malformed():
@@ -259,12 +259,93 @@ def test_verify_request_without_a_signature_header_is_malformed():
     assert (result.valid, result.reason) == (False, "malformed_header")
 
 
-def test_verify_request_does_not_return_event_and_delivery_for_a_failed_check():
+def test_verify_request_does_not_return_header_fields_for_a_failed_check():
     headers = {"X-Krova-Signature": sign(BODY, SECRET, NOW), "X-Krova-Event": "cube.running"}
 
     result = verify_webhook_request(payload="tampered", headers=headers, secret=SECRET, now=NOW)
 
-    assert (result.valid, result.event) == (False, None)
+    assert (result.valid, result.reason) == (False, "invalid_signature")
+    assert not hasattr(result, "event")
+    assert not hasattr(result, "delivery")
+
+
+def test_unsigned_event_and_delivery_headers_cannot_change_a_verified_delivery():
+    """Regression: captured deliveries could be replayed under new unsigned header values."""
+    header = sign(BODY, SECRET, NOW)
+    first = verify_webhook_request(
+        payload=BODY,
+        headers={
+            "X-Krova-Signature": header,
+            "X-Krova-Event": "cube.provisioned",
+            "X-Krova-Delivery": "dlv_original",
+        },
+        secret=SECRET,
+        now=NOW,
+    )
+    replayed = verify_webhook_request(
+        payload=BODY,
+        headers={
+            "X-Krova-Signature": header,
+            "X-Krova-Event": "space.credit_low",
+            "X-Krova-Delivery": "dlv_forged",
+        },
+        secret=SECRET,
+        now=NOW,
+    )
+
+    assert first.valid is True
+    assert replayed == first
+    assert asdict(replayed) == {"valid": True, "reason": None, "timestamp": NOW}
+    assert not hasattr(replayed, "event")
+    assert not hasattr(replayed, "delivery")
+
+
+def test_a_changed_body_with_the_same_headers_is_still_invalid_signature():
+    headers = {
+        "X-Krova-Signature": sign(BODY, SECRET, NOW),
+        "X-Krova-Event": "cube.provisioned",
+        "X-Krova-Delivery": "dlv_original",
+    }
+    changed = BODY.replace("cube.provisioned", "space.credit_low")
+
+    result = verify_webhook_request(payload=changed, headers=headers, secret=SECRET, now=NOW)
+
+    assert (result.valid, result.reason, result.timestamp) == (
+        False,
+        "invalid_signature",
+        NOW,
+    )
+
+
+def test_an_exact_replay_keeps_the_same_verified_timestamp_and_signed_body_key():
+    """The timestamp window is not dedupe: an exact replay passes, so dedupe on the signed id."""
+    cloud_body = '{"event":"cube.provisioned","id":"dlv_original","data":{"id":"cube_123"}}'
+    header = sign(cloud_body, SECRET, NOW)
+    headers = {"X-Krova-Signature": header, "X-Krova-Delivery": "dlv_forged"}
+
+    first = verify_webhook_request(payload=cloud_body, headers=headers, secret=SECRET, now=NOW)
+    replay = verify_webhook_request(payload=cloud_body, headers=headers, secret=SECRET, now=NOW)
+    body = json.loads(cloud_body)
+
+    assert first.valid is True and replay == first
+    assert first.timestamp == replay.timestamp == NOW
+    assert body["id"] == "dlv_original"  # signed body field for dedupe, not X-Krova-Delivery
+    assert body["event"] == "cube.provisioned"  # signed body field for routing, not X-Krova-Event
+
+
+def test_signed_body_fields_are_independent_of_changed_unsigned_headers():
+    header = sign(BODY, SECRET, NOW)
+    headers = {
+        "X-Krova-Signature": header,
+        "X-Krova-Event": "forged.event",
+        "X-Krova-Delivery": "dlv_forged",
+    }
+
+    result = verify_webhook_request(payload=BODY, headers=headers, secret=SECRET, now=NOW)
+    body = json.loads(BODY)
+
+    assert result.valid is True
+    assert (body["event"], body["data"]["id"]) == ("cube.provisioned", "cube_123")
 
 
 def test_a_huge_timestamp_is_malformed_and_never_raises():
