@@ -122,8 +122,7 @@ def sync_detailed(
 ]:
     """Template run status.
 
-     Template run status. Requires the `Templates` permissions and an API key scope per api-design/01
-    §2.4.
+     Template run status. Requires the `Templates` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -164,8 +163,7 @@ def sync(
 ):
     """Template run status.
 
-     Template run status. Requires the `Templates` permissions and an API key scope per api-design/01
-    §2.4.
+     Template run status. Requires the `Templates` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -200,8 +198,7 @@ async def asyncio_detailed(
 ]:
     """Template run status.
 
-     Template run status. Requires the `Templates` permissions and an API key scope per api-design/01
-    §2.4.
+     Template run status. Requires the `Templates` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -240,8 +237,7 @@ async def asyncio(
 ):
     """Template run status.
 
-     Template run status. Requires the `Templates` permissions and an API key scope per api-design/01
-    §2.4.
+     Template run status. Requires the `Templates` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

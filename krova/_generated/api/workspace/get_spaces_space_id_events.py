@@ -124,7 +124,7 @@ def sync_detailed(
     """Recent customer-visible event names and targets (no actor emails or IPs).
 
      Recent customer-visible event names and targets (no actor emails or IPs). Requires the `Workspace`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -169,7 +169,7 @@ def sync(
     """Recent customer-visible event names and targets (no actor emails or IPs).
 
      Recent customer-visible event names and targets (no actor emails or IPs). Requires the `Workspace`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -208,7 +208,7 @@ async def asyncio_detailed(
     """Recent customer-visible event names and targets (no actor emails or IPs).
 
      Recent customer-visible event names and targets (no actor emails or IPs). Requires the `Workspace`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -251,7 +251,7 @@ async def asyncio(
     """Recent customer-visible event names and targets (no actor emails or IPs).
 
      Recent customer-visible event names and targets (no actor emails or IPs). Requires the `Workspace`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

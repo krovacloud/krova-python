@@ -112,7 +112,7 @@ def sync_detailed(
 ]:
     """Full app spec.
 
-     Full app spec. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+     Full app spec. Requires the `Apps` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -153,7 +153,7 @@ def sync(
 ):
     """Full app spec.
 
-     Full app spec. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+     Full app spec. Requires the `Apps` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -188,7 +188,7 @@ async def asyncio_detailed(
 ]:
     """Full app spec.
 
-     Full app spec. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+     Full app spec. Requires the `Apps` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -227,7 +227,7 @@ async def asyncio(
 ):
     """Full app spec.
 
-     Full app spec. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+     Full app spec. Requires the `Apps` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

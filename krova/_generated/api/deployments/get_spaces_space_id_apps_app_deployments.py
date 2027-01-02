@@ -138,8 +138,7 @@ def sync_detailed(
 
      List deployments newest first with the applicable step timeline, timings and duration, trigger and
     actor, source repo/branch/commit or image and digest, release number and short digest, verify
-    result, and mapped error copy. Requires the `Deployments` permissions and an API key scope per api-
-    design/01 §2.4.
+    result, and mapped error copy. Requires the `Deployments` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -188,8 +187,7 @@ def sync(
 
      List deployments newest first with the applicable step timeline, timings and duration, trigger and
     actor, source repo/branch/commit or image and digest, release number and short digest, verify
-    result, and mapped error copy. Requires the `Deployments` permissions and an API key scope per api-
-    design/01 §2.4.
+    result, and mapped error copy. Requires the `Deployments` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -232,8 +230,7 @@ async def asyncio_detailed(
 
      List deployments newest first with the applicable step timeline, timings and duration, trigger and
     actor, source repo/branch/commit or image and digest, release number and short digest, verify
-    result, and mapped error copy. Requires the `Deployments` permissions and an API key scope per api-
-    design/01 §2.4.
+    result, and mapped error copy. Requires the `Deployments` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -280,8 +277,7 @@ async def asyncio(
 
      List deployments newest first with the applicable step timeline, timings and duration, trigger and
     actor, source repo/branch/commit or image and digest, release number and short digest, verify
-    result, and mapped error copy. Requires the `Deployments` permissions and an API key scope per api-
-    design/01 §2.4.
+    result, and mapped error copy. Requires the `Deployments` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

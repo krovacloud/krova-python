@@ -257,6 +257,8 @@ def test_checks_resources():
     refuses({**BASE, "resources": {"ramGb": "4"}}, "/resources/ramGb", "whole number")
     refuses({**BASE, "resources": {"diskGb": 7}}, "/resources/diskGb", "multiple of 5")
     refuses({**BASE, "resources": {"diskGb": 0}}, "/resources/diskGb", "at least 5")
+    refuses({**BASE, "resources": {"diskGb": 505}}, "/resources/diskGb", "at most 500")
+    assert issues_of({**BASE, "resources": {"diskGb": 500}}) == []
     refuses({**BASE, "resources": {"vcpu": True}}, "/resources/vcpu", "whole number")
 
 

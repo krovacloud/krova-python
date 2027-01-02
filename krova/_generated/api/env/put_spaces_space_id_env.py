@@ -148,8 +148,7 @@ def sync_detailed(
     value wins on a shared key).
 
      Merge-only write of workspace-shared variables; merged under every app's own variables (the app
-    value wins on a shared key). Requires the `Env` permissions and an API key scope per api-design/01
-    §2.4.
+    value wins on a shared key). Requires the `Env` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -197,8 +196,7 @@ def sync(
     value wins on a shared key).
 
      Merge-only write of workspace-shared variables; merged under every app's own variables (the app
-    value wins on a shared key). Requires the `Env` permissions and an API key scope per api-design/01
-    §2.4.
+    value wins on a shared key). Requires the `Env` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -240,8 +238,7 @@ async def asyncio_detailed(
     value wins on a shared key).
 
      Merge-only write of workspace-shared variables; merged under every app's own variables (the app
-    value wins on a shared key). Requires the `Env` permissions and an API key scope per api-design/01
-    §2.4.
+    value wins on a shared key). Requires the `Env` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -287,8 +284,7 @@ async def asyncio(
     value wins on a shared key).
 
      Merge-only write of workspace-shared variables; merged under every app's own variables (the app
-    value wins on a shared key). Requires the `Env` permissions and an API key scope per api-design/01
-    §2.4.
+    value wins on a shared key). Requires the `Env` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

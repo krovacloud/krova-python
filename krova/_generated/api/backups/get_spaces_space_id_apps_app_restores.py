@@ -122,8 +122,7 @@ def sync_detailed(
 ]:
     """List restore runs for an app.
 
-     List restore runs for an app. Requires the `Backups` permissions and an API key scope per api-
-    design/01 §2.4.
+     List restore runs for an app. Requires the `Backups` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -164,8 +163,7 @@ def sync(
 ):
     """List restore runs for an app.
 
-     List restore runs for an app. Requires the `Backups` permissions and an API key scope per api-
-    design/01 §2.4.
+     List restore runs for an app. Requires the `Backups` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -200,8 +198,7 @@ async def asyncio_detailed(
 ]:
     """List restore runs for an app.
 
-     List restore runs for an app. Requires the `Backups` permissions and an API key scope per api-
-    design/01 §2.4.
+     List restore runs for an app. Requires the `Backups` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -240,8 +237,7 @@ async def asyncio(
 ):
     """List restore runs for an app.
 
-     List restore runs for an app. Requires the `Backups` permissions and an API key scope per api-
-    design/01 §2.4.
+     List restore runs for an app. Requires the `Backups` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

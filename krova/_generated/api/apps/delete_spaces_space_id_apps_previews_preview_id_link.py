@@ -169,8 +169,7 @@ def sync_detailed(
 ]:
     """Revoke the private preview link.
 
-     Revoke the private preview link. Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+     Revoke the private preview link. Requires the `Apps` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -216,8 +215,7 @@ def sync(
 ):
     """Revoke the private preview link.
 
-     Revoke the private preview link. Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+     Revoke the private preview link. Requires the `Apps` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -257,8 +255,7 @@ async def asyncio_detailed(
 ]:
     """Revoke the private preview link.
 
-     Revoke the private preview link. Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+     Revoke the private preview link. Requires the `Apps` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -302,8 +299,7 @@ async def asyncio(
 ):
     """Revoke the private preview link.
 
-     Revoke the private preview link. Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+     Revoke the private preview link. Requires the `Apps` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

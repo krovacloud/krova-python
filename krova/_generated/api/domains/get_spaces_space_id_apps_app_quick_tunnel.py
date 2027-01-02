@@ -124,8 +124,7 @@ def sync_detailed(
     app's tcp port options.
 
      Current temporary public link on 2sc.dev: state, public URL, expiry, target container port, and the
-    app's tcp port options. Requires the `Domains` permissions and an API key scope per api-design/01
-    §2.4.
+    app's tcp port options. Requires the `Domains` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -168,8 +167,7 @@ def sync(
     app's tcp port options.
 
      Current temporary public link on 2sc.dev: state, public URL, expiry, target container port, and the
-    app's tcp port options. Requires the `Domains` permissions and an API key scope per api-design/01
-    §2.4.
+    app's tcp port options. Requires the `Domains` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -206,8 +204,7 @@ async def asyncio_detailed(
     app's tcp port options.
 
      Current temporary public link on 2sc.dev: state, public URL, expiry, target container port, and the
-    app's tcp port options. Requires the `Domains` permissions and an API key scope per api-design/01
-    §2.4.
+    app's tcp port options. Requires the `Domains` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -248,8 +245,7 @@ async def asyncio(
     app's tcp port options.
 
      Current temporary public link on 2sc.dev: state, public URL, expiry, target container port, and the
-    app's tcp port options. Requires the `Domains` permissions and an API key scope per api-design/01
-    §2.4.
+    app's tcp port options. Requires the `Domains` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

@@ -150,8 +150,8 @@ def sync_detailed(
 ]:
     """Delete app (typed confirm = app name).
 
-     Delete app (typed confirm = app name). Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+     Delete app (typed confirm = app name). Requires the `Apps` permissions and API key scope
+    `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -200,8 +200,8 @@ def sync(
 ):
     """Delete app (typed confirm = app name).
 
-     Delete app (typed confirm = app name). Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+     Delete app (typed confirm = app name). Requires the `Apps` permissions and API key scope
+    `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -244,8 +244,8 @@ async def asyncio_detailed(
 ]:
     """Delete app (typed confirm = app name).
 
-     Delete app (typed confirm = app name). Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+     Delete app (typed confirm = app name). Requires the `Apps` permissions and API key scope
+    `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -292,8 +292,8 @@ async def asyncio(
 ):
     """Delete app (typed confirm = app name).
 
-     Delete app (typed confirm = app name). Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+     Delete app (typed confirm = app name). Requires the `Apps` permissions and API key scope
+    `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

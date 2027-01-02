@@ -133,7 +133,7 @@ def sync_detailed(
 
      List deployments newest first with the same truthful summary fields as the app deployment list:
     steps, duration, trigger and actor, source detail, release, verify result and mapped error copy.
-    Requires the `Deployments` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Deployments` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -185,7 +185,7 @@ def sync(
 
      List deployments newest first with the same truthful summary fields as the app deployment list:
     steps, duration, trigger and actor, source detail, release, verify result and mapped error copy.
-    Requires the `Deployments` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Deployments` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -231,7 +231,7 @@ async def asyncio_detailed(
 
      List deployments newest first with the same truthful summary fields as the app deployment list:
     steps, duration, trigger and actor, source detail, release, verify result and mapped error copy.
-    Requires the `Deployments` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Deployments` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -281,7 +281,7 @@ async def asyncio(
 
      List deployments newest first with the same truthful summary fields as the app deployment list:
     steps, duration, trigger and actor, source detail, release, verify result and mapped error copy.
-    Requires the `Deployments` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Deployments` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

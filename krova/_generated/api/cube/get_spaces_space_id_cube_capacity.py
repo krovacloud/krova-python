@@ -120,7 +120,7 @@ def sync_detailed(
     """Read-only current size, auto-scale state, usage, limits and estimate.
 
      Read-only current size, auto-scale state, usage, limits and estimate. Requires the `Cube`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -159,7 +159,7 @@ def sync(
     """Read-only current size, auto-scale state, usage, limits and estimate.
 
      Read-only current size, auto-scale state, usage, limits and estimate. Requires the `Cube`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -192,7 +192,7 @@ async def asyncio_detailed(
     """Read-only current size, auto-scale state, usage, limits and estimate.
 
      Read-only current size, auto-scale state, usage, limits and estimate. Requires the `Cube`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -229,7 +229,7 @@ async def asyncio(
     """Read-only current size, auto-scale state, usage, limits and estimate.
 
      Read-only current size, auto-scale state, usage, limits and estimate. Requires the `Cube`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

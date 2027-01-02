@@ -164,8 +164,8 @@ def sync_detailed(
 ]:
     """Delete a preview (confirm=true; never MCP).
 
-     Delete a preview (confirm=true; never MCP). Requires the `Apps` permissions and an API key scope per
-    api-design/01 §2.4.
+     Delete a preview (confirm=true; never MCP). Requires the `Apps` permissions and API key scope
+    `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -214,8 +214,8 @@ def sync(
 ):
     """Delete a preview (confirm=true; never MCP).
 
-     Delete a preview (confirm=true; never MCP). Requires the `Apps` permissions and an API key scope per
-    api-design/01 §2.4.
+     Delete a preview (confirm=true; never MCP). Requires the `Apps` permissions and API key scope
+    `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -258,8 +258,8 @@ async def asyncio_detailed(
 ]:
     """Delete a preview (confirm=true; never MCP).
 
-     Delete a preview (confirm=true; never MCP). Requires the `Apps` permissions and an API key scope per
-    api-design/01 §2.4.
+     Delete a preview (confirm=true; never MCP). Requires the `Apps` permissions and API key scope
+    `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -306,8 +306,8 @@ async def asyncio(
 ):
     """Delete a preview (confirm=true; never MCP).
 
-     Delete a preview (confirm=true; never MCP). Requires the `Apps` permissions and an API key scope per
-    api-design/01 §2.4.
+     Delete a preview (confirm=true; never MCP). Requires the `Apps` permissions and API key scope
+    `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

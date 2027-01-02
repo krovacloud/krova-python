@@ -173,7 +173,7 @@ def sync_detailed(
     """Queue a backup from a policy now (keeps the policy schedule).
 
      Queue a backup from a policy now (keeps the policy schedule). Requires the `Backups` permissions and
-    an API key scope per api-design/01 §2.4.
+    API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -223,7 +223,7 @@ def sync(
     """Queue a backup from a policy now (keeps the policy schedule).
 
      Queue a backup from a policy now (keeps the policy schedule). Requires the `Backups` permissions and
-    an API key scope per api-design/01 §2.4.
+    API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -267,7 +267,7 @@ async def asyncio_detailed(
     """Queue a backup from a policy now (keeps the policy schedule).
 
      Queue a backup from a policy now (keeps the policy schedule). Requires the `Backups` permissions and
-    an API key scope per api-design/01 §2.4.
+    API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -315,7 +315,7 @@ async def asyncio(
     """Queue a backup from a policy now (keeps the policy schedule).
 
      Queue a backup from a policy now (keeps the policy schedule). Requires the `Backups` permissions and
-    an API key scope per api-design/01 §2.4.
+    API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

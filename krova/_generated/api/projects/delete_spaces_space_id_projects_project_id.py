@@ -157,8 +157,8 @@ def sync_detailed(
     survive; last project protected; 202).
 
      Delete a project and its apps then databases (typed confirm = project name; cascades; backups
-    survive; last project protected; 202). Requires the `cube` permissions and an API key scope per api-
-    design/01 §2.4.
+    survive; last project protected; 202). Requires the `cube` permissions and API key scope
+    `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -206,8 +206,8 @@ def sync(
     survive; last project protected; 202).
 
      Delete a project and its apps then databases (typed confirm = project name; cascades; backups
-    survive; last project protected; 202). Requires the `cube` permissions and an API key scope per api-
-    design/01 §2.4.
+    survive; last project protected; 202). Requires the `cube` permissions and API key scope
+    `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -249,8 +249,8 @@ async def asyncio_detailed(
     survive; last project protected; 202).
 
      Delete a project and its apps then databases (typed confirm = project name; cascades; backups
-    survive; last project protected; 202). Requires the `cube` permissions and an API key scope per api-
-    design/01 §2.4.
+    survive; last project protected; 202). Requires the `cube` permissions and API key scope
+    `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -296,8 +296,8 @@ async def asyncio(
     survive; last project protected; 202).
 
      Delete a project and its apps then databases (typed confirm = project name; cascades; backups
-    survive; last project protected; 202). Requires the `cube` permissions and an API key scope per api-
-    design/01 §2.4.
+    survive; last project protected; 202). Requires the `cube` permissions and API key scope
+    `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

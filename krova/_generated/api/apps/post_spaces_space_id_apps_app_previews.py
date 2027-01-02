@@ -169,8 +169,7 @@ def sync_detailed(
     `pr:<number>` and idempotent by head SHA: the same SHA returns the live preview, a new SHA updates
     and redeploys it. Preview `env` overrides set/unset variables and secret/scope flags without
     exposing values, and persist across updates to the same preview. The link is shown once; rotate or
-    revoke it through the link route. Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+    revoke it through the link route. Requires the `Apps` permissions and API key scope `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -224,8 +223,7 @@ def sync(
     `pr:<number>` and idempotent by head SHA: the same SHA returns the live preview, a new SHA updates
     and redeploys it. Preview `env` overrides set/unset variables and secret/scope flags without
     exposing values, and persist across updates to the same preview. The link is shown once; rotate or
-    revoke it through the link route. Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+    revoke it through the link route. Requires the `Apps` permissions and API key scope `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -273,8 +271,7 @@ async def asyncio_detailed(
     `pr:<number>` and idempotent by head SHA: the same SHA returns the live preview, a new SHA updates
     and redeploys it. Preview `env` overrides set/unset variables and secret/scope flags without
     exposing values, and persist across updates to the same preview. The link is shown once; rotate or
-    revoke it through the link route. Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+    revoke it through the link route. Requires the `Apps` permissions and API key scope `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -326,8 +323,7 @@ async def asyncio(
     `pr:<number>` and idempotent by head SHA: the same SHA returns the live preview, a new SHA updates
     and redeploys it. Preview `env` overrides set/unset variables and secret/scope flags without
     exposing values, and persist across updates to the same preview. The link is shown once; rotate or
-    revoke it through the link route. Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+    revoke it through the link route. Requires the `Apps` permissions and API key scope `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.

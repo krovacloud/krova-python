@@ -156,7 +156,7 @@ def sync_detailed(
     """Attach a custom domain to a chosen app port (default primary).
 
      Attach a custom domain to a chosen app port (default primary). Requires the `Domains` permissions
-    and an API key scope per api-design/01 §2.4.
+    and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -203,7 +203,7 @@ def sync(
     """Attach a custom domain to a chosen app port (default primary).
 
      Attach a custom domain to a chosen app port (default primary). Requires the `Domains` permissions
-    and an API key scope per api-design/01 §2.4.
+    and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -244,7 +244,7 @@ async def asyncio_detailed(
     """Attach a custom domain to a chosen app port (default primary).
 
      Attach a custom domain to a chosen app port (default primary). Requires the `Domains` permissions
-    and an API key scope per api-design/01 §2.4.
+    and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -289,7 +289,7 @@ async def asyncio(
     """Attach a custom domain to a chosen app port (default primary).
 
      Attach a custom domain to a chosen app port (default primary). Requires the `Domains` permissions
-    and an API key scope per api-design/01 §2.4.
+    and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

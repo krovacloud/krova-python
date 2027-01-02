@@ -140,7 +140,7 @@ def sync_detailed(
     """Display-only app runtime metrics (CPU, memory, restarts, stale state) for 1h/6h/24h/7d.
 
      Display-only app runtime metrics (CPU, memory, restarts, stale state) for 1h/6h/24h/7d. Requires the
-    `Apps` permissions and an API key scope per api-design/01 §2.4.
+    `Apps` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -185,7 +185,7 @@ def sync(
     """Display-only app runtime metrics (CPU, memory, restarts, stale state) for 1h/6h/24h/7d.
 
      Display-only app runtime metrics (CPU, memory, restarts, stale state) for 1h/6h/24h/7d. Requires the
-    `Apps` permissions and an API key scope per api-design/01 §2.4.
+    `Apps` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -224,7 +224,7 @@ async def asyncio_detailed(
     """Display-only app runtime metrics (CPU, memory, restarts, stale state) for 1h/6h/24h/7d.
 
      Display-only app runtime metrics (CPU, memory, restarts, stale state) for 1h/6h/24h/7d. Requires the
-    `Apps` permissions and an API key scope per api-design/01 §2.4.
+    `Apps` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -267,7 +267,7 @@ async def asyncio(
     """Display-only app runtime metrics (CPU, memory, restarts, stale state) for 1h/6h/24h/7d.
 
      Display-only app runtime metrics (CPU, memory, restarts, stale state) for 1h/6h/24h/7d. Requires the
-    `Apps` permissions and an API key scope per api-design/01 §2.4.
+    `Apps` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

@@ -23,7 +23,8 @@ class PricingPlan:
         limits (PricingPlanLimits): What the plan gives a space: the snapshot features. A plan sets no limit on how many
             Cubes run and no Cube size of its own: a Sandbox is sized by the Sandbox Pool (see `pool.perCubeMaxCap`) and a
             Cube with a monthly price is one of `cubeSizes`. `maxVcpus` and `maxRamMb` are the largest Cube any plan can
-            run, the same on every plan. A null limit has no cap.
+            run, the same on every plan. `maxDiskGb` is the per-Cube default disk (`100` GB) that a per-space override can
+            raise up to the `500` GB per-workspace maximum. A null limit has no cap.
         name (str):
         price_usd_per_month (float):
         slug (str):

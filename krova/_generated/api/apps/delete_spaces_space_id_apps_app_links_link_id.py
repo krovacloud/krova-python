@@ -158,8 +158,7 @@ def sync_detailed(
 ]:
     """Unlink a database from an app.
 
-     Unlink a database from an app. Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+     Unlink a database from an app. Requires the `Apps` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -208,8 +207,7 @@ def sync(
 ):
     """Unlink a database from an app.
 
-     Unlink a database from an app. Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+     Unlink a database from an app. Requires the `Apps` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -252,8 +250,7 @@ async def asyncio_detailed(
 ]:
     """Unlink a database from an app.
 
-     Unlink a database from an app. Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+     Unlink a database from an app. Requires the `Apps` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -300,8 +297,7 @@ async def asyncio(
 ):
     """Unlink a database from an app.
 
-     Unlink a database from an app. Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+     Unlink a database from an app. Requires the `Apps` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

@@ -158,8 +158,7 @@ def sync_detailed(
 ]:
     """Detach a custom domain.
 
-     Detach a custom domain. Requires the `Domains` permissions and an API key scope per api-design/01
-    §2.4.
+     Detach a custom domain. Requires the `Domains` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -208,8 +207,7 @@ def sync(
 ):
     """Detach a custom domain.
 
-     Detach a custom domain. Requires the `Domains` permissions and an API key scope per api-design/01
-    §2.4.
+     Detach a custom domain. Requires the `Domains` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -252,8 +250,7 @@ async def asyncio_detailed(
 ]:
     """Detach a custom domain.
 
-     Detach a custom domain. Requires the `Domains` permissions and an API key scope per api-design/01
-    §2.4.
+     Detach a custom domain. Requires the `Domains` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -300,8 +297,7 @@ async def asyncio(
 ):
     """Detach a custom domain.
 
-     Detach a custom domain. Requires the `Domains` permissions and an API key scope per api-design/01
-    §2.4.
+     Detach a custom domain. Requires the `Domains` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

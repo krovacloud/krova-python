@@ -127,8 +127,7 @@ def sync_detailed(
 ]:
     """List projects with counts.
 
-     List projects with counts. Requires the `cube` permissions and an API key scope per api-design/01
-    §2.4.
+     List projects with counts. Requires the `cube` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -175,8 +174,7 @@ def sync(
 ):
     """List projects with counts.
 
-     List projects with counts. Requires the `cube` permissions and an API key scope per api-design/01
-    §2.4.
+     List projects with counts. Requires the `cube` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -217,8 +215,7 @@ async def asyncio_detailed(
 ]:
     """List projects with counts.
 
-     List projects with counts. Requires the `cube` permissions and an API key scope per api-design/01
-    §2.4.
+     List projects with counts. Requires the `cube` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -263,8 +260,7 @@ async def asyncio(
 ):
     """List projects with counts.
 
-     List projects with counts. Requires the `cube` permissions and an API key scope per api-design/01
-    §2.4.
+     List projects with counts. Requires the `cube` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

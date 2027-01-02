@@ -130,8 +130,8 @@ def sync_detailed(
     carry required, secret and generated.
 
      Template detail with requires, heavy, cube capacity fitness, shortfall and readyForCube; inputs
-    carry required, secret and generated. Requires the `Templates` permissions and an API key scope per
-    api-design/01 §2.4.
+    carry required, secret and generated. Requires the `Templates` permissions and API key scope
+    `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -177,8 +177,8 @@ def sync(
     carry required, secret and generated.
 
      Template detail with requires, heavy, cube capacity fitness, shortfall and readyForCube; inputs
-    carry required, secret and generated. Requires the `Templates` permissions and an API key scope per
-    api-design/01 §2.4.
+    carry required, secret and generated. Requires the `Templates` permissions and API key scope
+    `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -218,8 +218,8 @@ async def asyncio_detailed(
     carry required, secret and generated.
 
      Template detail with requires, heavy, cube capacity fitness, shortfall and readyForCube; inputs
-    carry required, secret and generated. Requires the `Templates` permissions and an API key scope per
-    api-design/01 §2.4.
+    carry required, secret and generated. Requires the `Templates` permissions and API key scope
+    `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -263,8 +263,8 @@ async def asyncio(
     carry required, secret and generated.
 
      Template detail with requires, heavy, cube capacity fitness, shortfall and readyForCube; inputs
-    carry required, secret and generated. Requires the `Templates` permissions and an API key scope per
-    api-design/01 §2.4.
+    carry required, secret and generated. Requires the `Templates` permissions and API key scope
+    `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

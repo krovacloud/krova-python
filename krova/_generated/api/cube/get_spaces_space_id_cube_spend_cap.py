@@ -119,8 +119,8 @@ def sync_detailed(
 ]:
     """Read usage-based scaling switch and spend cap.
 
-     Read usage-based scaling switch and spend cap. Requires the `Cube` permissions and an API key scope
-    per api-design/01 §2.4.
+     Read usage-based scaling switch and spend cap. Requires the `Cube` permissions and API key scope
+    `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -158,8 +158,8 @@ def sync(
 ):
     """Read usage-based scaling switch and spend cap.
 
-     Read usage-based scaling switch and spend cap. Requires the `Cube` permissions and an API key scope
-    per api-design/01 §2.4.
+     Read usage-based scaling switch and spend cap. Requires the `Cube` permissions and API key scope
+    `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -191,8 +191,8 @@ async def asyncio_detailed(
 ]:
     """Read usage-based scaling switch and spend cap.
 
-     Read usage-based scaling switch and spend cap. Requires the `Cube` permissions and an API key scope
-    per api-design/01 §2.4.
+     Read usage-based scaling switch and spend cap. Requires the `Cube` permissions and API key scope
+    `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -228,8 +228,8 @@ async def asyncio(
 ):
     """Read usage-based scaling switch and spend cap.
 
-     Read usage-based scaling switch and spend cap. Requires the `Cube` permissions and an API key scope
-    per api-design/01 §2.4.
+     Read usage-based scaling switch and spend cap. Requires the `Cube` permissions and API key scope
+    `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

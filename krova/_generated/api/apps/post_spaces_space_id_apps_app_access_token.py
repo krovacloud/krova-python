@@ -165,7 +165,8 @@ def sync_detailed(
     """Mint a 5-minute terminal/files app token (scoped keys only; never MCP).
 
      Mint a 5-minute terminal/files app token (scoped keys only; never MCP). Requires the `Apps`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and the API key scope for each requested op: `apps:terminal` for `terminal`,
+    `apps:files:read` for `files.read` and `apps:files:write` for `files.write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -215,7 +216,8 @@ def sync(
     """Mint a 5-minute terminal/files app token (scoped keys only; never MCP).
 
      Mint a 5-minute terminal/files app token (scoped keys only; never MCP). Requires the `Apps`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and the API key scope for each requested op: `apps:terminal` for `terminal`,
+    `apps:files:read` for `files.read` and `apps:files:write` for `files.write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -259,7 +261,8 @@ async def asyncio_detailed(
     """Mint a 5-minute terminal/files app token (scoped keys only; never MCP).
 
      Mint a 5-minute terminal/files app token (scoped keys only; never MCP). Requires the `Apps`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and the API key scope for each requested op: `apps:terminal` for `terminal`,
+    `apps:files:read` for `files.read` and `apps:files:write` for `files.write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -307,7 +310,8 @@ async def asyncio(
     """Mint a 5-minute terminal/files app token (scoped keys only; never MCP).
 
      Mint a 5-minute terminal/files app token (scoped keys only; never MCP). Requires the `Apps`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and the API key scope for each requested op: `apps:terminal` for `terminal`,
+    `apps:files:read` for `files.read` and `apps:files:write` for `files.write`.
 
     Args:
         space_id (str):  Example: space_1.

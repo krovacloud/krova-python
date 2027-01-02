@@ -169,8 +169,8 @@ def sync_detailed(
 ]:
     """Retry failed services in a run.
 
-     Retry failed services in a run. Requires the `Templates` permissions and an API key scope per api-
-    design/01 §2.4.
+     Retry failed services in a run. Requires the `Templates` permissions and API key scope
+    `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -216,8 +216,8 @@ def sync(
 ):
     """Retry failed services in a run.
 
-     Retry failed services in a run. Requires the `Templates` permissions and an API key scope per api-
-    design/01 §2.4.
+     Retry failed services in a run. Requires the `Templates` permissions and API key scope
+    `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -257,8 +257,8 @@ async def asyncio_detailed(
 ]:
     """Retry failed services in a run.
 
-     Retry failed services in a run. Requires the `Templates` permissions and an API key scope per api-
-    design/01 §2.4.
+     Retry failed services in a run. Requires the `Templates` permissions and API key scope
+    `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -302,8 +302,8 @@ async def asyncio(
 ):
     """Retry failed services in a run.
 
-     Retry failed services in a run. Requires the `Templates` permissions and an API key scope per api-
-    design/01 §2.4.
+     Retry failed services in a run. Requires the `Templates` permissions and API key scope
+    `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.

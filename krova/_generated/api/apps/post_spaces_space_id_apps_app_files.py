@@ -148,8 +148,7 @@ def sync_detailed(
 ]:
     """Upload a file (multipart).
 
-     Upload a file (multipart). Requires the `Apps` permissions and an API key scope per api-design/01
-    §2.4.
+     Upload a file (multipart). Requires the `Apps` permissions and API key scope `apps:files:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -192,8 +191,7 @@ def sync(
 ):
     """Upload a file (multipart).
 
-     Upload a file (multipart). Requires the `Apps` permissions and an API key scope per api-design/01
-    §2.4.
+     Upload a file (multipart). Requires the `Apps` permissions and API key scope `apps:files:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -230,8 +228,7 @@ async def asyncio_detailed(
 ]:
     """Upload a file (multipart).
 
-     Upload a file (multipart). Requires the `Apps` permissions and an API key scope per api-design/01
-    §2.4.
+     Upload a file (multipart). Requires the `Apps` permissions and API key scope `apps:files:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -272,8 +269,7 @@ async def asyncio(
 ):
     """Upload a file (multipart).
 
-     Upload a file (multipart). Requires the `Apps` permissions and an API key scope per api-design/01
-    §2.4.
+     Upload a file (multipart). Requires the `Apps` permissions and API key scope `apps:files:write`.
 
     Args:
         space_id (str):  Example: space_1.

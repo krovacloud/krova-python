@@ -136,7 +136,7 @@ def sync_detailed(
 ]:
     """Read a text file.
 
-     Read a text file. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+     Read a text file. Requires the `Apps` permissions and API key scope `apps:files:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -183,7 +183,7 @@ def sync(
 ):
     """Read a text file.
 
-     Read a text file. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+     Read a text file. Requires the `Apps` permissions and API key scope `apps:files:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -224,7 +224,7 @@ async def asyncio_detailed(
 ]:
     """Read a text file.
 
-     Read a text file. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+     Read a text file. Requires the `Apps` permissions and API key scope `apps:files:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -269,7 +269,7 @@ async def asyncio(
 ):
     """Read a text file.
 
-     Read a text file. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+     Read a text file. Requires the `Apps` permissions and API key scope `apps:files:read`.
 
     Args:
         space_id (str):  Example: space_1.

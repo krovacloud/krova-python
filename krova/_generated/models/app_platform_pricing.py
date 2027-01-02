@@ -31,21 +31,19 @@ class AppPlatformPricing:
 
         Example:
             {'autoScaling': {'bootCeilingVcpus': 16, 'customerControl': 'usage_based_scaling_switch_and_spend_cap_only',
-                'diskShrinkEnabled': False, 'diskShrinkNote': 'disk only grows; shrink is not enabled yet', 'enabledByDefault':
-                False, 'noManualResize': True, 'ramShrinkEnabled': False, 'ramShrinkNote': 'off until tested; then once daily in
-                the 02:00–05:00 UTC window', 'restartCopy': 'brief restart; about 30–60 seconds until apps serve (estimated;
-                measured before launch)', 'steps': {'diskGb': [5, 10], 'ramGb': [1, 2], 'vcpu': [1, 2]}}, 'ceilings': {'diskGb':
-                500, 'ramGb': 128, 'vcpu': 32}, 'formula': '$5 + 730×[0.0043·max(vCPU−1,0) + 0.0017·max(RAM−2,0) +
-                0.0002·max(disk−10,0)]', 'included': {'buildMinutes': 15, 'buildsPerApp': 1, 'buildsPerWorkspace': 3},
-                'overage': {'carryForwardUsd': 0.5, 'diskGbPerHour': 0.0002, 'ramGbPerHour': 0.0017, 'usageBasedScalingDefault':
-                False, 'vcpuPerHour': 0.0043}, 'plan': {'alwaysOn': True, 'baseUsdMonth': 5, 'features': 'all', 'included':
-                {'diskGb': 10, 'ramGb': 2, 'vcpu': 1}, 'noFreePlan': True, 'running': '24/7'}, 'prepay': {'months12':
-                {'appliesTo': 'base_block_only', 'entryUsd': 50, 'multiplier': 0.8333}, 'months24': {'appliesTo':
-                'base_block_only', 'entryUsd': 95, 'multiplier': 0.7917}}, 'promo': {'active': True, 'cardRequired': True,
-                'firstMonthOnly': True, 'firstMonthUsd': 1, 'onePerCustomer': True, 'priceShownAtCheckout': True,
-                'thenUsdMonth': 5}, 'ratesVersion': 'v2', 'saveOffers': [{'kind': 'half_2', 'months': 2, 'offPct': 50}, {'kind':
-                'heavy_40_3', 'minBillUsd': 12.5, 'months': 3, 'offPct': 40}], 'spendCap': {'alertsPct': [50, 80, 100],
-                'defaultOverageUsd': 25, 'maxUsd': 1000, 'minUsd': 0, 'stopNoticeHours': 24}}
+                'enabledByDefault': False, 'noManualResize': True, 'restartCopy': 'brief restart; about 30–60 seconds until apps
+                serve (estimated; measured before launch)', 'steps': {'diskGb': [5, 10], 'ramGb': [1, 2], 'vcpu': [1, 2]}},
+                'ceilings': {'diskGb': 500, 'ramGb': 128, 'vcpu': 32}, 'formula': '$5 + 730×[0.0043·max(vCPU−1,0) +
+                0.0017·max(RAM−2,0) + 0.0002·max(disk−10,0)]', 'included': {'buildMinutes': 15, 'buildsPerApp': 1,
+                'buildsPerWorkspace': 3}, 'overage': {'carryForwardUsd': 0.5, 'diskGbPerHour': 0.0002, 'ramGbPerHour': 0.0017,
+                'usageBasedScalingDefault': False, 'vcpuPerHour': 0.0043}, 'plan': {'alwaysOn': True, 'baseUsdMonth': 5,
+                'features': 'all', 'included': {'diskGb': 10, 'ramGb': 2, 'vcpu': 1}, 'noFreePlan': True, 'running': '24/7'},
+                'prepay': {'months12': {'appliesTo': 'base_block_only', 'entryUsd': 50, 'multiplier': 0.8333}, 'months24':
+                {'appliesTo': 'base_block_only', 'entryUsd': 95, 'multiplier': 0.7917}}, 'promo': {'active': True,
+                'cardRequired': True, 'firstMonthOnly': True, 'firstMonthUsd': 1, 'onePerCustomer': True,
+                'priceShownAtCheckout': True, 'thenUsdMonth': 5}, 'ratesVersion': 'v2', 'saveOffers': [{'kind': 'half_2',
+                'months': 2, 'offPct': 50}, {'kind': 'heavy_40_3', 'minBillUsd': 12.5, 'months': 3, 'offPct': 40}], 'spendCap':
+                {'alertsPct': [50, 80, 100], 'defaultOverageUsd': 25, 'maxUsd': 1000, 'minUsd': 0, 'stopNoticeHours': 24}}
 
         Attributes:
             auto_scaling (AppPlatformPricingAutoScaling):

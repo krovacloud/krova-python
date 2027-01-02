@@ -124,7 +124,7 @@ def sync_detailed(
 
      Read one deployment with its step timeline, timings and duration, trigger and actor, source detail,
     release number and short digest, verify result, and error code with plain copy and one next step.
-    Requires the `Deployments` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Deployments` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -167,7 +167,7 @@ def sync(
 
      Read one deployment with its step timeline, timings and duration, trigger and actor, source detail,
     release number and short digest, verify result, and error code with plain copy and one next step.
-    Requires the `Deployments` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Deployments` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -204,7 +204,7 @@ async def asyncio_detailed(
 
      Read one deployment with its step timeline, timings and duration, trigger and actor, source detail,
     release number and short digest, verify result, and error code with plain copy and one next step.
-    Requires the `Deployments` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Deployments` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -245,7 +245,7 @@ async def asyncio(
 
      Read one deployment with its step timeline, timings and duration, trigger and actor, source detail,
     release number and short digest, verify result, and error code with plain copy and one next step.
-    Requires the `Deployments` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Deployments` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

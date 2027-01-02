@@ -133,8 +133,7 @@ def sync_detailed(
 ]:
     """Read-only size change history.
 
-     Read-only size change history. Requires the `Cube` permissions and an API key scope per api-
-    design/01 §2.4.
+     Read-only size change history. Requires the `Cube` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -178,8 +177,7 @@ def sync(
 ):
     """Read-only size change history.
 
-     Read-only size change history. Requires the `Cube` permissions and an API key scope per api-
-    design/01 §2.4.
+     Read-only size change history. Requires the `Cube` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -217,8 +215,7 @@ async def asyncio_detailed(
 ]:
     """Read-only size change history.
 
-     Read-only size change history. Requires the `Cube` permissions and an API key scope per api-
-    design/01 §2.4.
+     Read-only size change history. Requires the `Cube` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -260,8 +257,7 @@ async def asyncio(
 ):
     """Read-only size change history.
 
-     Read-only size change history. Requires the `Cube` permissions and an API key scope per api-
-    design/01 §2.4.
+     Read-only size change history. Requires the `Cube` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

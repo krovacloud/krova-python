@@ -155,8 +155,7 @@ def sync_detailed(
 ]:
     """Create a service schedule.
 
-     Create a service schedule. Requires the `Schedules` permissions and an API key scope per api-
-    design/01 §2.4.
+     Create a service schedule. Requires the `Schedules` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -202,8 +201,7 @@ def sync(
 ):
     """Create a service schedule.
 
-     Create a service schedule. Requires the `Schedules` permissions and an API key scope per api-
-    design/01 §2.4.
+     Create a service schedule. Requires the `Schedules` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -243,8 +241,7 @@ async def asyncio_detailed(
 ]:
     """Create a service schedule.
 
-     Create a service schedule. Requires the `Schedules` permissions and an API key scope per api-
-    design/01 §2.4.
+     Create a service schedule. Requires the `Schedules` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -288,8 +285,7 @@ async def asyncio(
 ):
     """Create a service schedule.
 
-     Create a service schedule. Requires the `Schedules` permissions and an API key scope per api-
-    design/01 §2.4.
+     Create a service schedule. Requires the `Schedules` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

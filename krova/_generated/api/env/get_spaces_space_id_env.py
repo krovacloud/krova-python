@@ -110,7 +110,7 @@ def sync_detailed(
     """Workspace-shared env key names with secret flags, scope and timestamps only.
 
      Workspace-shared env key names with secret flags, scope and timestamps only. Requires the `Env`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -149,7 +149,7 @@ def sync(
     """Workspace-shared env key names with secret flags, scope and timestamps only.
 
      Workspace-shared env key names with secret flags, scope and timestamps only. Requires the `Env`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -182,7 +182,7 @@ async def asyncio_detailed(
     """Workspace-shared env key names with secret flags, scope and timestamps only.
 
      Workspace-shared env key names with secret flags, scope and timestamps only. Requires the `Env`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -219,7 +219,7 @@ async def asyncio(
     """Workspace-shared env key names with secret flags, scope and timestamps only.
 
      Workspace-shared env key names with secret flags, scope and timestamps only. Requires the `Env`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

@@ -155,8 +155,7 @@ def sync_detailed(
 ]:
     """Link a database to an app env key.
 
-     Link a database to an app env key. Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+     Link a database to an app env key. Requires the `Apps` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -202,8 +201,7 @@ def sync(
 ):
     """Link a database to an app env key.
 
-     Link a database to an app env key. Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+     Link a database to an app env key. Requires the `Apps` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -243,8 +241,7 @@ async def asyncio_detailed(
 ]:
     """Link a database to an app env key.
 
-     Link a database to an app env key. Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+     Link a database to an app env key. Requires the `Apps` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -288,8 +285,7 @@ async def asyncio(
 ):
     """Link a database to an app env key.
 
-     Link a database to an app env key. Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+     Link a database to an app env key. Requires the `Apps` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

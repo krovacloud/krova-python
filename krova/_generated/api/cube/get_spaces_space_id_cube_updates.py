@@ -123,8 +123,8 @@ def sync_detailed(
 ]:
     """Platform update history (no version strings).
 
-     Platform update history (no version strings). Requires the `Cube` permissions and an API key scope
-    per api-design/01 §2.4.
+     Platform update history (no version strings). Requires the `Cube` permissions and API key scope
+    `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -168,8 +168,8 @@ def sync(
 ):
     """Platform update history (no version strings).
 
-     Platform update history (no version strings). Requires the `Cube` permissions and an API key scope
-    per api-design/01 §2.4.
+     Platform update history (no version strings). Requires the `Cube` permissions and API key scope
+    `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -207,8 +207,8 @@ async def asyncio_detailed(
 ]:
     """Platform update history (no version strings).
 
-     Platform update history (no version strings). Requires the `Cube` permissions and an API key scope
-    per api-design/01 §2.4.
+     Platform update history (no version strings). Requires the `Cube` permissions and API key scope
+    `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -250,8 +250,8 @@ async def asyncio(
 ):
     """Platform update history (no version strings).
 
-     Platform update history (no version strings). Requires the `Cube` permissions and an API key scope
-    per api-design/01 §2.4.
+     Platform update history (no version strings). Requires the `Cube` permissions and API key scope
+    `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

@@ -156,7 +156,7 @@ def sync_detailed(
     """Disable external database access (confirm: true; session/OAuth only).
 
      Disable external database access (confirm: true; session/OAuth only). Requires the `Apps`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and scope `dashboard_session` (dashboard session or OAuth only; API keys are refused).
 
     Args:
         space_id (str):  Example: space_1.
@@ -203,7 +203,7 @@ def sync(
     """Disable external database access (confirm: true; session/OAuth only).
 
      Disable external database access (confirm: true; session/OAuth only). Requires the `Apps`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and scope `dashboard_session` (dashboard session or OAuth only; API keys are refused).
 
     Args:
         space_id (str):  Example: space_1.
@@ -244,7 +244,7 @@ async def asyncio_detailed(
     """Disable external database access (confirm: true; session/OAuth only).
 
      Disable external database access (confirm: true; session/OAuth only). Requires the `Apps`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and scope `dashboard_session` (dashboard session or OAuth only; API keys are refused).
 
     Args:
         space_id (str):  Example: space_1.
@@ -289,7 +289,7 @@ async def asyncio(
     """Disable external database access (confirm: true; session/OAuth only).
 
      Disable external database access (confirm: true; session/OAuth only). Requires the `Apps`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and scope `dashboard_session` (dashboard session or OAuth only; API keys are refused).
 
     Args:
         space_id (str):  Example: space_1.

@@ -156,7 +156,8 @@ def sync_detailed(
     """Enable external database access with an allowlist (typed confirm; session/OAuth only).
 
      Enable external database access with an allowlist (typed confirm; session/OAuth only). Requires the
-    `Apps` permissions and an API key scope per api-design/01 §2.4.
+    `Apps` permissions and scope `dashboard_session` (dashboard session or OAuth only; API keys are
+    refused).
 
     Args:
         space_id (str):  Example: space_1.
@@ -203,7 +204,8 @@ def sync(
     """Enable external database access with an allowlist (typed confirm; session/OAuth only).
 
      Enable external database access with an allowlist (typed confirm; session/OAuth only). Requires the
-    `Apps` permissions and an API key scope per api-design/01 §2.4.
+    `Apps` permissions and scope `dashboard_session` (dashboard session or OAuth only; API keys are
+    refused).
 
     Args:
         space_id (str):  Example: space_1.
@@ -244,7 +246,8 @@ async def asyncio_detailed(
     """Enable external database access with an allowlist (typed confirm; session/OAuth only).
 
      Enable external database access with an allowlist (typed confirm; session/OAuth only). Requires the
-    `Apps` permissions and an API key scope per api-design/01 §2.4.
+    `Apps` permissions and scope `dashboard_session` (dashboard session or OAuth only; API keys are
+    refused).
 
     Args:
         space_id (str):  Example: space_1.
@@ -289,7 +292,8 @@ async def asyncio(
     """Enable external database access with an allowlist (typed confirm; session/OAuth only).
 
      Enable external database access with an allowlist (typed confirm; session/OAuth only). Requires the
-    `Apps` permissions and an API key scope per api-design/01 §2.4.
+    `Apps` permissions and scope `dashboard_session` (dashboard session or OAuth only; API keys are
+    refused).
 
     Args:
         space_id (str):  Example: space_1.

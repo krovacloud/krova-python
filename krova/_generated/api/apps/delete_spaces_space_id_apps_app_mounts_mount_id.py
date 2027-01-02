@@ -158,8 +158,8 @@ def sync_detailed(
 ]:
     """Remove an app mount and its data (confirm: true).
 
-     Remove an app mount and its data (confirm: true). Requires the `Apps` permissions and an API key
-    scope per api-design/01 §2.4.
+     Remove an app mount and its data (confirm: true). Requires the `Apps` permissions and API key scope
+    `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -208,8 +208,8 @@ def sync(
 ):
     """Remove an app mount and its data (confirm: true).
 
-     Remove an app mount and its data (confirm: true). Requires the `Apps` permissions and an API key
-    scope per api-design/01 §2.4.
+     Remove an app mount and its data (confirm: true). Requires the `Apps` permissions and API key scope
+    `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -252,8 +252,8 @@ async def asyncio_detailed(
 ]:
     """Remove an app mount and its data (confirm: true).
 
-     Remove an app mount and its data (confirm: true). Requires the `Apps` permissions and an API key
-    scope per api-design/01 §2.4.
+     Remove an app mount and its data (confirm: true). Requires the `Apps` permissions and API key scope
+    `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -300,8 +300,8 @@ async def asyncio(
 ):
     """Remove an app mount and its data (confirm: true).
 
-     Remove an app mount and its data (confirm: true). Requires the `Apps` permissions and an API key
-    scope per api-design/01 §2.4.
+     Remove an app mount and its data (confirm: true). Requires the `Apps` permissions and API key scope
+    `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

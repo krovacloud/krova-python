@@ -140,7 +140,7 @@ def sync_detailed(
 ]:
     """Apps in a project.
 
-     Apps in a project. Requires the `cube` permissions and an API key scope per api-design/01 §2.4.
+     Apps in a project. Requires the `cube` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -190,7 +190,7 @@ def sync(
 ):
     """Apps in a project.
 
-     Apps in a project. Requires the `cube` permissions and an API key scope per api-design/01 §2.4.
+     Apps in a project. Requires the `cube` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -234,7 +234,7 @@ async def asyncio_detailed(
 ]:
     """Apps in a project.
 
-     Apps in a project. Requires the `cube` permissions and an API key scope per api-design/01 §2.4.
+     Apps in a project. Requires the `cube` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -282,7 +282,7 @@ async def asyncio(
 ):
     """Apps in a project.
 
-     Apps in a project. Requires the `cube` permissions and an API key scope per api-design/01 §2.4.
+     Apps in a project. Requires the `cube` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

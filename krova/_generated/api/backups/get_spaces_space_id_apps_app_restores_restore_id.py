@@ -125,7 +125,7 @@ def sync_detailed(
 ]:
     """Restore run status.
 
-     Restore run status. Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
+     Restore run status. Requires the `Backups` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -169,7 +169,7 @@ def sync(
 ):
     """Restore run status.
 
-     Restore run status. Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
+     Restore run status. Requires the `Backups` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -207,7 +207,7 @@ async def asyncio_detailed(
 ]:
     """Restore run status.
 
-     Restore run status. Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
+     Restore run status. Requires the `Backups` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -249,7 +249,7 @@ async def asyncio(
 ):
     """Restore run status.
 
-     Restore run status. Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
+     Restore run status. Requires the `Backups` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

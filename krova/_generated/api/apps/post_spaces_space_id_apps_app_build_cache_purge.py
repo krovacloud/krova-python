@@ -156,7 +156,7 @@ def sync_detailed(
     """Clean the app's saved build cache on every app-platform host (202 purging, or 200 no_cache).
 
      Clean the app's saved build cache on every app-platform host (202 purging, or 200 no_cache).
-    Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Apps` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -203,7 +203,7 @@ def sync(
     """Clean the app's saved build cache on every app-platform host (202 purging, or 200 no_cache).
 
      Clean the app's saved build cache on every app-platform host (202 purging, or 200 no_cache).
-    Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Apps` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -244,7 +244,7 @@ async def asyncio_detailed(
     """Clean the app's saved build cache on every app-platform host (202 purging, or 200 no_cache).
 
      Clean the app's saved build cache on every app-platform host (202 purging, or 200 no_cache).
-    Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Apps` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -289,7 +289,7 @@ async def asyncio(
     """Clean the app's saved build cache on every app-platform host (202 purging, or 200 no_cache).
 
      Clean the app's saved build cache on every app-platform host (202 purging, or 200 no_cache).
-    Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Apps` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

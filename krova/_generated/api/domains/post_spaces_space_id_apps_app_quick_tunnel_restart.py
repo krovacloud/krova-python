@@ -157,8 +157,7 @@ def sync_detailed(
     ttlSeconds/port/appPortId body).
 
      Replace the temporary public link with a new 2sc.dev URL and route (same optional
-    ttlSeconds/port/appPortId body). Requires the `Domains` permissions and an API key scope per api-
-    design/01 §2.4.
+    ttlSeconds/port/appPortId body). Requires the `Domains` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -206,8 +205,7 @@ def sync(
     ttlSeconds/port/appPortId body).
 
      Replace the temporary public link with a new 2sc.dev URL and route (same optional
-    ttlSeconds/port/appPortId body). Requires the `Domains` permissions and an API key scope per api-
-    design/01 §2.4.
+    ttlSeconds/port/appPortId body). Requires the `Domains` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -249,8 +247,7 @@ async def asyncio_detailed(
     ttlSeconds/port/appPortId body).
 
      Replace the temporary public link with a new 2sc.dev URL and route (same optional
-    ttlSeconds/port/appPortId body). Requires the `Domains` permissions and an API key scope per api-
-    design/01 §2.4.
+    ttlSeconds/port/appPortId body). Requires the `Domains` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -296,8 +293,7 @@ async def asyncio(
     ttlSeconds/port/appPortId body).
 
      Replace the temporary public link with a new 2sc.dev URL and route (same optional
-    ttlSeconds/port/appPortId body). Requires the `Domains` permissions and an API key scope per api-
-    design/01 §2.4.
+    ttlSeconds/port/appPortId body). Requires the `Domains` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

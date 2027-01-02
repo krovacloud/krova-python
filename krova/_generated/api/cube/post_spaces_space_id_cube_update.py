@@ -139,7 +139,7 @@ def sync_detailed(
     """Apply a platform update now (confirm: true; session/OAuth only).
 
      Apply a platform update now (confirm: true; session/OAuth only). Requires the `Cube` permissions and
-    an API key scope per api-design/01 §2.4.
+    scope `dashboard_session` (dashboard session or OAuth only; API keys are refused).
 
     Args:
         space_id (str):  Example: space_1.
@@ -183,7 +183,7 @@ def sync(
     """Apply a platform update now (confirm: true; session/OAuth only).
 
      Apply a platform update now (confirm: true; session/OAuth only). Requires the `Cube` permissions and
-    an API key scope per api-design/01 §2.4.
+    scope `dashboard_session` (dashboard session or OAuth only; API keys are refused).
 
     Args:
         space_id (str):  Example: space_1.
@@ -221,7 +221,7 @@ async def asyncio_detailed(
     """Apply a platform update now (confirm: true; session/OAuth only).
 
      Apply a platform update now (confirm: true; session/OAuth only). Requires the `Cube` permissions and
-    an API key scope per api-design/01 §2.4.
+    scope `dashboard_session` (dashboard session or OAuth only; API keys are refused).
 
     Args:
         space_id (str):  Example: space_1.
@@ -263,7 +263,7 @@ async def asyncio(
     """Apply a platform update now (confirm: true; session/OAuth only).
 
      Apply a platform update now (confirm: true; session/OAuth only). Requires the `Cube` permissions and
-    an API key scope per api-design/01 §2.4.
+    scope `dashboard_session` (dashboard session or OAuth only; API keys are refused).
 
     Args:
         space_id (str):  Example: space_1.

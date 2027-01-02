@@ -158,7 +158,7 @@ def sync_detailed(
 
      Start a temporary public link on 2sc.dev for testing via the platform wildcard host (optional
     ttlSeconds default 1 h max 24 h; optional port or appPortId, default the primary tcp port). Requires
-    the `Domains` permissions and an API key scope per api-design/01 §2.4.
+    the `Domains` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -207,7 +207,7 @@ def sync(
 
      Start a temporary public link on 2sc.dev for testing via the platform wildcard host (optional
     ttlSeconds default 1 h max 24 h; optional port or appPortId, default the primary tcp port). Requires
-    the `Domains` permissions and an API key scope per api-design/01 §2.4.
+    the `Domains` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -250,7 +250,7 @@ async def asyncio_detailed(
 
      Start a temporary public link on 2sc.dev for testing via the platform wildcard host (optional
     ttlSeconds default 1 h max 24 h; optional port or appPortId, default the primary tcp port). Requires
-    the `Domains` permissions and an API key scope per api-design/01 §2.4.
+    the `Domains` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -297,7 +297,7 @@ async def asyncio(
 
      Start a temporary public link on 2sc.dev for testing via the platform wildcard host (optional
     ttlSeconds default 1 h max 24 h; optional port or appPortId, default the primary tcp port). Requires
-    the `Domains` permissions and an API key scope per api-design/01 §2.4.
+    the `Domains` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

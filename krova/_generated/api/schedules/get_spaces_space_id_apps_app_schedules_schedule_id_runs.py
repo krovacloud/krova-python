@@ -135,8 +135,7 @@ def sync_detailed(
 ]:
     """List schedule runs.
 
-     List schedule runs. Requires the `Schedules` permissions and an API key scope per api-design/01
-    §2.4.
+     List schedule runs. Requires the `Schedules` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -180,8 +179,7 @@ def sync(
 ):
     """List schedule runs.
 
-     List schedule runs. Requires the `Schedules` permissions and an API key scope per api-design/01
-    §2.4.
+     List schedule runs. Requires the `Schedules` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -219,8 +217,7 @@ async def asyncio_detailed(
 ]:
     """List schedule runs.
 
-     List schedule runs. Requires the `Schedules` permissions and an API key scope per api-design/01
-    §2.4.
+     List schedule runs. Requires the `Schedules` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -262,8 +259,7 @@ async def asyncio(
 ):
     """List schedule runs.
 
-     List schedule runs. Requires the `Schedules` permissions and an API key scope per api-design/01
-    §2.4.
+     List schedule runs. Requires the `Schedules` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

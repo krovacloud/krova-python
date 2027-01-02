@@ -152,8 +152,8 @@ def sync_detailed(
 ]:
     """Platform update auto/window settings (session/OAuth only).
 
-     Platform update auto/window settings (session/OAuth only). Requires the `Cube` permissions and an
-    API key scope per api-design/01 §2.4.
+     Platform update auto/window settings (session/OAuth only). Requires the `Cube` permissions and scope
+    `dashboard_session` (dashboard session or OAuth only; API keys are refused).
 
     Args:
         space_id (str):  Example: space_1.
@@ -196,8 +196,8 @@ def sync(
 ):
     """Platform update auto/window settings (session/OAuth only).
 
-     Platform update auto/window settings (session/OAuth only). Requires the `Cube` permissions and an
-    API key scope per api-design/01 §2.4.
+     Platform update auto/window settings (session/OAuth only). Requires the `Cube` permissions and scope
+    `dashboard_session` (dashboard session or OAuth only; API keys are refused).
 
     Args:
         space_id (str):  Example: space_1.
@@ -234,8 +234,8 @@ async def asyncio_detailed(
 ]:
     """Platform update auto/window settings (session/OAuth only).
 
-     Platform update auto/window settings (session/OAuth only). Requires the `Cube` permissions and an
-    API key scope per api-design/01 §2.4.
+     Platform update auto/window settings (session/OAuth only). Requires the `Cube` permissions and scope
+    `dashboard_session` (dashboard session or OAuth only; API keys are refused).
 
     Args:
         space_id (str):  Example: space_1.
@@ -276,8 +276,8 @@ async def asyncio(
 ):
     """Platform update auto/window settings (session/OAuth only).
 
-     Platform update auto/window settings (session/OAuth only). Requires the `Cube` permissions and an
-    API key scope per api-design/01 §2.4.
+     Platform update auto/window settings (session/OAuth only). Requires the `Cube` permissions and scope
+    `dashboard_session` (dashboard session or OAuth only; API keys are refused).
 
     Args:
         space_id (str):  Example: space_1.

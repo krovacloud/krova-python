@@ -151,7 +151,7 @@ def sync_detailed(
      Update an app with the current `revision`. `source` accepts the same `git`, `image`, `compose` and
     uploaded-archive `drop` shapes as create, including `archiveKey`, `filename`, `bytes` and `sha256`
     for a drop source; `gitToken` changes the per-source clone token. Requires the `Apps` permissions
-    and an API key scope per api-design/01 §2.4.
+    and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -203,7 +203,7 @@ def sync(
      Update an app with the current `revision`. `source` accepts the same `git`, `image`, `compose` and
     uploaded-archive `drop` shapes as create, including `archiveKey`, `filename`, `bytes` and `sha256`
     for a drop source; `gitToken` changes the per-source clone token. Requires the `Apps` permissions
-    and an API key scope per api-design/01 §2.4.
+    and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -249,7 +249,7 @@ async def asyncio_detailed(
      Update an app with the current `revision`. `source` accepts the same `git`, `image`, `compose` and
     uploaded-archive `drop` shapes as create, including `archiveKey`, `filename`, `bytes` and `sha256`
     for a drop source; `gitToken` changes the per-source clone token. Requires the `Apps` permissions
-    and an API key scope per api-design/01 §2.4.
+    and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -299,7 +299,7 @@ async def asyncio(
      Update an app with the current `revision`. `source` accepts the same `git`, `image`, `compose` and
     uploaded-archive `drop` shapes as create, including `archiveKey`, `filename`, `bytes` and `sha256`
     for a drop source; `gitToken` changes the per-source clone token. Requires the `Apps` permissions
-    and an API key scope per api-design/01 §2.4.
+    and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

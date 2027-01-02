@@ -155,8 +155,8 @@ def sync_detailed(
 ]:
     """Rotate the private preview link (shown once).
 
-     Rotate the private preview link (shown once). Requires the `Apps` permissions and an API key scope
-    per api-design/01 §2.4.
+     Rotate the private preview link (shown once). Requires the `Apps` permissions and API key scope
+    `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -202,8 +202,8 @@ def sync(
 ):
     """Rotate the private preview link (shown once).
 
-     Rotate the private preview link (shown once). Requires the `Apps` permissions and an API key scope
-    per api-design/01 §2.4.
+     Rotate the private preview link (shown once). Requires the `Apps` permissions and API key scope
+    `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -243,8 +243,8 @@ async def asyncio_detailed(
 ]:
     """Rotate the private preview link (shown once).
 
-     Rotate the private preview link (shown once). Requires the `Apps` permissions and an API key scope
-    per api-design/01 §2.4.
+     Rotate the private preview link (shown once). Requires the `Apps` permissions and API key scope
+    `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -288,8 +288,8 @@ async def asyncio(
 ):
     """Rotate the private preview link (shown once).
 
-     Rotate the private preview link (shown once). Requires the `Apps` permissions and an API key scope
-    per api-design/01 §2.4.
+     Rotate the private preview link (shown once). Requires the `Apps` permissions and API key scope
+    `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

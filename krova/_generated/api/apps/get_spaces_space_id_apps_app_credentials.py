@@ -123,7 +123,7 @@ def sync_detailed(
     """Database credentials (session/OAuth only; audit db.credentials.read).
 
      Database credentials (session/OAuth only; audit db.credentials.read). Requires the `Apps`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and scope `apps:read` (dashboard session or OAuth only; API keys are refused).
 
     Args:
         space_id (str):  Example: space_1.
@@ -165,7 +165,7 @@ def sync(
     """Database credentials (session/OAuth only; audit db.credentials.read).
 
      Database credentials (session/OAuth only; audit db.credentials.read). Requires the `Apps`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and scope `apps:read` (dashboard session or OAuth only; API keys are refused).
 
     Args:
         space_id (str):  Example: space_1.
@@ -201,7 +201,7 @@ async def asyncio_detailed(
     """Database credentials (session/OAuth only; audit db.credentials.read).
 
      Database credentials (session/OAuth only; audit db.credentials.read). Requires the `Apps`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and scope `apps:read` (dashboard session or OAuth only; API keys are refused).
 
     Args:
         space_id (str):  Example: space_1.
@@ -241,7 +241,7 @@ async def asyncio(
     """Database credentials (session/OAuth only; audit db.credentials.read).
 
      Database credentials (session/OAuth only; audit db.credentials.read). Requires the `Apps`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and scope `apps:read` (dashboard session or OAuth only; API keys are refused).
 
     Args:
         space_id (str):  Example: space_1.

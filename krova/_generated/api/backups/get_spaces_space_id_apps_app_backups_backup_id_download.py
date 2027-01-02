@@ -136,7 +136,7 @@ def sync_detailed(
     """Short-lived (15 min) download URL for a succeeded app backup; recorded in the audit log.
 
      Short-lived (15 min) download URL for a succeeded app backup; recorded in the audit log. Requires
-    the `Backups` permissions and an API key scope per api-design/01 §2.4.
+    the `Backups` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -181,7 +181,7 @@ def sync(
     """Short-lived (15 min) download URL for a succeeded app backup; recorded in the audit log.
 
      Short-lived (15 min) download URL for a succeeded app backup; recorded in the audit log. Requires
-    the `Backups` permissions and an API key scope per api-design/01 §2.4.
+    the `Backups` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -220,7 +220,7 @@ async def asyncio_detailed(
     """Short-lived (15 min) download URL for a succeeded app backup; recorded in the audit log.
 
      Short-lived (15 min) download URL for a succeeded app backup; recorded in the audit log. Requires
-    the `Backups` permissions and an API key scope per api-design/01 §2.4.
+    the `Backups` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -263,7 +263,7 @@ async def asyncio(
     """Short-lived (15 min) download URL for a succeeded app backup; recorded in the audit log.
 
      Short-lived (15 min) download URL for a succeeded app backup; recorded in the audit log. Requires
-    the `Backups` permissions and an API key scope per api-design/01 §2.4.
+    the `Backups` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

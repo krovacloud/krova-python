@@ -171,7 +171,8 @@ def sync_detailed(
     only).
 
      Test a backup destination connection; the managed platform destination answers ok (session/OAuth
-    only). Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
+    only). Requires the `Backups` permissions and scope `apps:write` for an OAuth connection (dashboard
+    session or OAuth only; API keys are refused with `forbidden_key_scope`).
 
     Args:
         space_id (str):  Example: space_1.
@@ -219,7 +220,8 @@ def sync(
     only).
 
      Test a backup destination connection; the managed platform destination answers ok (session/OAuth
-    only). Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
+    only). Requires the `Backups` permissions and scope `apps:write` for an OAuth connection (dashboard
+    session or OAuth only; API keys are refused with `forbidden_key_scope`).
 
     Args:
         space_id (str):  Example: space_1.
@@ -261,7 +263,8 @@ async def asyncio_detailed(
     only).
 
      Test a backup destination connection; the managed platform destination answers ok (session/OAuth
-    only). Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
+    only). Requires the `Backups` permissions and scope `apps:write` for an OAuth connection (dashboard
+    session or OAuth only; API keys are refused with `forbidden_key_scope`).
 
     Args:
         space_id (str):  Example: space_1.
@@ -307,7 +310,8 @@ async def asyncio(
     only).
 
      Test a backup destination connection; the managed platform destination answers ok (session/OAuth
-    only). Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
+    only). Requires the `Backups` permissions and scope `apps:write` for an OAuth connection (dashboard
+    session or OAuth only; API keys are refused with `forbidden_key_scope`).
 
     Args:
         space_id (str):  Example: space_1.

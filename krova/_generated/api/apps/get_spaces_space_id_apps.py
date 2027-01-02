@@ -139,8 +139,8 @@ def sync_detailed(
 ]:
     """List app summaries (cursor pagination, filters).
 
-     List app summaries (cursor pagination, filters). Requires the `Apps` permissions and an API key
-    scope per api-design/01 §2.4.
+     List app summaries (cursor pagination, filters). Requires the `Apps` permissions and API key scope
+    `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -196,8 +196,8 @@ def sync(
 ):
     """List app summaries (cursor pagination, filters).
 
-     List app summaries (cursor pagination, filters). Requires the `Apps` permissions and an API key
-    scope per api-design/01 §2.4.
+     List app summaries (cursor pagination, filters). Requires the `Apps` permissions and API key scope
+    `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -247,8 +247,8 @@ async def asyncio_detailed(
 ]:
     """List app summaries (cursor pagination, filters).
 
-     List app summaries (cursor pagination, filters). Requires the `Apps` permissions and an API key
-    scope per api-design/01 §2.4.
+     List app summaries (cursor pagination, filters). Requires the `Apps` permissions and API key scope
+    `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -302,8 +302,8 @@ async def asyncio(
 ):
     """List app summaries (cursor pagination, filters).
 
-     List app summaries (cursor pagination, filters). Requires the `Apps` permissions and an API key
-    scope per api-design/01 §2.4.
+     List app summaries (cursor pagination, filters). Requires the `Apps` permissions and API key scope
+    `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

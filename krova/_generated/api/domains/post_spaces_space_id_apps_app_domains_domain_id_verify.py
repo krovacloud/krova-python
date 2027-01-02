@@ -172,8 +172,7 @@ def sync_detailed(
 ]:
     """Re-check domain DNS and route.
 
-     Re-check domain DNS and route. Requires the `Domains` permissions and an API key scope per api-
-    design/01 §2.4.
+     Re-check domain DNS and route. Requires the `Domains` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -222,8 +221,7 @@ def sync(
 ):
     """Re-check domain DNS and route.
 
-     Re-check domain DNS and route. Requires the `Domains` permissions and an API key scope per api-
-    design/01 §2.4.
+     Re-check domain DNS and route. Requires the `Domains` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -266,8 +264,7 @@ async def asyncio_detailed(
 ]:
     """Re-check domain DNS and route.
 
-     Re-check domain DNS and route. Requires the `Domains` permissions and an API key scope per api-
-    design/01 §2.4.
+     Re-check domain DNS and route. Requires the `Domains` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -314,8 +311,7 @@ async def asyncio(
 ):
     """Re-check domain DNS and route.
 
-     Re-check domain DNS and route. Requires the `Domains` permissions and an API key scope per api-
-    design/01 §2.4.
+     Re-check domain DNS and route. Requires the `Domains` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

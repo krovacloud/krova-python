@@ -172,8 +172,7 @@ def sync_detailed(
 ]:
     """Delete a backup policy.
 
-     Delete a backup policy. Requires the `Backups` permissions and an API key scope per api-design/01
-    §2.4.
+     Delete a backup policy. Requires the `Backups` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -222,8 +221,7 @@ def sync(
 ):
     """Delete a backup policy.
 
-     Delete a backup policy. Requires the `Backups` permissions and an API key scope per api-design/01
-    §2.4.
+     Delete a backup policy. Requires the `Backups` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -266,8 +264,7 @@ async def asyncio_detailed(
 ]:
     """Delete a backup policy.
 
-     Delete a backup policy. Requires the `Backups` permissions and an API key scope per api-design/01
-    §2.4.
+     Delete a backup policy. Requires the `Backups` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -314,8 +311,7 @@ async def asyncio(
 ):
     """Delete a backup policy.
 
-     Delete a backup policy. Requires the `Backups` permissions and an API key scope per api-design/01
-    §2.4.
+     Delete a backup policy. Requires the `Backups` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

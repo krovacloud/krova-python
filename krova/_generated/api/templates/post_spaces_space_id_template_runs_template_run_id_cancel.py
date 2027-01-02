@@ -170,7 +170,7 @@ def sync_detailed(
     """Cancel a queued or deploying template run (confirm: true).
 
      Cancel a queued or deploying template run (confirm: true). Requires the `Templates` permissions and
-    an API key scope per api-design/01 §2.4.
+    API key scope `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -217,7 +217,7 @@ def sync(
     """Cancel a queued or deploying template run (confirm: true).
 
      Cancel a queued or deploying template run (confirm: true). Requires the `Templates` permissions and
-    an API key scope per api-design/01 §2.4.
+    API key scope `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -258,7 +258,7 @@ async def asyncio_detailed(
     """Cancel a queued or deploying template run (confirm: true).
 
      Cancel a queued or deploying template run (confirm: true). Requires the `Templates` permissions and
-    an API key scope per api-design/01 §2.4.
+    API key scope `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -303,7 +303,7 @@ async def asyncio(
     """Cancel a queued or deploying template run (confirm: true).
 
      Cancel a queued or deploying template run (confirm: true). Requires the `Templates` permissions and
-    an API key scope per api-design/01 §2.4.
+    API key scope `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.

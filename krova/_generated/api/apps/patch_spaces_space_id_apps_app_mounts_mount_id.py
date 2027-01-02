@@ -158,8 +158,8 @@ def sync_detailed(
 ]:
     """Update an app mount (kind is immutable).
 
-     Update an app mount (kind is immutable). Requires the `Apps` permissions and an API key scope per
-    api-design/01 §2.4.
+     Update an app mount (kind is immutable). Requires the `Apps` permissions and API key scope
+    `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -208,8 +208,8 @@ def sync(
 ):
     """Update an app mount (kind is immutable).
 
-     Update an app mount (kind is immutable). Requires the `Apps` permissions and an API key scope per
-    api-design/01 §2.4.
+     Update an app mount (kind is immutable). Requires the `Apps` permissions and API key scope
+    `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -252,8 +252,8 @@ async def asyncio_detailed(
 ]:
     """Update an app mount (kind is immutable).
 
-     Update an app mount (kind is immutable). Requires the `Apps` permissions and an API key scope per
-    api-design/01 §2.4.
+     Update an app mount (kind is immutable). Requires the `Apps` permissions and API key scope
+    `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -300,8 +300,8 @@ async def asyncio(
 ):
     """Update an app mount (kind is immutable).
 
-     Update an app mount (kind is immutable). Requires the `Apps` permissions and an API key scope per
-    api-design/01 §2.4.
+     Update an app mount (kind is immutable). Requires the `Apps` permissions and API key scope
+    `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

@@ -136,7 +136,7 @@ def sync_detailed(
 ]:
     """Download a file.
 
-     Download a file. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+     Download a file. Requires the `Apps` permissions and API key scope `apps:files:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -183,7 +183,7 @@ def sync(
 ):
     """Download a file.
 
-     Download a file. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+     Download a file. Requires the `Apps` permissions and API key scope `apps:files:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -224,7 +224,7 @@ async def asyncio_detailed(
 ]:
     """Download a file.
 
-     Download a file. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+     Download a file. Requires the `Apps` permissions and API key scope `apps:files:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -269,7 +269,7 @@ async def asyncio(
 ):
     """Download a file.
 
-     Download a file. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+     Download a file. Requires the `Apps` permissions and API key scope `apps:files:read`.
 
     Args:
         space_id (str):  Example: space_1.

@@ -125,8 +125,8 @@ def sync_detailed(
 ]:
     """Run log lines for an app backup job.
 
-     Run log lines for an app backup job. Requires the `Backups` permissions and an API key scope per
-    api-design/01 §2.4.
+     Run log lines for an app backup job. Requires the `Backups` permissions and API key scope
+    `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -170,8 +170,8 @@ def sync(
 ):
     """Run log lines for an app backup job.
 
-     Run log lines for an app backup job. Requires the `Backups` permissions and an API key scope per
-    api-design/01 §2.4.
+     Run log lines for an app backup job. Requires the `Backups` permissions and API key scope
+    `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -209,8 +209,8 @@ async def asyncio_detailed(
 ]:
     """Run log lines for an app backup job.
 
-     Run log lines for an app backup job. Requires the `Backups` permissions and an API key scope per
-    api-design/01 §2.4.
+     Run log lines for an app backup job. Requires the `Backups` permissions and API key scope
+    `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -252,8 +252,8 @@ async def asyncio(
 ):
     """Run log lines for an app backup job.
 
-     Run log lines for an app backup job. Requires the `Backups` permissions and an API key scope per
-    api-design/01 §2.4.
+     Run log lines for an app backup job. Requires the `Backups` permissions and API key scope
+    `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

@@ -123,7 +123,7 @@ def sync_detailed(
     """One database app without credentials, connection string or allowlist.
 
      One database app without credentials, connection string or allowlist. Requires the `Databases`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -165,7 +165,7 @@ def sync(
     """One database app without credentials, connection string or allowlist.
 
      One database app without credentials, connection string or allowlist. Requires the `Databases`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -201,7 +201,7 @@ async def asyncio_detailed(
     """One database app without credentials, connection string or allowlist.
 
      One database app without credentials, connection string or allowlist. Requires the `Databases`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -241,7 +241,7 @@ async def asyncio(
     """One database app without credentials, connection string or allowlist.
 
      One database app without credentials, connection string or allowlist. Requires the `Databases`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

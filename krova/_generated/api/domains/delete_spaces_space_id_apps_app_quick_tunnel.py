@@ -155,8 +155,8 @@ def sync_detailed(
 ]:
     """Stop the temporary public link and remove its route.
 
-     Stop the temporary public link and remove its route. Requires the `Domains` permissions and an API
-    key scope per api-design/01 §2.4.
+     Stop the temporary public link and remove its route. Requires the `Domains` permissions and API key
+    scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -202,8 +202,8 @@ def sync(
 ):
     """Stop the temporary public link and remove its route.
 
-     Stop the temporary public link and remove its route. Requires the `Domains` permissions and an API
-    key scope per api-design/01 §2.4.
+     Stop the temporary public link and remove its route. Requires the `Domains` permissions and API key
+    scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -243,8 +243,8 @@ async def asyncio_detailed(
 ]:
     """Stop the temporary public link and remove its route.
 
-     Stop the temporary public link and remove its route. Requires the `Domains` permissions and an API
-    key scope per api-design/01 §2.4.
+     Stop the temporary public link and remove its route. Requires the `Domains` permissions and API key
+    scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -288,8 +288,8 @@ async def asyncio(
 ):
     """Stop the temporary public link and remove its route.
 
-     Stop the temporary public link and remove its route. Requires the `Domains` permissions and an API
-    key scope per api-design/01 §2.4.
+     Stop the temporary public link and remove its route. Requires the `Domains` permissions and API key
+    scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

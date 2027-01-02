@@ -192,8 +192,8 @@ def sync_detailed(
     If requires exceeds the Cube, returns 409 template_requires_capacity with {requires, cube,
     shortfall, growable, options, estimate}; send confirmRequires: true after the customer approves
     growing the Cube (cap-limited growth returns 409 cap_limited/cap_reached; no host headroom returns
-    409 no_capacity/host_pressure). Requires the `Templates` permissions and an API key scope per api-
-    design/01 §2.4.
+    409 no_capacity/host_pressure). Requires the `Templates` permissions and API key scope
+    `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -255,8 +255,8 @@ def sync(
     If requires exceeds the Cube, returns 409 template_requires_capacity with {requires, cube,
     shortfall, growable, options, estimate}; send confirmRequires: true after the customer approves
     growing the Cube (cap-limited growth returns 409 cap_limited/cap_reached; no host headroom returns
-    409 no_capacity/host_pressure). Requires the `Templates` permissions and an API key scope per api-
-    design/01 §2.4.
+    409 no_capacity/host_pressure). Requires the `Templates` permissions and API key scope
+    `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -312,8 +312,8 @@ async def asyncio_detailed(
     If requires exceeds the Cube, returns 409 template_requires_capacity with {requires, cube,
     shortfall, growable, options, estimate}; send confirmRequires: true after the customer approves
     growing the Cube (cap-limited growth returns 409 cap_limited/cap_reached; no host headroom returns
-    409 no_capacity/host_pressure). Requires the `Templates` permissions and an API key scope per api-
-    design/01 §2.4.
+    409 no_capacity/host_pressure). Requires the `Templates` permissions and API key scope
+    `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -373,8 +373,8 @@ async def asyncio(
     If requires exceeds the Cube, returns 409 template_requires_capacity with {requires, cube,
     shortfall, growable, options, estimate}; send confirmRequires: true after the customer approves
     growing the Cube (cap-limited growth returns 409 cap_limited/cap_reached; no host headroom returns
-    409 no_capacity/host_pressure). Requires the `Templates` permissions and an API key scope per api-
-    design/01 §2.4.
+    409 no_capacity/host_pressure). Requires the `Templates` permissions and API key scope
+    `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.

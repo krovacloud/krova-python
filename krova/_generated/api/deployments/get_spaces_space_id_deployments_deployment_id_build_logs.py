@@ -149,7 +149,7 @@ def sync_detailed(
 
      Build log page for the deployment's build (numbered redacted lines, tail/afterLine, 100k character
     cap, 30-day retention; 409 build_logs_unavailable when absent or pruned). Requires the `Deployments`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -199,7 +199,7 @@ def sync(
 
      Build log page for the deployment's build (numbered redacted lines, tail/afterLine, 100k character
     cap, 30-day retention; 409 build_logs_unavailable when absent or pruned). Requires the `Deployments`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -243,7 +243,7 @@ async def asyncio_detailed(
 
      Build log page for the deployment's build (numbered redacted lines, tail/afterLine, 100k character
     cap, 30-day retention; 409 build_logs_unavailable when absent or pruned). Requires the `Deployments`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -291,7 +291,7 @@ async def asyncio(
 
      Build log page for the deployment's build (numbered redacted lines, tail/afterLine, 100k character
     cap, 30-day retention; 409 build_logs_unavailable when absent or pruned). Requires the `Deployments`
-    permissions and an API key scope per api-design/01 §2.4.
+    permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

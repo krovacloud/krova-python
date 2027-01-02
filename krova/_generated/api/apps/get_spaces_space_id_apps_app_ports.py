@@ -123,7 +123,7 @@ def sync_detailed(
     """List exposed app ports (container port + service, primary first).
 
      List exposed app ports (container port + service, primary first). Requires the `Apps` permissions
-    and an API key scope per api-design/01 §2.4.
+    and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -165,7 +165,7 @@ def sync(
     """List exposed app ports (container port + service, primary first).
 
      List exposed app ports (container port + service, primary first). Requires the `Apps` permissions
-    and an API key scope per api-design/01 §2.4.
+    and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -201,7 +201,7 @@ async def asyncio_detailed(
     """List exposed app ports (container port + service, primary first).
 
      List exposed app ports (container port + service, primary first). Requires the `Apps` permissions
-    and an API key scope per api-design/01 §2.4.
+    and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -241,7 +241,7 @@ async def asyncio(
     """List exposed app ports (container port + service, primary first).
 
      List exposed app ports (container port + service, primary first). Requires the `Apps` permissions
-    and an API key scope per api-design/01 §2.4.
+    and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

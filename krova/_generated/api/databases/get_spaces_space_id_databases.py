@@ -121,8 +121,7 @@ def sync_detailed(
     credentials or allowlist).
 
      Database apps in the Space (engine, status, host/port, database name, external flag, linked apps; no
-    credentials or allowlist). Requires the `Databases` permissions and an API key scope per api-
-    design/01 §2.4.
+    credentials or allowlist). Requires the `Databases` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -165,8 +164,7 @@ def sync(
     credentials or allowlist).
 
      Database apps in the Space (engine, status, host/port, database name, external flag, linked apps; no
-    credentials or allowlist). Requires the `Databases` permissions and an API key scope per api-
-    design/01 §2.4.
+    credentials or allowlist). Requires the `Databases` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -203,8 +201,7 @@ async def asyncio_detailed(
     credentials or allowlist).
 
      Database apps in the Space (engine, status, host/port, database name, external flag, linked apps; no
-    credentials or allowlist). Requires the `Databases` permissions and an API key scope per api-
-    design/01 §2.4.
+    credentials or allowlist). Requires the `Databases` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -245,8 +242,7 @@ async def asyncio(
     credentials or allowlist).
 
      Database apps in the Space (engine, status, host/port, database name, external flag, linked apps; no
-    credentials or allowlist). Requires the `Databases` permissions and an API key scope per api-
-    design/01 §2.4.
+    credentials or allowlist). Requires the `Databases` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

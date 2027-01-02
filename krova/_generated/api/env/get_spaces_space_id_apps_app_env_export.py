@@ -143,8 +143,7 @@ def sync_detailed(
     are never read or returned).
 
      Names-only env template export (key names, scope, secret flag and timestamps, empty values; values
-    are never read or returned). Requires the `Env` permissions and an API key scope per api-design/01
-    §2.4.
+    are never read or returned). Requires the `Env` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -192,8 +191,7 @@ def sync(
     are never read or returned).
 
      Names-only env template export (key names, scope, secret flag and timestamps, empty values; values
-    are never read or returned). Requires the `Env` permissions and an API key scope per api-design/01
-    §2.4.
+    are never read or returned). Requires the `Env` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -235,8 +233,7 @@ async def asyncio_detailed(
     are never read or returned).
 
      Names-only env template export (key names, scope, secret flag and timestamps, empty values; values
-    are never read or returned). Requires the `Env` permissions and an API key scope per api-design/01
-    §2.4.
+    are never read or returned). Requires the `Env` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -282,8 +279,7 @@ async def asyncio(
     are never read or returned).
 
      Names-only env template export (key names, scope, secret flag and timestamps, empty values; values
-    are never read or returned). Requires the `Env` permissions and an API key scope per api-design/01
-    §2.4.
+    are never read or returned). Requires the `Env` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

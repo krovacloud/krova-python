@@ -157,7 +157,7 @@ def sync_detailed(
     destination).
 
      Create a backup policy (optional destinationId; default the managed Krova Cloud Storage
-    destination). Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
+    destination). Requires the `Backups` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -205,7 +205,7 @@ def sync(
     destination).
 
      Create a backup policy (optional destinationId; default the managed Krova Cloud Storage
-    destination). Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
+    destination). Requires the `Backups` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -247,7 +247,7 @@ async def asyncio_detailed(
     destination).
 
      Create a backup policy (optional destinationId; default the managed Krova Cloud Storage
-    destination). Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
+    destination). Requires the `Backups` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -293,7 +293,7 @@ async def asyncio(
     destination).
 
      Create a backup policy (optional destinationId; default the managed Krova Cloud Storage
-    destination). Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
+    destination). Requires the `Backups` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

@@ -155,8 +155,7 @@ def sync_detailed(
 ]:
     """Rename or describe a project.
 
-     Rename or describe a project. Requires the `cube` permissions and an API key scope per api-design/01
-    §2.4.
+     Rename or describe a project. Requires the `cube` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -202,8 +201,7 @@ def sync(
 ):
     """Rename or describe a project.
 
-     Rename or describe a project. Requires the `cube` permissions and an API key scope per api-design/01
-    §2.4.
+     Rename or describe a project. Requires the `cube` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -243,8 +241,7 @@ async def asyncio_detailed(
 ]:
     """Rename or describe a project.
 
-     Rename or describe a project. Requires the `cube` permissions and an API key scope per api-design/01
-    §2.4.
+     Rename or describe a project. Requires the `cube` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -288,8 +285,7 @@ async def asyncio(
 ):
     """Rename or describe a project.
 
-     Rename or describe a project. Requires the `cube` permissions and an API key scope per api-design/01
-    §2.4.
+     Rename or describe a project. Requires the `cube` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

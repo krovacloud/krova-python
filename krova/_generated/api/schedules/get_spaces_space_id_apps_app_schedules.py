@@ -122,8 +122,7 @@ def sync_detailed(
 ]:
     """List service schedules.
 
-     List service schedules. Requires the `Schedules` permissions and an API key scope per api-design/01
-    §2.4.
+     List service schedules. Requires the `Schedules` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -164,8 +163,7 @@ def sync(
 ):
     """List service schedules.
 
-     List service schedules. Requires the `Schedules` permissions and an API key scope per api-design/01
-    §2.4.
+     List service schedules. Requires the `Schedules` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -200,8 +198,7 @@ async def asyncio_detailed(
 ]:
     """List service schedules.
 
-     List service schedules. Requires the `Schedules` permissions and an API key scope per api-design/01
-    §2.4.
+     List service schedules. Requires the `Schedules` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -240,8 +237,7 @@ async def asyncio(
 ):
     """List service schedules.
 
-     List service schedules. Requires the `Schedules` permissions and an API key scope per api-design/01
-    §2.4.
+     List service schedules. Requires the `Schedules` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

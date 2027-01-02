@@ -149,7 +149,7 @@ def sync_detailed(
     takes `archiveKey`, `filename`, `bytes`, `sha256` and optional `contentType` and `build` (archiveKey
     comes from the console upload flow; there is no public v1 presign upload route). Database apps use
     `kind: \"database\"` with `engine`; compose apps use `source.type: \"compose\"` or `compose` YAML.
-    Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Apps` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -199,7 +199,7 @@ def sync(
     takes `archiveKey`, `filename`, `bytes`, `sha256` and optional `contentType` and `build` (archiveKey
     comes from the console upload flow; there is no public v1 presign upload route). Database apps use
     `kind: \"database\"` with `engine`; compose apps use `source.type: \"compose\"` or `compose` YAML.
-    Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Apps` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -243,7 +243,7 @@ async def asyncio_detailed(
     takes `archiveKey`, `filename`, `bytes`, `sha256` and optional `contentType` and `build` (archiveKey
     comes from the console upload flow; there is no public v1 presign upload route). Database apps use
     `kind: \"database\"` with `engine`; compose apps use `source.type: \"compose\"` or `compose` YAML.
-    Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Apps` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -291,7 +291,7 @@ async def asyncio(
     takes `archiveKey`, `filename`, `bytes`, `sha256` and optional `contentType` and `build` (archiveKey
     comes from the console upload flow; there is no public v1 presign upload route). Database apps use
     `kind: \"database\"` with `engine`; compose apps use `source.type: \"compose\"` or `compose` YAML.
-    Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Apps` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

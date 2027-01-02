@@ -13,13 +13,15 @@ T = TypeVar("T", bound="PricingPlanLimits")
 class PricingPlanLimits:
     """What the plan gives a space: the snapshot features. A plan sets no limit on how many Cubes run and no Cube size of
     its own: a Sandbox is sized by the Sandbox Pool (see `pool.perCubeMaxCap`) and a Cube with a monthly price is one of
-    `cubeSizes`. `maxVcpus` and `maxRamMb` are the largest Cube any plan can run, the same on every plan. A null limit
-    has no cap.
+    `cubeSizes`. `maxVcpus` and `maxRamMb` are the largest Cube any plan can run, the same on every plan. `maxDiskGb` is
+    the per-Cube default disk (`100` GB) that a per-space override can raise up to the `500` GB per-workspace maximum. A
+    null limit has no cap.
 
         Attributes:
             auto_snapshot_cadence_hours (int | None):
-            max_disk_gb (int): The most disk a Cube can have, in GB: the same on every plan. A Sandbox is capped lower, see
-                `pool.perCubeMaxCap`. Support can raise it for a space.
+            max_disk_gb (int): Disk per Cube in GB: 100 by default on every plan. A per-space override can raise one Cube up
+                to the 500 GB per-workspace maximum and never above it; Support does not exceed 500 GB. A Sandbox is capped
+                lower, see `pool.perCubeMaxCap`.
             max_manual_snapshots_per_cube (int | None):
             max_ram_mb (int): The largest Cube any plan can run, in MB of RAM (32768); no plan caps lower. It is the
                 platform ceiling, not a per-plan limit.

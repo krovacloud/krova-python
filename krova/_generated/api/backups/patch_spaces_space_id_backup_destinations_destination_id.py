@@ -173,8 +173,8 @@ def sync_detailed(
 
      Update a custom backup destination (encryption none|age; switching to age generates and escrows a
     key, switching to none clears it; the managed platform destination is refused with 409
-    backup_destination_managed). Requires the `Backups` permissions and an API key scope per api-
-    design/01 §2.4.
+    backup_destination_managed). Requires the `Backups` permissions and no API key scope (OAuth or
+    dashboard session only; API keys are refused with `forbidden_key_scope`).
 
     Args:
         space_id (str):  Example: space_1.
@@ -224,8 +224,8 @@ def sync(
 
      Update a custom backup destination (encryption none|age; switching to age generates and escrows a
     key, switching to none clears it; the managed platform destination is refused with 409
-    backup_destination_managed). Requires the `Backups` permissions and an API key scope per api-
-    design/01 §2.4.
+    backup_destination_managed). Requires the `Backups` permissions and no API key scope (OAuth or
+    dashboard session only; API keys are refused with `forbidden_key_scope`).
 
     Args:
         space_id (str):  Example: space_1.
@@ -269,8 +269,8 @@ async def asyncio_detailed(
 
      Update a custom backup destination (encryption none|age; switching to age generates and escrows a
     key, switching to none clears it; the managed platform destination is refused with 409
-    backup_destination_managed). Requires the `Backups` permissions and an API key scope per api-
-    design/01 §2.4.
+    backup_destination_managed). Requires the `Backups` permissions and no API key scope (OAuth or
+    dashboard session only; API keys are refused with `forbidden_key_scope`).
 
     Args:
         space_id (str):  Example: space_1.
@@ -318,8 +318,8 @@ async def asyncio(
 
      Update a custom backup destination (encryption none|age; switching to age generates and escrows a
     key, switching to none clears it; the managed platform destination is refused with 409
-    backup_destination_managed). Requires the `Backups` permissions and an API key scope per api-
-    design/01 §2.4.
+    backup_destination_managed). Requires the `Backups` permissions and no API key scope (OAuth or
+    dashboard session only; API keys are refused with `forbidden_key_scope`).
 
     Args:
         space_id (str):  Example: space_1.

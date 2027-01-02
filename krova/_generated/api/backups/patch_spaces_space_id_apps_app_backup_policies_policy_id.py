@@ -173,7 +173,7 @@ def sync_detailed(
     """Update a backup policy (optional destinationId; null or empty resets to Krova Cloud Storage).
 
      Update a backup policy (optional destinationId; null or empty resets to Krova Cloud Storage).
-    Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Backups` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -223,7 +223,7 @@ def sync(
     """Update a backup policy (optional destinationId; null or empty resets to Krova Cloud Storage).
 
      Update a backup policy (optional destinationId; null or empty resets to Krova Cloud Storage).
-    Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Backups` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -267,7 +267,7 @@ async def asyncio_detailed(
     """Update a backup policy (optional destinationId; null or empty resets to Krova Cloud Storage).
 
      Update a backup policy (optional destinationId; null or empty resets to Krova Cloud Storage).
-    Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Backups` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -315,7 +315,7 @@ async def asyncio(
     """Update a backup policy (optional destinationId; null or empty resets to Krova Cloud Storage).
 
      Update a backup policy (optional destinationId; null or empty resets to Krova Cloud Storage).
-    Requires the `Backups` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Backups` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

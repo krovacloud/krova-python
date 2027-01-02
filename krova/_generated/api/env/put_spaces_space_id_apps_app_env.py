@@ -152,7 +152,7 @@ def sync_detailed(
     """Merge-only env write (set/unset, secret and scope flags); values are never echoed.
 
      Merge-only env write (set/unset, secret and scope flags); values are never echoed. Requires the
-    `Env` permissions and an API key scope per api-design/01 §2.4.
+    `Env` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -202,7 +202,7 @@ def sync(
     """Merge-only env write (set/unset, secret and scope flags); values are never echoed.
 
      Merge-only env write (set/unset, secret and scope flags); values are never echoed. Requires the
-    `Env` permissions and an API key scope per api-design/01 §2.4.
+    `Env` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -246,7 +246,7 @@ async def asyncio_detailed(
     """Merge-only env write (set/unset, secret and scope flags); values are never echoed.
 
      Merge-only env write (set/unset, secret and scope flags); values are never echoed. Requires the
-    `Env` permissions and an API key scope per api-design/01 §2.4.
+    `Env` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -294,7 +294,7 @@ async def asyncio(
     """Merge-only env write (set/unset, secret and scope flags); values are never echoed.
 
      Merge-only env write (set/unset, secret and scope flags); values are never echoed. Requires the
-    `Env` permissions and an API key scope per api-design/01 §2.4.
+    `Env` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

@@ -148,7 +148,7 @@ def sync_detailed(
     cap).
 
      Runtime log page (structured lines with timestamps and streams; poll, no stream; 100k character
-    cap). Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+    cap). Requires the `Apps` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -212,7 +212,7 @@ def sync(
     cap).
 
      Runtime log page (structured lines with timestamps and streams; poll, no stream; 100k character
-    cap). Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+    cap). Requires the `Apps` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -270,7 +270,7 @@ async def asyncio_detailed(
     cap).
 
      Runtime log page (structured lines with timestamps and streams; poll, no stream; 100k character
-    cap). Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+    cap). Requires the `Apps` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -332,7 +332,7 @@ async def asyncio(
     cap).
 
      Runtime log page (structured lines with timestamps and streams; poll, no stream; 100k character
-    cap). Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+    cap). Requires the `Apps` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

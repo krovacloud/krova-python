@@ -73,11 +73,11 @@ _RETRY_DELAYS = (0.5, 1.5)
 
 
 # The ranges the API accepts for an imported Cube (``config/platform.ts`` in krova-cloud): vCPUs
-# 1 to 32; RAM 1024 to 131072 MB in steps of 1024; disk 5 to 64000 GB in steps of 5. The API stays
+# 1 to 32; RAM 1024 to 131072 MB in steps of 1024; disk 5 to 500 GB in steps of 5. The API stays
 # the authority; these only catch a typo before an upload or a call.
 _CPU_RANGE = (1, 32, 1)
 _RAM_MB_RANGE = (1024, 131_072, 1024)
-_DISK_GB_RANGE = (5, 64_000, 5)
+_DISK_GB_RANGE = (5, 500, 5)
 
 
 def _check_range(name: str, value: int, low_high_step: tuple[int, int, int]) -> None:

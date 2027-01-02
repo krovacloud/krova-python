@@ -121,8 +121,7 @@ def sync_detailed(
     isDefault true, managed true).
 
      List backup destinations, starting with the managed Krova Cloud Storage destination (kind platform,
-    isDefault true, managed true). Requires the `Backups` permissions and an API key scope per api-
-    design/01 §2.4.
+    isDefault true, managed true). Requires the `Backups` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -162,8 +161,7 @@ def sync(
     isDefault true, managed true).
 
      List backup destinations, starting with the managed Krova Cloud Storage destination (kind platform,
-    isDefault true, managed true). Requires the `Backups` permissions and an API key scope per api-
-    design/01 §2.4.
+    isDefault true, managed true). Requires the `Backups` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -197,8 +195,7 @@ async def asyncio_detailed(
     isDefault true, managed true).
 
      List backup destinations, starting with the managed Krova Cloud Storage destination (kind platform,
-    isDefault true, managed true). Requires the `Backups` permissions and an API key scope per api-
-    design/01 §2.4.
+    isDefault true, managed true). Requires the `Backups` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -236,8 +233,7 @@ async def asyncio(
     isDefault true, managed true).
 
      List backup destinations, starting with the managed Krova Cloud Storage destination (kind platform,
-    isDefault true, managed true). Requires the `Backups` permissions and an API key scope per api-
-    design/01 §2.4.
+    isDefault true, managed true). Requires the `Backups` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

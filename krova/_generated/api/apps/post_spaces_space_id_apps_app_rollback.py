@@ -155,8 +155,8 @@ def sync_detailed(
 ]:
     """Redeploy a prior succeeded deployment (confirm: true).
 
-     Redeploy a prior succeeded deployment (confirm: true). Requires the `Apps` permissions and an API
-    key scope per api-design/01 §2.4.
+     Redeploy a prior succeeded deployment (confirm: true). Requires the `Apps` permissions and API key
+    scope `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -202,8 +202,8 @@ def sync(
 ):
     """Redeploy a prior succeeded deployment (confirm: true).
 
-     Redeploy a prior succeeded deployment (confirm: true). Requires the `Apps` permissions and an API
-    key scope per api-design/01 §2.4.
+     Redeploy a prior succeeded deployment (confirm: true). Requires the `Apps` permissions and API key
+    scope `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -243,8 +243,8 @@ async def asyncio_detailed(
 ]:
     """Redeploy a prior succeeded deployment (confirm: true).
 
-     Redeploy a prior succeeded deployment (confirm: true). Requires the `Apps` permissions and an API
-    key scope per api-design/01 §2.4.
+     Redeploy a prior succeeded deployment (confirm: true). Requires the `Apps` permissions and API key
+    scope `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -288,8 +288,8 @@ async def asyncio(
 ):
     """Redeploy a prior succeeded deployment (confirm: true).
 
-     Redeploy a prior succeeded deployment (confirm: true). Requires the `Apps` permissions and an API
-    key scope per api-design/01 §2.4.
+     Redeploy a prior succeeded deployment (confirm: true). Requires the `Apps` permissions and API key
+    scope `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.

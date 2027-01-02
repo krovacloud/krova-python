@@ -144,8 +144,7 @@ def sync_detailed(
 ]:
     """List files or mounts in an app.
 
-     List files or mounts in an app. Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+     List files or mounts in an app. Requires the `Apps` permissions and API key scope `apps:files:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -198,8 +197,7 @@ def sync(
 ):
     """List files or mounts in an app.
 
-     List files or mounts in an app. Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+     List files or mounts in an app. Requires the `Apps` permissions and API key scope `apps:files:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -246,8 +244,7 @@ async def asyncio_detailed(
 ]:
     """List files or mounts in an app.
 
-     List files or mounts in an app. Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+     List files or mounts in an app. Requires the `Apps` permissions and API key scope `apps:files:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -298,8 +295,7 @@ async def asyncio(
 ):
     """List files or mounts in an app.
 
-     List files or mounts in an app. Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+     List files or mounts in an app. Requires the `Apps` permissions and API key scope `apps:files:read`.
 
     Args:
         space_id (str):  Example: space_1.

@@ -155,8 +155,7 @@ def sync_detailed(
 ]:
     """Deploy / redeploy.
 
-     Deploy / redeploy. Requires the `Deployments` permissions and an API key scope per api-design/01
-    §2.4.
+     Deploy / redeploy. Requires the `Deployments` permissions and API key scope `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -202,8 +201,7 @@ def sync(
 ):
     """Deploy / redeploy.
 
-     Deploy / redeploy. Requires the `Deployments` permissions and an API key scope per api-design/01
-    §2.4.
+     Deploy / redeploy. Requires the `Deployments` permissions and API key scope `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -243,8 +241,7 @@ async def asyncio_detailed(
 ]:
     """Deploy / redeploy.
 
-     Deploy / redeploy. Requires the `Deployments` permissions and an API key scope per api-design/01
-    §2.4.
+     Deploy / redeploy. Requires the `Deployments` permissions and API key scope `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -288,8 +285,7 @@ async def asyncio(
 ):
     """Deploy / redeploy.
 
-     Deploy / redeploy. Requires the `Deployments` permissions and an API key scope per api-design/01
-    §2.4.
+     Deploy / redeploy. Requires the `Deployments` permissions and API key scope `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.

@@ -116,7 +116,7 @@ def sync_detailed(
     only), uncapped accrued `subtotalOverageUsd` (= `cap.usageUsedUsd`), `carriedInUsd` carry-in (sum of
     `overageByResource` + `carriedInUsd` = `subtotalOverageUsd`), cap-clipped billed `cappedOverageUsd`,
     `estimatedTotalUsd` (base + `cappedOverageUsd`) and spend cap. Money fields need billing.view.
-    Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Apps` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -161,7 +161,7 @@ def sync(
     only), uncapped accrued `subtotalOverageUsd` (= `cap.usageUsedUsd`), `carriedInUsd` carry-in (sum of
     `overageByResource` + `carriedInUsd` = `subtotalOverageUsd`), cap-clipped billed `cappedOverageUsd`,
     `estimatedTotalUsd` (base + `cappedOverageUsd`) and spend cap. Money fields need billing.view.
-    Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Apps` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -200,7 +200,7 @@ async def asyncio_detailed(
     only), uncapped accrued `subtotalOverageUsd` (= `cap.usageUsedUsd`), `carriedInUsd` carry-in (sum of
     `overageByResource` + `carriedInUsd` = `subtotalOverageUsd`), cap-clipped billed `cappedOverageUsd`,
     `estimatedTotalUsd` (base + `cappedOverageUsd`) and spend cap. Money fields need billing.view.
-    Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Apps` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -243,7 +243,7 @@ async def asyncio(
     only), uncapped accrued `subtotalOverageUsd` (= `cap.usageUsedUsd`), `carriedInUsd` carry-in (sum of
     `overageByResource` + `carriedInUsd` = `subtotalOverageUsd`), cap-clipped billed `cappedOverageUsd`,
     `estimatedTotalUsd` (base + `cappedOverageUsd`) and spend cap. Money fields need billing.view.
-    Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Apps` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

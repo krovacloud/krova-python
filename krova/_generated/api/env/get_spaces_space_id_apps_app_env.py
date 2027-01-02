@@ -112,8 +112,8 @@ def sync_detailed(
 ]:
     """Env key names with secret flags, scope and timestamps only.
 
-     Env key names with secret flags, scope and timestamps only. Requires the `Env` permissions and an
-    API key scope per api-design/01 §2.4.
+     Env key names with secret flags, scope and timestamps only. Requires the `Env` permissions and API
+    key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -154,8 +154,8 @@ def sync(
 ):
     """Env key names with secret flags, scope and timestamps only.
 
-     Env key names with secret flags, scope and timestamps only. Requires the `Env` permissions and an
-    API key scope per api-design/01 §2.4.
+     Env key names with secret flags, scope and timestamps only. Requires the `Env` permissions and API
+    key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -190,8 +190,8 @@ async def asyncio_detailed(
 ]:
     """Env key names with secret flags, scope and timestamps only.
 
-     Env key names with secret flags, scope and timestamps only. Requires the `Env` permissions and an
-    API key scope per api-design/01 §2.4.
+     Env key names with secret flags, scope and timestamps only. Requires the `Env` permissions and API
+    key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -230,8 +230,8 @@ async def asyncio(
 ):
     """Env key names with secret flags, scope and timestamps only.
 
-     Env key names with secret flags, scope and timestamps only. Requires the `Env` permissions and an
-    API key scope per api-design/01 §2.4.
+     Env key names with secret flags, scope and timestamps only. Requires the `Env` permissions and API
+    key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

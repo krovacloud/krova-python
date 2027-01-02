@@ -153,7 +153,7 @@ def sync_detailed(
     """Toggle usage-based scaling and/or its cap (session/OAuth only).
 
      Toggle usage-based scaling and/or its cap (session/OAuth only). Requires the `Cube` permissions and
-    an API key scope per api-design/01 §2.4.
+    scope `dashboard_session` (dashboard session or OAuth only; API keys are refused).
 
     Args:
         space_id (str):  Example: space_1.
@@ -197,7 +197,7 @@ def sync(
     """Toggle usage-based scaling and/or its cap (session/OAuth only).
 
      Toggle usage-based scaling and/or its cap (session/OAuth only). Requires the `Cube` permissions and
-    an API key scope per api-design/01 §2.4.
+    scope `dashboard_session` (dashboard session or OAuth only; API keys are refused).
 
     Args:
         space_id (str):  Example: space_1.
@@ -235,7 +235,7 @@ async def asyncio_detailed(
     """Toggle usage-based scaling and/or its cap (session/OAuth only).
 
      Toggle usage-based scaling and/or its cap (session/OAuth only). Requires the `Cube` permissions and
-    an API key scope per api-design/01 §2.4.
+    scope `dashboard_session` (dashboard session or OAuth only; API keys are refused).
 
     Args:
         space_id (str):  Example: space_1.
@@ -277,7 +277,7 @@ async def asyncio(
     """Toggle usage-based scaling and/or its cap (session/OAuth only).
 
      Toggle usage-based scaling and/or its cap (session/OAuth only). Requires the `Cube` permissions and
-    an API key scope per api-design/01 §2.4.
+    scope `dashboard_session` (dashboard session or OAuth only; API keys are refused).
 
     Args:
         space_id (str):  Example: space_1.

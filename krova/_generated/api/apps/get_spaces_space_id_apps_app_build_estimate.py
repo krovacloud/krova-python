@@ -124,8 +124,7 @@ def sync_detailed(
     40 GB lease; never blocks in P0).
 
      Build memory estimate for the app's repository (versioned table, 6 GB build budget, 4 vCPU / 8 GiB /
-    40 GB lease; never blocks in P0). Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+    40 GB lease; never blocks in P0). Requires the `Apps` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -168,8 +167,7 @@ def sync(
     40 GB lease; never blocks in P0).
 
      Build memory estimate for the app's repository (versioned table, 6 GB build budget, 4 vCPU / 8 GiB /
-    40 GB lease; never blocks in P0). Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+    40 GB lease; never blocks in P0). Requires the `Apps` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -206,8 +204,7 @@ async def asyncio_detailed(
     40 GB lease; never blocks in P0).
 
      Build memory estimate for the app's repository (versioned table, 6 GB build budget, 4 vCPU / 8 GiB /
-    40 GB lease; never blocks in P0). Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+    40 GB lease; never blocks in P0). Requires the `Apps` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -248,8 +245,7 @@ async def asyncio(
     40 GB lease; never blocks in P0).
 
      Build memory estimate for the app's repository (versioned table, 6 GB build budget, 4 vCPU / 8 GiB /
-    40 GB lease; never blocks in P0). Requires the `Apps` permissions and an API key scope per api-
-    design/01 §2.4.
+    40 GB lease; never blocks in P0). Requires the `Apps` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

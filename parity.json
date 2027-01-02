@@ -486,6 +486,7 @@
     "method": "apps.remove_domain",
     "headers": { "Idempotency-Key": "idempotency_key" }
   },
+  "GET /spaces/{spaceId}/apps/{app}/domains/{domainId}/records": { "skip": "App domain DNS records are not wrapped in this SDK change; reach them through the raw generated client." },
   "POST /spaces/{spaceId}/apps/{app}/domains/{domainId}/verify": {
     "method": "apps.verify_domain",
     "headers": { "Idempotency-Key": "idempotency_key" }

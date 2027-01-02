@@ -172,7 +172,7 @@ def sync_detailed(
 ]:
     """Delete a schedule.
 
-     Delete a schedule. Requires the `Schedules` permissions and an API key scope per api-design/01 §2.4.
+     Delete a schedule. Requires the `Schedules` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -221,7 +221,7 @@ def sync(
 ):
     """Delete a schedule.
 
-     Delete a schedule. Requires the `Schedules` permissions and an API key scope per api-design/01 §2.4.
+     Delete a schedule. Requires the `Schedules` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -264,7 +264,7 @@ async def asyncio_detailed(
 ]:
     """Delete a schedule.
 
-     Delete a schedule. Requires the `Schedules` permissions and an API key scope per api-design/01 §2.4.
+     Delete a schedule. Requires the `Schedules` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -311,7 +311,7 @@ async def asyncio(
 ):
     """Delete a schedule.
 
-     Delete a schedule. Requires the `Schedules` permissions and an API key scope per api-design/01 §2.4.
+     Delete a schedule. Requires the `Schedules` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

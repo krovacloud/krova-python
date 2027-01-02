@@ -157,7 +157,7 @@ def sync_detailed(
     """Deployment log page (build and deploy stages with timestamps; poll until done; 100k character cap).
 
      Deployment log page (build and deploy stages with timestamps; poll until done; 100k character cap).
-    Requires the `Deployments` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Deployments` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -220,7 +220,7 @@ def sync(
     """Deployment log page (build and deploy stages with timestamps; poll until done; 100k character cap).
 
      Deployment log page (build and deploy stages with timestamps; poll until done; 100k character cap).
-    Requires the `Deployments` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Deployments` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -277,7 +277,7 @@ async def asyncio_detailed(
     """Deployment log page (build and deploy stages with timestamps; poll until done; 100k character cap).
 
      Deployment log page (build and deploy stages with timestamps; poll until done; 100k character cap).
-    Requires the `Deployments` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Deployments` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -338,7 +338,7 @@ async def asyncio(
     """Deployment log page (build and deploy stages with timestamps; poll until done; 100k character cap).
 
      Deployment log page (build and deploy stages with timestamps; poll until done; 100k character cap).
-    Requires the `Deployments` permissions and an API key scope per api-design/01 §2.4.
+    Requires the `Deployments` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

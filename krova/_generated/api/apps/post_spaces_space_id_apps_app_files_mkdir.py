@@ -155,7 +155,7 @@ def sync_detailed(
 ]:
     """Create a folder.
 
-     Create a folder. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+     Create a folder. Requires the `Apps` permissions and API key scope `apps:files:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -201,7 +201,7 @@ def sync(
 ):
     """Create a folder.
 
-     Create a folder. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+     Create a folder. Requires the `Apps` permissions and API key scope `apps:files:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -241,7 +241,7 @@ async def asyncio_detailed(
 ]:
     """Create a folder.
 
-     Create a folder. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+     Create a folder. Requires the `Apps` permissions and API key scope `apps:files:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -285,7 +285,7 @@ async def asyncio(
 ):
     """Create a folder.
 
-     Create a folder. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+     Create a folder. Requires the `Apps` permissions and API key scope `apps:files:write`.
 
     Args:
         space_id (str):  Example: space_1.

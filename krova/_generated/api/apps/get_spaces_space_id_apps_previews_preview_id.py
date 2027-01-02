@@ -122,7 +122,7 @@ def sync_detailed(
 ]:
     """Preview detail.
 
-     Preview detail. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+     Preview detail. Requires the `Apps` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -163,7 +163,7 @@ def sync(
 ):
     """Preview detail.
 
-     Preview detail. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+     Preview detail. Requires the `Apps` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -198,7 +198,7 @@ async def asyncio_detailed(
 ]:
     """Preview detail.
 
-     Preview detail. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+     Preview detail. Requires the `Apps` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -237,7 +237,7 @@ async def asyncio(
 ):
     """Preview detail.
 
-     Preview detail. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+     Preview detail. Requires the `Apps` permissions and API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

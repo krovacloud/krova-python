@@ -119,8 +119,8 @@ def sync_detailed(
 ]:
     """Search public Krova docs (top 3 title/url/snippet hits).
 
-     Search public Krova docs (top 3 title/url/snippet hits). Requires the `Workspace` permissions and an
-    API key scope per api-design/01 §2.4.
+     Search public Krova docs (top 3 title/url/snippet hits). Requires the `Workspace` permissions and
+    API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -161,8 +161,8 @@ def sync(
 ):
     """Search public Krova docs (top 3 title/url/snippet hits).
 
-     Search public Krova docs (top 3 title/url/snippet hits). Requires the `Workspace` permissions and an
-    API key scope per api-design/01 §2.4.
+     Search public Krova docs (top 3 title/url/snippet hits). Requires the `Workspace` permissions and
+    API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -197,8 +197,8 @@ async def asyncio_detailed(
 ]:
     """Search public Krova docs (top 3 title/url/snippet hits).
 
-     Search public Krova docs (top 3 title/url/snippet hits). Requires the `Workspace` permissions and an
-    API key scope per api-design/01 §2.4.
+     Search public Krova docs (top 3 title/url/snippet hits). Requires the `Workspace` permissions and
+    API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -237,8 +237,8 @@ async def asyncio(
 ):
     """Search public Krova docs (top 3 title/url/snippet hits).
 
-     Search public Krova docs (top 3 title/url/snippet hits). Requires the `Workspace` permissions and an
-    API key scope per api-design/01 §2.4.
+     Search public Krova docs (top 3 title/url/snippet hits). Requires the `Workspace` permissions and
+    API key scope `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

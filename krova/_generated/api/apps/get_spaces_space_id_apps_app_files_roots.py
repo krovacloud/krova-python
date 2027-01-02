@@ -122,7 +122,7 @@ def sync_detailed(
 ]:
     """List file roots.
 
-     List file roots. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+     List file roots. Requires the `Apps` permissions and API key scope `apps:files:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -163,7 +163,7 @@ def sync(
 ):
     """List file roots.
 
-     List file roots. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+     List file roots. Requires the `Apps` permissions and API key scope `apps:files:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -198,7 +198,7 @@ async def asyncio_detailed(
 ]:
     """List file roots.
 
-     List file roots. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+     List file roots. Requires the `Apps` permissions and API key scope `apps:files:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -237,7 +237,7 @@ async def asyncio(
 ):
     """List file roots.
 
-     List file roots. Requires the `Apps` permissions and an API key scope per api-design/01 §2.4.
+     List file roots. Requires the `Apps` permissions and API key scope `apps:files:read`.
 
     Args:
         space_id (str):  Example: space_1.

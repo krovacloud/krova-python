@@ -172,7 +172,7 @@ def sync_detailed(
 ]:
     """Update a schedule.
 
-     Update a schedule. Requires the `Schedules` permissions and an API key scope per api-design/01 §2.4.
+     Update a schedule. Requires the `Schedules` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -221,7 +221,7 @@ def sync(
 ):
     """Update a schedule.
 
-     Update a schedule. Requires the `Schedules` permissions and an API key scope per api-design/01 §2.4.
+     Update a schedule. Requires the `Schedules` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -264,7 +264,7 @@ async def asyncio_detailed(
 ]:
     """Update a schedule.
 
-     Update a schedule. Requires the `Schedules` permissions and an API key scope per api-design/01 §2.4.
+     Update a schedule. Requires the `Schedules` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -311,7 +311,7 @@ async def asyncio(
 ):
     """Update a schedule.
 
-     Update a schedule. Requires the `Schedules` permissions and an API key scope per api-design/01 §2.4.
+     Update a schedule. Requires the `Schedules` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

@@ -169,8 +169,8 @@ def sync_detailed(
 ]:
     """Cancel a queued or running deployment.
 
-     Cancel a queued or running deployment. Requires the `Deployments` permissions and an API key scope
-    per api-design/01 §2.4.
+     Cancel a queued or running deployment. Requires the `Deployments` permissions and API key scope
+    `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -216,8 +216,8 @@ def sync(
 ):
     """Cancel a queued or running deployment.
 
-     Cancel a queued or running deployment. Requires the `Deployments` permissions and an API key scope
-    per api-design/01 §2.4.
+     Cancel a queued or running deployment. Requires the `Deployments` permissions and API key scope
+    `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -257,8 +257,8 @@ async def asyncio_detailed(
 ]:
     """Cancel a queued or running deployment.
 
-     Cancel a queued or running deployment. Requires the `Deployments` permissions and an API key scope
-    per api-design/01 §2.4.
+     Cancel a queued or running deployment. Requires the `Deployments` permissions and API key scope
+    `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -302,8 +302,8 @@ async def asyncio(
 ):
     """Cancel a queued or running deployment.
 
-     Cancel a queued or running deployment. Requires the `Deployments` permissions and an API key scope
-    per api-design/01 §2.4.
+     Cancel a queued or running deployment. Requires the `Deployments` permissions and API key scope
+    `apps:deploy`.
 
     Args:
         space_id (str):  Example: space_1.

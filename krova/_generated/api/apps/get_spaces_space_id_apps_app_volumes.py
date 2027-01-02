@@ -122,8 +122,8 @@ def sync_detailed(
 ]:
     """List an app's named volumes with backup pointers.
 
-     List an app's named volumes with backup pointers. Requires the `Apps` permissions and an API key
-    scope per api-design/01 §2.4.
+     List an app's named volumes with backup pointers. Requires the `Apps` permissions and API key scope
+    `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -164,8 +164,8 @@ def sync(
 ):
     """List an app's named volumes with backup pointers.
 
-     List an app's named volumes with backup pointers. Requires the `Apps` permissions and an API key
-    scope per api-design/01 §2.4.
+     List an app's named volumes with backup pointers. Requires the `Apps` permissions and API key scope
+    `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -200,8 +200,8 @@ async def asyncio_detailed(
 ]:
     """List an app's named volumes with backup pointers.
 
-     List an app's named volumes with backup pointers. Requires the `Apps` permissions and an API key
-    scope per api-design/01 §2.4.
+     List an app's named volumes with backup pointers. Requires the `Apps` permissions and API key scope
+    `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -240,8 +240,8 @@ async def asyncio(
 ):
     """List an app's named volumes with backup pointers.
 
-     List an app's named volumes with backup pointers. Requires the `Apps` permissions and an API key
-    scope per api-design/01 §2.4.
+     List an app's named volumes with backup pointers. Requires the `Apps` permissions and API key scope
+    `apps:read`.
 
     Args:
         space_id (str):  Example: space_1.

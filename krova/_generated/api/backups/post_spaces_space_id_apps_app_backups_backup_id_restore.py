@@ -174,8 +174,7 @@ def sync_detailed(
     stops if that safety copy fails.
 
      Restore a backup (confirm: restore). A safety backup of the current data is taken first; the restore
-    stops if that safety copy fails. Requires the `Backups` permissions and an API key scope per api-
-    design/01 §2.4.
+    stops if that safety copy fails. Requires the `Backups` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -226,8 +225,7 @@ def sync(
     stops if that safety copy fails.
 
      Restore a backup (confirm: restore). A safety backup of the current data is taken first; the restore
-    stops if that safety copy fails. Requires the `Backups` permissions and an API key scope per api-
-    design/01 §2.4.
+    stops if that safety copy fails. Requires the `Backups` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -272,8 +270,7 @@ async def asyncio_detailed(
     stops if that safety copy fails.
 
      Restore a backup (confirm: restore). A safety backup of the current data is taken first; the restore
-    stops if that safety copy fails. Requires the `Backups` permissions and an API key scope per api-
-    design/01 §2.4.
+    stops if that safety copy fails. Requires the `Backups` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -322,8 +319,7 @@ async def asyncio(
     stops if that safety copy fails.
 
      Restore a backup (confirm: restore). A safety backup of the current data is taken first; the restore
-    stops if that safety copy fails. Requires the `Backups` permissions and an API key scope per api-
-    design/01 §2.4.
+    stops if that safety copy fails. Requires the `Backups` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

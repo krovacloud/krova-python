@@ -156,8 +156,8 @@ def sync_detailed(
 
      Create a custom S3-compatible backup destination (secrets never returned; encryption none|age, age
     generates and escrows an age key and returns its fingerprint; the platform destination is created
-    automatically and cannot be created here). Requires the `Backups` permissions and an API key scope
-    per api-design/01 §2.4.
+    automatically and cannot be created here). Requires the `Backups` permissions and no API key scope
+    (OAuth or dashboard session only; API keys are refused with `forbidden_key_scope`).
 
     Args:
         space_id (str):  Example: space_1.
@@ -204,8 +204,8 @@ def sync(
 
      Create a custom S3-compatible backup destination (secrets never returned; encryption none|age, age
     generates and escrows an age key and returns its fingerprint; the platform destination is created
-    automatically and cannot be created here). Requires the `Backups` permissions and an API key scope
-    per api-design/01 §2.4.
+    automatically and cannot be created here). Requires the `Backups` permissions and no API key scope
+    (OAuth or dashboard session only; API keys are refused with `forbidden_key_scope`).
 
     Args:
         space_id (str):  Example: space_1.
@@ -246,8 +246,8 @@ async def asyncio_detailed(
 
      Create a custom S3-compatible backup destination (secrets never returned; encryption none|age, age
     generates and escrows an age key and returns its fingerprint; the platform destination is created
-    automatically and cannot be created here). Requires the `Backups` permissions and an API key scope
-    per api-design/01 §2.4.
+    automatically and cannot be created here). Requires the `Backups` permissions and no API key scope
+    (OAuth or dashboard session only; API keys are refused with `forbidden_key_scope`).
 
     Args:
         space_id (str):  Example: space_1.
@@ -292,8 +292,8 @@ async def asyncio(
 
      Create a custom S3-compatible backup destination (secrets never returned; encryption none|age, age
     generates and escrows an age key and returns its fingerprint; the platform destination is created
-    automatically and cannot be created here). Requires the `Backups` permissions and an API key scope
-    per api-design/01 §2.4.
+    automatically and cannot be created here). Requires the `Backups` permissions and no API key scope
+    (OAuth or dashboard session only; API keys are refused with `forbidden_key_scope`).
 
     Args:
         space_id (str):  Example: space_1.

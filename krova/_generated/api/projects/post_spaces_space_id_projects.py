@@ -138,7 +138,7 @@ def sync_detailed(
 ]:
     """Create a project.
 
-     Create a project. Requires the `cube` permissions and an API key scope per api-design/01 §2.4.
+     Create a project. Requires the `cube` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -181,7 +181,7 @@ def sync(
 ):
     """Create a project.
 
-     Create a project. Requires the `cube` permissions and an API key scope per api-design/01 §2.4.
+     Create a project. Requires the `cube` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -218,7 +218,7 @@ async def asyncio_detailed(
 ]:
     """Create a project.
 
-     Create a project. Requires the `cube` permissions and an API key scope per api-design/01 §2.4.
+     Create a project. Requires the `cube` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -259,7 +259,7 @@ async def asyncio(
 ):
     """Create a project.
 
-     Create a project. Requires the `cube` permissions and an API key scope per api-design/01 §2.4.
+     Create a project. Requires the `cube` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.

@@ -171,8 +171,8 @@ def sync_detailed(
     backup_destination_managed).
 
      Delete a custom backup destination (the managed platform destination is refused with 409
-    backup_destination_managed). Requires the `Backups` permissions and an API key scope per api-
-    design/01 §2.4.
+    backup_destination_managed). Requires the `Backups` permissions and no API key scope (OAuth or
+    dashboard session only; API keys are refused with `forbidden_key_scope`).
 
     Args:
         space_id (str):  Example: space_1.
@@ -220,8 +220,8 @@ def sync(
     backup_destination_managed).
 
      Delete a custom backup destination (the managed platform destination is refused with 409
-    backup_destination_managed). Requires the `Backups` permissions and an API key scope per api-
-    design/01 §2.4.
+    backup_destination_managed). Requires the `Backups` permissions and no API key scope (OAuth or
+    dashboard session only; API keys are refused with `forbidden_key_scope`).
 
     Args:
         space_id (str):  Example: space_1.
@@ -263,8 +263,8 @@ async def asyncio_detailed(
     backup_destination_managed).
 
      Delete a custom backup destination (the managed platform destination is refused with 409
-    backup_destination_managed). Requires the `Backups` permissions and an API key scope per api-
-    design/01 §2.4.
+    backup_destination_managed). Requires the `Backups` permissions and no API key scope (OAuth or
+    dashboard session only; API keys are refused with `forbidden_key_scope`).
 
     Args:
         space_id (str):  Example: space_1.
@@ -310,8 +310,8 @@ async def asyncio(
     backup_destination_managed).
 
      Delete a custom backup destination (the managed platform destination is refused with 409
-    backup_destination_managed). Requires the `Backups` permissions and an API key scope per api-
-    design/01 §2.4.
+    backup_destination_managed). Requires the `Backups` permissions and no API key scope (OAuth or
+    dashboard session only; API keys are refused with `forbidden_key_scope`).
 
     Args:
         space_id (str):  Example: space_1.

@@ -954,6 +954,45 @@ from .get_spaces_space_id_apps_app_deployments_response_404 import (
 from .get_spaces_space_id_apps_app_deployments_response_404_details import (
     GetSpacesSpaceIdAppsAppDeploymentsResponse404Details,
 )
+from .get_spaces_space_id_apps_app_domains_domain_id_records_response_200 import (
+    GetSpacesSpaceIdAppsAppDomainsDomainIdRecordsResponse200,
+)
+from .get_spaces_space_id_apps_app_domains_domain_id_records_response_200_kind import (
+    GetSpacesSpaceIdAppsAppDomainsDomainIdRecordsResponse200Kind,
+)
+from .get_spaces_space_id_apps_app_domains_domain_id_records_response_200_summary import (
+    GetSpacesSpaceIdAppsAppDomainsDomainIdRecordsResponse200Summary,
+)
+from .get_spaces_space_id_apps_app_domains_domain_id_records_response_200_tls import (
+    GetSpacesSpaceIdAppsAppDomainsDomainIdRecordsResponse200Tls,
+)
+from .get_spaces_space_id_apps_app_domains_domain_id_records_response_200_tls_state import (
+    GetSpacesSpaceIdAppsAppDomainsDomainIdRecordsResponse200TlsState,
+)
+from .get_spaces_space_id_apps_app_domains_domain_id_records_response_400 import (
+    GetSpacesSpaceIdAppsAppDomainsDomainIdRecordsResponse400,
+)
+from .get_spaces_space_id_apps_app_domains_domain_id_records_response_400_details import (
+    GetSpacesSpaceIdAppsAppDomainsDomainIdRecordsResponse400Details,
+)
+from .get_spaces_space_id_apps_app_domains_domain_id_records_response_401 import (
+    GetSpacesSpaceIdAppsAppDomainsDomainIdRecordsResponse401,
+)
+from .get_spaces_space_id_apps_app_domains_domain_id_records_response_401_details import (
+    GetSpacesSpaceIdAppsAppDomainsDomainIdRecordsResponse401Details,
+)
+from .get_spaces_space_id_apps_app_domains_domain_id_records_response_403 import (
+    GetSpacesSpaceIdAppsAppDomainsDomainIdRecordsResponse403,
+)
+from .get_spaces_space_id_apps_app_domains_domain_id_records_response_403_details import (
+    GetSpacesSpaceIdAppsAppDomainsDomainIdRecordsResponse403Details,
+)
+from .get_spaces_space_id_apps_app_domains_domain_id_records_response_404 import (
+    GetSpacesSpaceIdAppsAppDomainsDomainIdRecordsResponse404,
+)
+from .get_spaces_space_id_apps_app_domains_domain_id_records_response_404_details import (
+    GetSpacesSpaceIdAppsAppDomainsDomainIdRecordsResponse404Details,
+)
 from .get_spaces_space_id_apps_app_domains_response_200 import (
     GetSpacesSpaceIdAppsAppDomainsResponse200,
 )
@@ -5346,6 +5385,19 @@ __all__ = (
     "GetSpacesSpaceIdAppsAppDeploymentsResponse403Details",
     "GetSpacesSpaceIdAppsAppDeploymentsResponse404",
     "GetSpacesSpaceIdAppsAppDeploymentsResponse404Details",
+    "GetSpacesSpaceIdAppsAppDomainsDomainIdRecordsResponse200",
+    "GetSpacesSpaceIdAppsAppDomainsDomainIdRecordsResponse200Kind",
+    "GetSpacesSpaceIdAppsAppDomainsDomainIdRecordsResponse200Summary",
+    "GetSpacesSpaceIdAppsAppDomainsDomainIdRecordsResponse200Tls",
+    "GetSpacesSpaceIdAppsAppDomainsDomainIdRecordsResponse200TlsState",
+    "GetSpacesSpaceIdAppsAppDomainsDomainIdRecordsResponse400",
+    "GetSpacesSpaceIdAppsAppDomainsDomainIdRecordsResponse400Details",
+    "GetSpacesSpaceIdAppsAppDomainsDomainIdRecordsResponse401",
+    "GetSpacesSpaceIdAppsAppDomainsDomainIdRecordsResponse401Details",
+    "GetSpacesSpaceIdAppsAppDomainsDomainIdRecordsResponse403",
+    "GetSpacesSpaceIdAppsAppDomainsDomainIdRecordsResponse403Details",
+    "GetSpacesSpaceIdAppsAppDomainsDomainIdRecordsResponse404",
+    "GetSpacesSpaceIdAppsAppDomainsDomainIdRecordsResponse404Details",
     "GetSpacesSpaceIdAppsAppDomainsResponse200",
     "GetSpacesSpaceIdAppsAppDomainsResponse400",
     "GetSpacesSpaceIdAppsAppDomainsResponse400Details",

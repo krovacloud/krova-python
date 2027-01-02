@@ -172,8 +172,7 @@ def sync_detailed(
 ]:
     """Run a schedule now.
 
-     Run a schedule now. Requires the `Schedules` permissions and an API key scope per api-design/01
-    §2.4.
+     Run a schedule now. Requires the `Schedules` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -222,8 +221,7 @@ def sync(
 ):
     """Run a schedule now.
 
-     Run a schedule now. Requires the `Schedules` permissions and an API key scope per api-design/01
-    §2.4.
+     Run a schedule now. Requires the `Schedules` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -266,8 +264,7 @@ async def asyncio_detailed(
 ]:
     """Run a schedule now.
 
-     Run a schedule now. Requires the `Schedules` permissions and an API key scope per api-design/01
-    §2.4.
+     Run a schedule now. Requires the `Schedules` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
@@ -314,8 +311,7 @@ async def asyncio(
 ):
     """Run a schedule now.
 
-     Run a schedule now. Requires the `Schedules` permissions and an API key scope per api-design/01
-    §2.4.
+     Run a schedule now. Requires the `Schedules` permissions and API key scope `apps:write`.
 
     Args:
         space_id (str):  Example: space_1.
