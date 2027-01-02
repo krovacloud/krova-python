@@ -19,44 +19,44 @@ T = TypeVar("T", bound="PostSpacesSpaceIdCubesCubeIdMigrateResponse200")
 class PostSpacesSpaceIdCubesCubeIdMigrateResponse200:
     """
     Example:
-        {'cubeId': 'p3k8w1x7ma9s2dhq4vnz6tbe', 'billing': 'monthly', 'monthlyPriceUsd': '12.0000', 'cycleStartedAt':
-            '2026-01-15T00:00:00Z', 'cycleEndsAt': '2026-02-15T00:00:00Z'}
+        {'billing': 'monthly', 'cubeId': 'p3k8w1x7ma9s2dhq4vnz6tbe', 'cycleEndsAt': '2026-02-15T00:00:00Z',
+            'cycleStartedAt': '2026-01-15T00:00:00Z', 'monthlyPriceUsd': '12.0000'}
 
     Attributes:
-        cube_id (str):
         billing (PostSpacesSpaceIdCubesCubeIdMigrateResponse200Billing):
-        monthly_price_usd (str): The flat monthly price in US dollars as a decimal string, e.g. `12.0000`.
-        cycle_started_at (datetime.datetime):
+        cube_id (str):
         cycle_ends_at (datetime.datetime): When the paid month ends and the next charge is taken.
+        cycle_started_at (datetime.datetime):
+        monthly_price_usd (str): The flat monthly price in US dollars as a decimal string, e.g. `12.0000`.
     """
 
-    cube_id: str
     billing: PostSpacesSpaceIdCubesCubeIdMigrateResponse200Billing
-    monthly_price_usd: str
-    cycle_started_at: datetime.datetime
+    cube_id: str
     cycle_ends_at: datetime.datetime
+    cycle_started_at: datetime.datetime
+    monthly_price_usd: str
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        cube_id = self.cube_id
-
         billing = self.billing.value
 
-        monthly_price_usd = self.monthly_price_usd
+        cube_id = self.cube_id
+
+        cycle_ends_at = self.cycle_ends_at.isoformat()
 
         cycle_started_at = self.cycle_started_at.isoformat()
 
-        cycle_ends_at = self.cycle_ends_at.isoformat()
+        monthly_price_usd = self.monthly_price_usd
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "cubeId": cube_id,
                 "billing": billing,
-                "monthlyPriceUsd": monthly_price_usd,
-                "cycleStartedAt": cycle_started_at,
+                "cubeId": cube_id,
                 "cycleEndsAt": cycle_ends_at,
+                "cycleStartedAt": cycle_started_at,
+                "monthlyPriceUsd": monthly_price_usd,
             }
         )
 
@@ -65,24 +65,24 @@ class PostSpacesSpaceIdCubesCubeIdMigrateResponse200:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        cube_id = d.pop("cubeId")
-
         billing = PostSpacesSpaceIdCubesCubeIdMigrateResponse200Billing(
             d.pop("billing")
         )
 
-        monthly_price_usd = d.pop("monthlyPriceUsd")
-
-        cycle_started_at = isoparse(d.pop("cycleStartedAt"))
+        cube_id = d.pop("cubeId")
 
         cycle_ends_at = isoparse(d.pop("cycleEndsAt"))
 
+        cycle_started_at = isoparse(d.pop("cycleStartedAt"))
+
+        monthly_price_usd = d.pop("monthlyPriceUsd")
+
         post_spaces_space_id_cubes_cube_id_migrate_response_200 = cls(
-            cube_id=cube_id,
             billing=billing,
-            monthly_price_usd=monthly_price_usd,
-            cycle_started_at=cycle_started_at,
+            cube_id=cube_id,
             cycle_ends_at=cycle_ends_at,
+            cycle_started_at=cycle_started_at,
+            monthly_price_usd=monthly_price_usd,
         )
 
         post_spaces_space_id_cubes_cube_id_migrate_response_200.additional_properties = d

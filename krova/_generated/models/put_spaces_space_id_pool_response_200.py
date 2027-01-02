@@ -26,31 +26,29 @@ T = TypeVar("T", bound="PutSpacesSpaceIdPoolResponse200")
 class PutSpacesSpaceIdPoolResponse200:
     """
     Attributes:
-        status (PutSpacesSpaceIdPoolResponse200Status):
         pool (None | PutSpacesSpaceIdPoolResponse200PoolType0):
+        status (PutSpacesSpaceIdPoolResponse200Status):
         charged_usd (float | Unset):  Example: 13.
+        effective_at (str | Unset):  Example: 2026-02-15T00:00:00Z.
+        from_card_usd (float | Unset):
         from_plan_credit_usd (float | Unset):  Example: 13.
         from_wallet_usd (float | Unset):
-        from_card_usd (float | Unset):
         kind (PutSpacesSpaceIdPoolResponse200Kind | Unset):
-        effective_at (str | Unset):  Example: 2026-02-15T00:00:00Z.
     """
 
-    status: PutSpacesSpaceIdPoolResponse200Status
     pool: None | PutSpacesSpaceIdPoolResponse200PoolType0
+    status: PutSpacesSpaceIdPoolResponse200Status
     charged_usd: float | Unset = UNSET
+    effective_at: str | Unset = UNSET
+    from_card_usd: float | Unset = UNSET
     from_plan_credit_usd: float | Unset = UNSET
     from_wallet_usd: float | Unset = UNSET
-    from_card_usd: float | Unset = UNSET
     kind: PutSpacesSpaceIdPoolResponse200Kind | Unset = UNSET
-    effective_at: str | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.put_spaces_space_id_pool_response_200_pool_type_0 import (
             PutSpacesSpaceIdPoolResponse200PoolType0,
         )
-
-        status = self.status.value
 
         pool: dict[str, Any] | None
         if isinstance(self.pool, PutSpacesSpaceIdPoolResponse200PoolType0):
@@ -58,40 +56,42 @@ class PutSpacesSpaceIdPoolResponse200:
         else:
             pool = self.pool
 
+        status = self.status.value
+
         charged_usd = self.charged_usd
+
+        effective_at = self.effective_at
+
+        from_card_usd = self.from_card_usd
 
         from_plan_credit_usd = self.from_plan_credit_usd
 
         from_wallet_usd = self.from_wallet_usd
 
-        from_card_usd = self.from_card_usd
-
         kind: str | Unset = UNSET
         if not isinstance(self.kind, Unset):
             kind = self.kind.value
-
-        effective_at = self.effective_at
 
         field_dict: dict[str, Any] = {}
 
         field_dict.update(
             {
-                "status": status,
                 "pool": pool,
+                "status": status,
             }
         )
         if charged_usd is not UNSET:
             field_dict["chargedUsd"] = charged_usd
+        if effective_at is not UNSET:
+            field_dict["effectiveAt"] = effective_at
+        if from_card_usd is not UNSET:
+            field_dict["fromCardUsd"] = from_card_usd
         if from_plan_credit_usd is not UNSET:
             field_dict["fromPlanCreditUsd"] = from_plan_credit_usd
         if from_wallet_usd is not UNSET:
             field_dict["fromWalletUsd"] = from_wallet_usd
-        if from_card_usd is not UNSET:
-            field_dict["fromCardUsd"] = from_card_usd
         if kind is not UNSET:
             field_dict["kind"] = kind
-        if effective_at is not UNSET:
-            field_dict["effectiveAt"] = effective_at
 
         return field_dict
 
@@ -102,7 +102,6 @@ class PutSpacesSpaceIdPoolResponse200:
         )
 
         d = dict(src_dict)
-        status = PutSpacesSpaceIdPoolResponse200Status(d.pop("status"))
 
         def _parse_pool(
             data: object,
@@ -121,13 +120,17 @@ class PutSpacesSpaceIdPoolResponse200:
 
         pool = _parse_pool(d.pop("pool"))
 
+        status = PutSpacesSpaceIdPoolResponse200Status(d.pop("status"))
+
         charged_usd = d.pop("chargedUsd", UNSET)
+
+        effective_at = d.pop("effectiveAt", UNSET)
+
+        from_card_usd = d.pop("fromCardUsd", UNSET)
 
         from_plan_credit_usd = d.pop("fromPlanCreditUsd", UNSET)
 
         from_wallet_usd = d.pop("fromWalletUsd", UNSET)
-
-        from_card_usd = d.pop("fromCardUsd", UNSET)
 
         _kind = d.pop("kind", UNSET)
         kind: PutSpacesSpaceIdPoolResponse200Kind | Unset
@@ -136,17 +139,15 @@ class PutSpacesSpaceIdPoolResponse200:
         else:
             kind = PutSpacesSpaceIdPoolResponse200Kind(_kind)
 
-        effective_at = d.pop("effectiveAt", UNSET)
-
         put_spaces_space_id_pool_response_200 = cls(
-            status=status,
             pool=pool,
+            status=status,
             charged_usd=charged_usd,
+            effective_at=effective_at,
+            from_card_usd=from_card_usd,
             from_plan_credit_usd=from_plan_credit_usd,
             from_wallet_usd=from_wallet_usd,
-            from_card_usd=from_card_usd,
             kind=kind,
-            effective_at=effective_at,
         )
 
         return put_spaces_space_id_pool_response_200

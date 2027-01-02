@@ -29,47 +29,47 @@ T = TypeVar("T", bound="PostSpacesSpaceIdCubesCubeIdResizeResponse200")
 class PostSpacesSpaceIdCubesCubeIdResizeResponse200:
     """
     Example:
-        {'success': True, 'state': 'queued', 'jobId': 'p3k8w1x7ma9s2dhq4vnz6tbe', 'isLive': False, 'requiresRestart':
-            True, 'previous': {'vcpu': 1, 'ramGb': 1, 'diskGb': 5}, 'requested': {'vcpu': 4, 'ramGb': 8, 'diskGb': 40}}
+        {'isLive': False, 'jobId': 'p3k8w1x7ma9s2dhq4vnz6tbe', 'previous': {'diskGb': 5, 'ramGb': 1, 'vcpu': 1},
+            'requested': {'diskGb': 40, 'ramGb': 8, 'vcpu': 4}, 'requiresRestart': True, 'state': 'queued', 'success': True}
 
     Attributes:
-        success (bool):
-        state (PostSpacesSpaceIdCubesCubeIdResizeResponse200State): `scheduled` is a monthly Cube made smaller: nothing
-            is queued until the cycle ends.
-        job_id (None | str): Null when `state` is `scheduled`.
         is_live (bool): True when the resize is applied with no restart.
-        requires_restart (bool): The inverse of `isLive`.
+        job_id (None | str): Null when `state` is `scheduled`.
         previous (PostSpacesSpaceIdCubesCubeIdResizeResponse200Previous):
         requested (PostSpacesSpaceIdCubesCubeIdResizeResponse200Requested):
+        requires_restart (bool): The inverse of `isLive`.
+        state (PostSpacesSpaceIdCubesCubeIdResizeResponse200State): `scheduled` is a monthly Cube made smaller: nothing
+            is queued until the cycle ends.
+        success (bool):
         scheduled_for (datetime.datetime | Unset): When `state` is `scheduled`: the end of the paid cycle, when the
             smaller size and price take effect.
     """
 
-    success: bool
-    state: PostSpacesSpaceIdCubesCubeIdResizeResponse200State
-    job_id: None | str
     is_live: bool
-    requires_restart: bool
+    job_id: None | str
     previous: PostSpacesSpaceIdCubesCubeIdResizeResponse200Previous
     requested: PostSpacesSpaceIdCubesCubeIdResizeResponse200Requested
+    requires_restart: bool
+    state: PostSpacesSpaceIdCubesCubeIdResizeResponse200State
+    success: bool
     scheduled_for: datetime.datetime | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        success = self.success
-
-        state = self.state.value
+        is_live = self.is_live
 
         job_id: None | str
         job_id = self.job_id
 
-        is_live = self.is_live
-
-        requires_restart = self.requires_restart
-
         previous = self.previous.to_dict()
 
         requested = self.requested.to_dict()
+
+        requires_restart = self.requires_restart
+
+        state = self.state.value
+
+        success = self.success
 
         scheduled_for: str | Unset = UNSET
         if not isinstance(self.scheduled_for, Unset):
@@ -79,13 +79,13 @@ class PostSpacesSpaceIdCubesCubeIdResizeResponse200:
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "success": success,
-                "state": state,
-                "jobId": job_id,
                 "isLive": is_live,
-                "requiresRestart": requires_restart,
+                "jobId": job_id,
                 "previous": previous,
                 "requested": requested,
+                "requiresRestart": requires_restart,
+                "state": state,
+                "success": success,
             }
         )
         if scheduled_for is not UNSET:
@@ -103,9 +103,7 @@ class PostSpacesSpaceIdCubesCubeIdResizeResponse200:
         )
 
         d = dict(src_dict)
-        success = d.pop("success")
-
-        state = PostSpacesSpaceIdCubesCubeIdResizeResponse200State(d.pop("state"))
+        is_live = d.pop("isLive")
 
         def _parse_job_id(data: object) -> None | str:
             if data is None:
@@ -113,10 +111,6 @@ class PostSpacesSpaceIdCubesCubeIdResizeResponse200:
             return cast(None | str, data)
 
         job_id = _parse_job_id(d.pop("jobId"))
-
-        is_live = d.pop("isLive")
-
-        requires_restart = d.pop("requiresRestart")
 
         previous = PostSpacesSpaceIdCubesCubeIdResizeResponse200Previous.from_dict(
             d.pop("previous")
@@ -126,6 +120,12 @@ class PostSpacesSpaceIdCubesCubeIdResizeResponse200:
             d.pop("requested")
         )
 
+        requires_restart = d.pop("requiresRestart")
+
+        state = PostSpacesSpaceIdCubesCubeIdResizeResponse200State(d.pop("state"))
+
+        success = d.pop("success")
+
         _scheduled_for = d.pop("scheduledFor", UNSET)
         scheduled_for: datetime.datetime | Unset
         if isinstance(_scheduled_for, Unset):
@@ -134,13 +134,13 @@ class PostSpacesSpaceIdCubesCubeIdResizeResponse200:
             scheduled_for = isoparse(_scheduled_for)
 
         post_spaces_space_id_cubes_cube_id_resize_response_200 = cls(
-            success=success,
-            state=state,
-            job_id=job_id,
             is_live=is_live,
-            requires_restart=requires_restart,
+            job_id=job_id,
             previous=previous,
             requested=requested,
+            requires_restart=requires_restart,
+            state=state,
+            success=success,
             scheduled_for=scheduled_for,
         )
 

@@ -12,24 +12,24 @@ T = TypeVar("T", bound="GetSpacesSpaceIdPoolUsageResponse200DiskGb")
 class GetSpacesSpaceIdPoolUsageResponse200DiskGb:
     """
     Attributes:
-        used (int):  Example: 1.
         total (int):  Example: 2.
+        used (int):  Example: 1.
     """
 
-    used: int
     total: int
+    used: int
 
     def to_dict(self) -> dict[str, Any]:
-        used = self.used
-
         total = self.total
+
+        used = self.used
 
         field_dict: dict[str, Any] = {}
 
         field_dict.update(
             {
-                "used": used,
                 "total": total,
+                "used": used,
             }
         )
 
@@ -38,13 +38,13 @@ class GetSpacesSpaceIdPoolUsageResponse200DiskGb:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        used = d.pop("used")
-
         total = d.pop("total")
 
+        used = d.pop("used")
+
         get_spaces_space_id_pool_usage_response_200_disk_gb = cls(
-            used=used,
             total=total,
+            used=used,
         )
 
         return get_spaces_space_id_pool_usage_response_200_disk_gb

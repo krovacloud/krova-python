@@ -30,9 +30,11 @@ is still held to equality, and it says which pointers it skipped. Empty the list
 krova-cloud deploy. A pointer whose live value already equals the snapshot's is STALE, and the
 check exits 1 until it is removed.
 
-Pointers must be narrow: ``/paths/<path>/<method>`` or deeper, or
-``/components/schemas/<Schema>/properties/<field>`` or deeper, or the ``required`` list of one
-schema, ``/components/schemas/<Schema>/required``. Anything broader exits 2.
+Pointers must be narrow: ``/paths/<path>/<method>`` or deeper, one new schema
+``/components/schemas/<Schema>``, a schema example ``/components/schemas/<Schema>/example`` or
+deeper, ``/components/schemas/<Schema>/properties/<field>`` or deeper, or the ``required`` list
+of one schema, ``/components/schemas/<Schema>/required``, or ``/tags`` (display metadata only).
+Anything broader exits 2.
 """
 
 from __future__ import annotations
@@ -80,16 +82,25 @@ def parse_pointer(pointer: str) -> list[str]:
 
 def check_narrow(pointer: str, keys: list[str]) -> None:
     operation = keys[0] == "paths" and len(keys) >= 3 and keys[2] in METHODS
+    # One whole schema is the narrowest way to declare a schema the live API does not serve yet.
+    schema = keys[0] == "components" and keys[1:2] == ["schemas"] and len(keys) == 3
+    # Schema examples carry no generated types, so one schema's example (or a field inside it)
+    # can be pending without hiding its shape.
+    example = keys[0] == "components" and keys[1:2] == ["schemas"]
+    example = example and keys[3:4] == ["example"] and len(keys) >= 4
     field = keys[0] == "components" and keys[1:2] == ["schemas"] and keys[3:4] == ["properties"]
     field = field and len(keys) >= 5
     required = keys[0] == "components" and keys[1:2] == ["schemas"] and keys[3:] == ["required"]
-    if operation or field or required:
+    # The top-level tag list carries only display metadata; it never feeds generated SDK types.
+    tag_list = keys == ["tags"]
+    if operation or schema or example or field or required or tag_list:
         return
     raise Abort(
         2,
-        f'"{pointer}" is too broad. Use /paths/<path>/<method> or deeper, or '
-        "/components/schemas/<Schema>/properties/<field> or deeper, or "
-        "/components/schemas/<Schema>/required.",
+        f'"{pointer}" is too broad. Use /paths/<path>/<method> or deeper, '
+        "/components/schemas/<Schema>, /components/schemas/<Schema>/example or deeper, "
+        "/components/schemas/<Schema>/properties/<field> or deeper, "
+        "/components/schemas/<Schema>/required, or /tags.",
     )
 
 

@@ -19,7 +19,7 @@ class GetSpacesSpaceIdCubesCubeIdDomainsResponse200:
     """
     Attributes:
         domains (list[Domain]):
-        pagination (Pagination):  Example: {'page': 1, 'limit': 10, 'total': 1, 'totalPages': 1}.
+        pagination (Pagination):  Example: {'limit': 10, 'page': 1, 'total': 1, 'totalPages': 1}.
     """
 
     domains: list[Domain]

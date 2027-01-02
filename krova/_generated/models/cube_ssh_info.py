@@ -17,43 +17,43 @@ T = TypeVar("T", bound="CubeSshInfo")
 class CubeSshInfo:
     """
     Example:
-        {'host': 'cube.example.com', 'port': 2201, 'user': 'ubuntu', 'hostKeys': [{'type': 'ssh-ed25519', 'key':
-            'AAAAC3NzaC1lZDI1NTE5AAAAI...'}]}
+        {'host': 'cube.example.com', 'hostKeys': [{'key': 'AAAAC3NzaC1lZDI1NTE5AAAAI...', 'type': 'ssh-ed25519'}],
+            'port': 2201, 'user': 'ubuntu'}
 
     Attributes:
         host (None | str):
+        host_keys (list[CubeSshInfoHostKeysItem]):
         port (int):
         user (str):
-        host_keys (list[CubeSshInfoHostKeysItem]):
     """
 
     host: None | str
+    host_keys: list[CubeSshInfoHostKeysItem]
     port: int
     user: str
-    host_keys: list[CubeSshInfoHostKeysItem]
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         host: None | str
         host = self.host
 
-        port = self.port
-
-        user = self.user
-
         host_keys = []
         for host_keys_item_data in self.host_keys:
             host_keys_item = host_keys_item_data.to_dict()
             host_keys.append(host_keys_item)
+
+        port = self.port
+
+        user = self.user
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
                 "host": host,
+                "hostKeys": host_keys,
                 "port": port,
                 "user": user,
-                "hostKeys": host_keys,
             }
         )
 
@@ -72,10 +72,6 @@ class CubeSshInfo:
 
         host = _parse_host(d.pop("host"))
 
-        port = d.pop("port")
-
-        user = d.pop("user")
-
         host_keys = []
         _host_keys = d.pop("hostKeys")
         for host_keys_item_data in _host_keys:
@@ -83,11 +79,15 @@ class CubeSshInfo:
 
             host_keys.append(host_keys_item)
 
+        port = d.pop("port")
+
+        user = d.pop("user")
+
         cube_ssh_info = cls(
             host=host,
+            host_keys=host_keys,
             port=port,
             user=user,
-            host_keys=host_keys,
         )
 
         cube_ssh_info.additional_properties = d

@@ -218,7 +218,7 @@ def images_json(*ids: str) -> dict:
         {"ram_mb": 131_072 + 1024},
         {"disk_limit_gb": 4},
         {"disk_limit_gb": 22},
-        {"disk_limit_gb": 64_005},
+        {"disk_limit_gb": 505},
     ],
 )
 def test_complete_refuses_a_size_the_api_would_refuse_before_sending_anything(bad: dict):
@@ -236,7 +236,7 @@ def test_complete_accepts_the_edges_of_the_ranges():
     )
 
     client.imports.complete(
-        "imp_1", **{**COMPLETE_ARGS, "vcpus": 32, "ram_mb": 131_072, "disk_limit_gb": 64_000}
+        "imp_1", **{**COMPLETE_ARGS, "vcpus": 32, "ram_mb": 131_072, "disk_limit_gb": 500}
     )
 
     assert len(rec.requests) == 1
@@ -262,6 +262,17 @@ def test_check_config_checks_the_sizes_before_asking_the_catalog():
 
     with pytest.raises(ValueError):
         client.imports.check_config(vcpus=64, ram_mb=2048, disk_limit_gb=20, image_id="x")
+
+    assert rec.requests == []
+
+
+def test_check_config_refuses_a_disk_above_the_500_gb_cap_before_asking_the_catalog():
+    client, rec = make_client()
+
+    with pytest.raises(ValueError):
+        client.imports.check_config(
+            vcpus=2, ram_mb=2048, disk_limit_gb=505, image_id="ubuntu-24.04"
+        )
 
     assert rec.requests == []
 

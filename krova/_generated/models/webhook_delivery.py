@@ -17,36 +17,36 @@ T = TypeVar("T", bound="WebhookDelivery")
 class WebhookDelivery:
     """
     Example:
-        {'id': 'w0c5ykg2ph8trj3d7vxnbs6a', 'event': 'cube.running', 'status': 'delivered', 'attempts': 1,
-            'lastAttemptAt': '2026-01-01T00:00:05Z', 'responseStatus': 200, 'createdAt': '2026-01-01T00:00:00Z'}
+        {'attempts': 1, 'createdAt': '2026-01-01T00:00:00Z', 'event': 'cube.running', 'id': 'w0c5ykg2ph8trj3d7vxnbs6a',
+            'lastAttemptAt': '2026-01-01T00:00:05Z', 'responseStatus': 200, 'status': 'delivered'}
 
     Attributes:
-        id (str):
-        event (str):
-        status (WebhookDeliveryStatus):
         attempts (int):
+        created_at (datetime.datetime):
+        event (str):
+        id (str):
         last_attempt_at (datetime.datetime | None):
         response_status (int | None):
-        created_at (datetime.datetime):
+        status (WebhookDeliveryStatus):
     """
 
-    id: str
-    event: str
-    status: WebhookDeliveryStatus
     attempts: int
+    created_at: datetime.datetime
+    event: str
+    id: str
     last_attempt_at: datetime.datetime | None
     response_status: int | None
-    created_at: datetime.datetime
+    status: WebhookDeliveryStatus
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        id = self.id
+        attempts = self.attempts
+
+        created_at = self.created_at.isoformat()
 
         event = self.event
 
-        status = self.status.value
-
-        attempts = self.attempts
+        id = self.id
 
         last_attempt_at: None | str
         if isinstance(self.last_attempt_at, datetime.datetime):
@@ -57,19 +57,19 @@ class WebhookDelivery:
         response_status: int | None
         response_status = self.response_status
 
-        created_at = self.created_at.isoformat()
+        status = self.status.value
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "id": id,
-                "event": event,
-                "status": status,
                 "attempts": attempts,
+                "createdAt": created_at,
+                "event": event,
+                "id": id,
                 "lastAttemptAt": last_attempt_at,
                 "responseStatus": response_status,
-                "createdAt": created_at,
+                "status": status,
             }
         )
 
@@ -78,13 +78,13 @@ class WebhookDelivery:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        id = d.pop("id")
+        attempts = d.pop("attempts")
+
+        created_at = isoparse(d.pop("createdAt"))
 
         event = d.pop("event")
 
-        status = WebhookDeliveryStatus(d.pop("status"))
-
-        attempts = d.pop("attempts")
+        id = d.pop("id")
 
         def _parse_last_attempt_at(data: object) -> datetime.datetime | None:
             if data is None:
@@ -108,16 +108,16 @@ class WebhookDelivery:
 
         response_status = _parse_response_status(d.pop("responseStatus"))
 
-        created_at = isoparse(d.pop("createdAt"))
+        status = WebhookDeliveryStatus(d.pop("status"))
 
         webhook_delivery = cls(
-            id=id,
-            event=event,
-            status=status,
             attempts=attempts,
+            created_at=created_at,
+            event=event,
+            id=id,
             last_attempt_at=last_attempt_at,
             response_status=response_status,
-            created_at=created_at,
+            status=status,
         )
 
         webhook_delivery.additional_properties = d

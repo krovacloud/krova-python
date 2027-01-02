@@ -18,44 +18,44 @@ T = TypeVar("T", bound="DnsRecord")
 class DnsRecord:
     """
     Example:
-        {'id': 'routing', 'type': 'CNAME', 'host': 'app.example.com', 'value': 'dns.krova.cloud', 'purpose': 'routing',
-            'note': None, 'mustBeGrey': False, 'proxyOk': True}
+        {'host': 'app.example.com', 'id': 'routing', 'mustBeGrey': False, 'note': None, 'proxyOk': True, 'purpose':
+            'routing', 'type': 'CNAME', 'value': 'dns.krova.cloud'}
 
     Attributes:
-        id (DnsRecordId):
-        type_ (DnsRecordType):
         host (str):
-        value (str):
-        purpose (DnsRecordPurpose):
+        id (DnsRecordId):
         must_be_grey (bool):
         proxy_ok (bool):
+        purpose (DnsRecordPurpose):
+        type_ (DnsRecordType):
+        value (str):
         note (None | str | Unset):
     """
 
-    id: DnsRecordId
-    type_: DnsRecordType
     host: str
-    value: str
-    purpose: DnsRecordPurpose
+    id: DnsRecordId
     must_be_grey: bool
     proxy_ok: bool
+    purpose: DnsRecordPurpose
+    type_: DnsRecordType
+    value: str
     note: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        id = self.id.value
-
-        type_ = self.type_.value
-
         host = self.host
 
-        value = self.value
-
-        purpose = self.purpose.value
+        id = self.id.value
 
         must_be_grey = self.must_be_grey
 
         proxy_ok = self.proxy_ok
+
+        purpose = self.purpose.value
+
+        type_ = self.type_.value
+
+        value = self.value
 
         note: None | str | Unset
         if isinstance(self.note, Unset):
@@ -67,13 +67,13 @@ class DnsRecord:
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "id": id,
-                "type": type_,
                 "host": host,
-                "value": value,
-                "purpose": purpose,
+                "id": id,
                 "mustBeGrey": must_be_grey,
                 "proxyOk": proxy_ok,
+                "purpose": purpose,
+                "type": type_,
+                "value": value,
             }
         )
         if note is not UNSET:
@@ -84,19 +84,19 @@ class DnsRecord:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        id = DnsRecordId(d.pop("id"))
-
-        type_ = DnsRecordType(d.pop("type"))
-
         host = d.pop("host")
 
-        value = d.pop("value")
-
-        purpose = DnsRecordPurpose(d.pop("purpose"))
+        id = DnsRecordId(d.pop("id"))
 
         must_be_grey = d.pop("mustBeGrey")
 
         proxy_ok = d.pop("proxyOk")
+
+        purpose = DnsRecordPurpose(d.pop("purpose"))
+
+        type_ = DnsRecordType(d.pop("type"))
+
+        value = d.pop("value")
 
         def _parse_note(data: object) -> None | str | Unset:
             if data is None:
@@ -108,13 +108,13 @@ class DnsRecord:
         note = _parse_note(d.pop("note", UNSET))
 
         dns_record = cls(
-            id=id,
-            type_=type_,
             host=host,
-            value=value,
-            purpose=purpose,
+            id=id,
             must_be_grey=must_be_grey,
             proxy_ok=proxy_ok,
+            purpose=purpose,
+            type_=type_,
+            value=value,
             note=note,
         )
 

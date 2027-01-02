@@ -22,30 +22,30 @@ class DomainRequestHeaderOverridesType0:
     """Header rewrites: `set` adds/overwrites, `remove` deletes. Null clears all.
 
     Attributes:
-        set_ (DomainRequestHeaderOverridesType0Set | Unset):
         remove (list[str] | Unset):
+        set_ (DomainRequestHeaderOverridesType0Set | Unset):
     """
 
-    set_: DomainRequestHeaderOverridesType0Set | Unset = UNSET
     remove: list[str] | Unset = UNSET
+    set_: DomainRequestHeaderOverridesType0Set | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        set_: dict[str, Any] | Unset = UNSET
-        if not isinstance(self.set_, Unset):
-            set_ = self.set_.to_dict()
-
         remove: list[str] | Unset = UNSET
         if not isinstance(self.remove, Unset):
             remove = self.remove
 
+        set_: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.set_, Unset):
+            set_ = self.set_.to_dict()
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
-        if set_ is not UNSET:
-            field_dict["set"] = set_
         if remove is not UNSET:
             field_dict["remove"] = remove
+        if set_ is not UNSET:
+            field_dict["set"] = set_
 
         return field_dict
 
@@ -56,6 +56,8 @@ class DomainRequestHeaderOverridesType0:
         )
 
         d = dict(src_dict)
+        remove = cast(list[str], d.pop("remove", UNSET))
+
         _set_ = d.pop("set", UNSET)
         set_: DomainRequestHeaderOverridesType0Set | Unset
         if isinstance(_set_, Unset):
@@ -63,11 +65,9 @@ class DomainRequestHeaderOverridesType0:
         else:
             set_ = DomainRequestHeaderOverridesType0Set.from_dict(_set_)
 
-        remove = cast(list[str], d.pop("remove", UNSET))
-
         domain_request_header_overrides_type_0 = cls(
-            set_=set_,
             remove=remove,
+            set_=set_,
         )
 
         domain_request_header_overrides_type_0.additional_properties = d

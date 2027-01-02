@@ -13,25 +13,25 @@ T = TypeVar("T", bound="PostSpacesSpaceIdCubesImportsImportIdCompleteBodyPartsIt
 class PostSpacesSpaceIdCubesImportsImportIdCompleteBodyPartsItem:
     """
     Attributes:
-        part_number (int):
         etag (str):
+        part_number (int):
     """
 
-    part_number: int
     etag: str
+    part_number: int
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        part_number = self.part_number
-
         etag = self.etag
+
+        part_number = self.part_number
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "partNumber": part_number,
                 "etag": etag,
+                "partNumber": part_number,
             }
         )
 
@@ -40,13 +40,13 @@ class PostSpacesSpaceIdCubesImportsImportIdCompleteBodyPartsItem:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        part_number = d.pop("partNumber")
-
         etag = d.pop("etag")
 
+        part_number = d.pop("partNumber")
+
         post_spaces_space_id_cubes_imports_import_id_complete_body_parts_item = cls(
-            part_number=part_number,
             etag=etag,
+            part_number=part_number,
         )
 
         post_spaces_space_id_cubes_imports_import_id_complete_body_parts_item.additional_properties = d

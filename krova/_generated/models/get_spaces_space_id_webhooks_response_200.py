@@ -18,28 +18,28 @@ T = TypeVar("T", bound="GetSpacesSpaceIdWebhooksResponse200")
 class GetSpacesSpaceIdWebhooksResponse200:
     """
     Attributes:
+        pagination (Pagination):  Example: {'limit': 10, 'page': 1, 'total': 1, 'totalPages': 1}.
         webhooks (list[Webhook]):
-        pagination (Pagination):  Example: {'page': 1, 'limit': 10, 'total': 1, 'totalPages': 1}.
     """
 
-    webhooks: list[Webhook]
     pagination: Pagination
+    webhooks: list[Webhook]
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        pagination = self.pagination.to_dict()
+
         webhooks = []
         for webhooks_item_data in self.webhooks:
             webhooks_item = webhooks_item_data.to_dict()
             webhooks.append(webhooks_item)
 
-        pagination = self.pagination.to_dict()
-
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "webhooks": webhooks,
                 "pagination": pagination,
+                "webhooks": webhooks,
             }
         )
 
@@ -51,6 +51,8 @@ class GetSpacesSpaceIdWebhooksResponse200:
         from ..models.webhook import Webhook
 
         d = dict(src_dict)
+        pagination = Pagination.from_dict(d.pop("pagination"))
+
         webhooks = []
         _webhooks = d.pop("webhooks")
         for webhooks_item_data in _webhooks:
@@ -58,11 +60,9 @@ class GetSpacesSpaceIdWebhooksResponse200:
 
             webhooks.append(webhooks_item)
 
-        pagination = Pagination.from_dict(d.pop("pagination"))
-
         get_spaces_space_id_webhooks_response_200 = cls(
-            webhooks=webhooks,
             pagination=pagination,
+            webhooks=webhooks,
         )
 
         get_spaces_space_id_webhooks_response_200.additional_properties = d

@@ -17,24 +17,26 @@ T = TypeVar("T", bound="GetSpacesSpaceIdBackupsBackupIdDownloadResponse200")
 class GetSpacesSpaceIdBackupsBackupIdDownloadResponse200:
     """
     Example:
-        {'url': 'https://storage.example.net/production/backups/bk5n8d2xw0q7ja1ctm3yrhze.cube?X-Amz-Expires=900',
-            'filename': 'my-cube-20260101-000000.cube', 'sizeBytes': 1073741824, 'expiresAt': '2026-01-01T00:15:00Z'}
+        {'expiresAt': '2026-01-01T00:15:00Z', 'filename': 'my-cube-20260101-000000.cube', 'sizeBytes': 1073741824,
+            'url': 'https://storage.example.net/production/backups/bk5n8d2xw0q7ja1ctm3yrhze.cube?X-Amz-Expires=900'}
 
     Attributes:
-        url (str | Unset):
+        expires_at (datetime.datetime | Unset):
         filename (str | Unset):
         size_bytes (int | None | Unset):
-        expires_at (datetime.datetime | Unset):
+        url (str | Unset):
     """
 
-    url: str | Unset = UNSET
+    expires_at: datetime.datetime | Unset = UNSET
     filename: str | Unset = UNSET
     size_bytes: int | None | Unset = UNSET
-    expires_at: datetime.datetime | Unset = UNSET
+    url: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        url = self.url
+        expires_at: str | Unset = UNSET
+        if not isinstance(self.expires_at, Unset):
+            expires_at = self.expires_at.isoformat()
 
         filename = self.filename
 
@@ -44,28 +46,31 @@ class GetSpacesSpaceIdBackupsBackupIdDownloadResponse200:
         else:
             size_bytes = self.size_bytes
 
-        expires_at: str | Unset = UNSET
-        if not isinstance(self.expires_at, Unset):
-            expires_at = self.expires_at.isoformat()
+        url = self.url
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
-        if url is not UNSET:
-            field_dict["url"] = url
+        if expires_at is not UNSET:
+            field_dict["expiresAt"] = expires_at
         if filename is not UNSET:
             field_dict["filename"] = filename
         if size_bytes is not UNSET:
             field_dict["sizeBytes"] = size_bytes
-        if expires_at is not UNSET:
-            field_dict["expiresAt"] = expires_at
+        if url is not UNSET:
+            field_dict["url"] = url
 
         return field_dict
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        url = d.pop("url", UNSET)
+        _expires_at = d.pop("expiresAt", UNSET)
+        expires_at: datetime.datetime | Unset
+        if isinstance(_expires_at, Unset):
+            expires_at = UNSET
+        else:
+            expires_at = isoparse(_expires_at)
 
         filename = d.pop("filename", UNSET)
 
@@ -78,18 +83,13 @@ class GetSpacesSpaceIdBackupsBackupIdDownloadResponse200:
 
         size_bytes = _parse_size_bytes(d.pop("sizeBytes", UNSET))
 
-        _expires_at = d.pop("expiresAt", UNSET)
-        expires_at: datetime.datetime | Unset
-        if isinstance(_expires_at, Unset):
-            expires_at = UNSET
-        else:
-            expires_at = isoparse(_expires_at)
+        url = d.pop("url", UNSET)
 
         get_spaces_space_id_backups_backup_id_download_response_200 = cls(
-            url=url,
+            expires_at=expires_at,
             filename=filename,
             size_bytes=size_bytes,
-            expires_at=expires_at,
+            url=url,
         )
 
         get_spaces_space_id_backups_backup_id_download_response_200.additional_properties = d

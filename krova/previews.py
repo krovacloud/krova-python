@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Any, Literal
 
+from ._app_platform import call, clean_params, space_path
 from ._generated.api.previews import (
     delete_spaces_space_id_cubes_cube_id_previews_preview_id as _revoke_preview,
 )
@@ -37,7 +39,8 @@ from ._generated.models.post_spaces_space_id_cubes_cube_id_previews_response_202
 )
 from ._generated.models.preview import Preview
 from ._generated.types import UNSET, Unset
-from ._http import Transport, complete_page
+from ._http import Transport, body_dict, complete_page
+from .app_models import AppPreview, AppPreviewCreated, Deleted, PreviewLinkResult
 
 # The most items the API returns per page.
 _MAX_PAGE_SIZE = 100
@@ -193,3 +196,113 @@ class Previews:
         return DeleteSpacesSpaceIdCubesCubeIdPreviewsPreviewIdResponse202.from_dict(
             response.json()
         ).preview
+
+    # ── App-platform previews ────────────────────────────────────────────
+
+    def list_app(self, app_id: str) -> list[AppPreview]:
+        """List the live preview deployments of an app."""
+        data = call(
+            self._transport,
+            "GET",
+            space_path(self._space_id, "apps", app_id, "previews"),
+        )
+        return [
+            AppPreview.from_dict(entry)
+            for entry in (data.get("items") or [])
+            if isinstance(entry, dict)
+        ]
+
+    list_for_app = list_app
+
+    def create_app(
+        self,
+        app_id: str,
+        *,
+        ref: str,
+        ref_type: str | None = None,
+        port: int | None = None,
+        ttl_seconds: int | None = None,
+        deploy: bool | None = None,
+        commit_sha: str | None = None,
+        env: Mapping[str, Any] | None = None,
+        idempotency_key: str | None = None,
+    ) -> AppPreviewCreated:
+        """Create a preview deployment and its private link (the link is shown once)."""
+        body = body_dict(
+            ref=ref,
+            ref_type=UNSET if ref_type is None else ref_type,
+            port=UNSET if port is None else port,
+            ttl_seconds=UNSET if ttl_seconds is None else ttl_seconds,
+            deploy=UNSET if deploy is None else deploy,
+            commit_sha=UNSET if commit_sha is None else commit_sha,
+            env=UNSET if env is None else dict(env),
+        )
+        data = call(
+            self._transport,
+            "POST",
+            space_path(self._space_id, "apps", app_id, "previews"),
+            body=body,
+            idempotency_key=idempotency_key,
+        )
+        return AppPreviewCreated.from_dict(data)
+
+    create_for_app = create_app
+
+    def get_app(self, preview_id: str) -> AppPreview:
+        """Get one app preview."""
+        data = call(
+            self._transport,
+            "GET",
+            space_path(self._space_id, "apps", "previews", preview_id),
+        )
+        raw = data.get("preview") if isinstance(data, dict) else None
+        return AppPreview.from_dict(raw if isinstance(raw, dict) else data)
+
+    get_for_app = get_app
+
+    def delete_app(
+        self,
+        preview_id: str,
+        *,
+        confirm: bool = False,
+        idempotency_key: str | None = None,
+    ) -> Deleted:
+        """Delete a preview deployment."""
+        data = call(
+            self._transport,
+            "DELETE",
+            space_path(self._space_id, "apps", "previews", preview_id),
+            params=clean_params(confirm=confirm),
+            idempotency_key=idempotency_key,
+        )
+        return Deleted.from_dict(data)
+
+    delete_for_app = delete_app
+
+    def rotate_app_link(
+        self, preview_id: str, *, idempotency_key: str | None = None
+    ) -> PreviewLinkResult:
+        """Rotate an app preview's private link (the new link is shown once)."""
+        data = call(
+            self._transport,
+            "POST",
+            space_path(self._space_id, "apps", "previews", preview_id, "link"),
+            idempotency_key=idempotency_key,
+        )
+        return PreviewLinkResult.from_dict(data)
+
+    rotate_for_app = rotate_app_link
+
+    def revoke_app_link(
+        self, preview_id: str, *, idempotency_key: str | None = None
+    ) -> PreviewLinkResult:
+        """Revoke an app preview's private link."""
+        data = call(
+            self._transport,
+            "DELETE",
+            space_path(self._space_id, "apps", "previews", preview_id, "link"),
+            idempotency_key=idempotency_key,
+        )
+        return PreviewLinkResult.from_dict(data)
+
+    revoke_for_app = revoke_app_link

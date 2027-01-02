@@ -13,30 +13,30 @@ T = TypeVar("T", bound="PostSpacesSpaceIdCubesCubeIdResizeResponse200Requested")
 class PostSpacesSpaceIdCubesCubeIdResizeResponse200Requested:
     """
     Attributes:
-        vcpu (int):
-        ram_gb (float):
         disk_gb (int):
+        ram_gb (float):
+        vcpu (int):
     """
 
-    vcpu: int
-    ram_gb: float
     disk_gb: int
+    ram_gb: float
+    vcpu: int
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        vcpu = self.vcpu
+        disk_gb = self.disk_gb
 
         ram_gb = self.ram_gb
 
-        disk_gb = self.disk_gb
+        vcpu = self.vcpu
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "vcpu": vcpu,
-                "ramGb": ram_gb,
                 "diskGb": disk_gb,
+                "ramGb": ram_gb,
+                "vcpu": vcpu,
             }
         )
 
@@ -45,16 +45,16 @@ class PostSpacesSpaceIdCubesCubeIdResizeResponse200Requested:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        vcpu = d.pop("vcpu")
+        disk_gb = d.pop("diskGb")
 
         ram_gb = d.pop("ramGb")
 
-        disk_gb = d.pop("diskGb")
+        vcpu = d.pop("vcpu")
 
         post_spaces_space_id_cubes_cube_id_resize_response_200_requested = cls(
-            vcpu=vcpu,
-            ram_gb=ram_gb,
             disk_gb=disk_gb,
+            ram_gb=ram_gb,
+            vcpu=vcpu,
         )
 
         post_spaces_space_id_cubes_cube_id_resize_response_200_requested.additional_properties = d

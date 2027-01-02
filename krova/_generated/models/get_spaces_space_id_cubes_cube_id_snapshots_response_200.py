@@ -18,28 +18,28 @@ T = TypeVar("T", bound="GetSpacesSpaceIdCubesCubeIdSnapshotsResponse200")
 class GetSpacesSpaceIdCubesCubeIdSnapshotsResponse200:
     """
     Attributes:
+        pagination (Pagination):  Example: {'limit': 10, 'page': 1, 'total': 1, 'totalPages': 1}.
         snapshots (list[Snapshot]):
-        pagination (Pagination):  Example: {'page': 1, 'limit': 10, 'total': 1, 'totalPages': 1}.
     """
 
-    snapshots: list[Snapshot]
     pagination: Pagination
+    snapshots: list[Snapshot]
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        pagination = self.pagination.to_dict()
+
         snapshots = []
         for snapshots_item_data in self.snapshots:
             snapshots_item = snapshots_item_data.to_dict()
             snapshots.append(snapshots_item)
 
-        pagination = self.pagination.to_dict()
-
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "snapshots": snapshots,
                 "pagination": pagination,
+                "snapshots": snapshots,
             }
         )
 
@@ -51,6 +51,8 @@ class GetSpacesSpaceIdCubesCubeIdSnapshotsResponse200:
         from ..models.snapshot import Snapshot
 
         d = dict(src_dict)
+        pagination = Pagination.from_dict(d.pop("pagination"))
+
         snapshots = []
         _snapshots = d.pop("snapshots")
         for snapshots_item_data in _snapshots:
@@ -58,11 +60,9 @@ class GetSpacesSpaceIdCubesCubeIdSnapshotsResponse200:
 
             snapshots.append(snapshots_item)
 
-        pagination = Pagination.from_dict(d.pop("pagination"))
-
         get_spaces_space_id_cubes_cube_id_snapshots_response_200 = cls(
-            snapshots=snapshots,
             pagination=pagination,
+            snapshots=snapshots,
         )
 
         get_spaces_space_id_cubes_cube_id_snapshots_response_200.additional_properties = d

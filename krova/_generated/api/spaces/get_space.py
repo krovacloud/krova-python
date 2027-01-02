@@ -72,9 +72,11 @@ def sync_detailed(
     request. `tier` is the plan slug (null for a space with no plan, once the Sandbox Pool has
     launched); `plan` is the Cube plan (null when the space is not on one) with its term, period end and
     included usage left. `pool` is the space's Sandbox Pool (null when it has none), separate from
-    `plan`: a plan gives credit and features, never a pool. An API key limited to one Cube may call this
-    for its own space; the response lists no Cubes, members or other keys, `includedUsageRemainingUsd`
-    is always null for it, and `pool` is left out.
+    `plan`: a plan gives credit and features, never a pool. `productMode` is `legacy` or `app_platform`,
+    and `cube` carries the workspace's base Cube (`{id, state, sold: {vcpus, ramMb, diskGb}}`) or null
+    when it has none. An API key limited to one Cube may call this for its own space; the response lists
+    no Cubes, members or other keys, `includedUsageRemainingUsd` is always null for it, and `pool` is
+    left out.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -104,9 +106,11 @@ def sync(
     request. `tier` is the plan slug (null for a space with no plan, once the Sandbox Pool has
     launched); `plan` is the Cube plan (null when the space is not on one) with its term, period end and
     included usage left. `pool` is the space's Sandbox Pool (null when it has none), separate from
-    `plan`: a plan gives credit and features, never a pool. An API key limited to one Cube may call this
-    for its own space; the response lists no Cubes, members or other keys, `includedUsageRemainingUsd`
-    is always null for it, and `pool` is left out.
+    `plan`: a plan gives credit and features, never a pool. `productMode` is `legacy` or `app_platform`,
+    and `cube` carries the workspace's base Cube (`{id, state, sold: {vcpus, ramMb, diskGb}}`) or null
+    when it has none. An API key limited to one Cube may call this for its own space; the response lists
+    no Cubes, members or other keys, `includedUsageRemainingUsd` is always null for it, and `pool` is
+    left out.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -132,9 +136,11 @@ async def asyncio_detailed(
     request. `tier` is the plan slug (null for a space with no plan, once the Sandbox Pool has
     launched); `plan` is the Cube plan (null when the space is not on one) with its term, period end and
     included usage left. `pool` is the space's Sandbox Pool (null when it has none), separate from
-    `plan`: a plan gives credit and features, never a pool. An API key limited to one Cube may call this
-    for its own space; the response lists no Cubes, members or other keys, `includedUsageRemainingUsd`
-    is always null for it, and `pool` is left out.
+    `plan`: a plan gives credit and features, never a pool. `productMode` is `legacy` or `app_platform`,
+    and `cube` carries the workspace's base Cube (`{id, state, sold: {vcpus, ramMb, diskGb}}`) or null
+    when it has none. An API key limited to one Cube may call this for its own space; the response lists
+    no Cubes, members or other keys, `includedUsageRemainingUsd` is always null for it, and `pool` is
+    left out.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -162,9 +168,11 @@ async def asyncio(
     request. `tier` is the plan slug (null for a space with no plan, once the Sandbox Pool has
     launched); `plan` is the Cube plan (null when the space is not on one) with its term, period end and
     included usage left. `pool` is the space's Sandbox Pool (null when it has none), separate from
-    `plan`: a plan gives credit and features, never a pool. An API key limited to one Cube may call this
-    for its own space; the response lists no Cubes, members or other keys, `includedUsageRemainingUsd`
-    is always null for it, and `pool` is left out.
+    `plan`: a plan gives credit and features, never a pool. `productMode` is `legacy` or `app_platform`,
+    and `cube` carries the workspace's base Cube (`{id, state, sold: {vcpus, ramMb, diskGb}}`) or null
+    when it has none. An API key limited to one Cube may call this for its own space; the response lists
+    no Cubes, members or other keys, `includedUsageRemainingUsd` is always null for it, and `pool` is
+    left out.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

@@ -4,6 +4,7 @@ from ..._open_enums import open_enum_member
 
 
 class CubeBilling(str, Enum):
+    APP = "app"
     LEGACY = "legacy"
     MONTHLY = "monthly"
     POOL = "pool"

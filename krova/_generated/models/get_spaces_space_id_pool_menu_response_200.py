@@ -21,27 +21,27 @@ T = TypeVar("T", bound="GetSpacesSpaceIdPoolMenuResponse200")
 class GetSpacesSpaceIdPoolMenuResponse200:
     """
     Example:
-        {'menu': [{'vcpu': 2, 'ramGb': 4, 'diskGb': 40, 'monthlyPriceUsd': 13, 'perCubeMax': {'vcpu': 2, 'ramGb': 4,
-            'diskGb': 40}}], 'bounds': {'vcpu': {'min': 2, 'max': 100}, 'diskGb': {'min': 40, 'max': 400}}, 'ramGbPerVcpu':
-            2}
+        {'bounds': {'diskGb': {'max': 400, 'min': 40}, 'vcpu': {'max': 100, 'min': 2}}, 'menu': [{'diskGb': 40,
+            'monthlyPriceUsd': 13, 'perCubeMax': {'diskGb': 40, 'ramGb': 4, 'vcpu': 2}, 'ramGb': 4, 'vcpu': 2}],
+            'ramGbPerVcpu': 2}
 
     Attributes:
-        menu (list[GetSpacesSpaceIdPoolMenuResponse200MenuItem]):
         bounds (GetSpacesSpaceIdPoolMenuResponse200Bounds):
+        menu (list[GetSpacesSpaceIdPoolMenuResponse200MenuItem]):
         ram_gb_per_vcpu (int):  Example: 2.
     """
 
-    menu: list[GetSpacesSpaceIdPoolMenuResponse200MenuItem]
     bounds: GetSpacesSpaceIdPoolMenuResponse200Bounds
+    menu: list[GetSpacesSpaceIdPoolMenuResponse200MenuItem]
     ram_gb_per_vcpu: int
 
     def to_dict(self) -> dict[str, Any]:
+        bounds = self.bounds.to_dict()
+
         menu = []
         for menu_item_data in self.menu:
             menu_item = menu_item_data.to_dict()
             menu.append(menu_item)
-
-        bounds = self.bounds.to_dict()
 
         ram_gb_per_vcpu = self.ram_gb_per_vcpu
 
@@ -49,8 +49,8 @@ class GetSpacesSpaceIdPoolMenuResponse200:
 
         field_dict.update(
             {
-                "menu": menu,
                 "bounds": bounds,
+                "menu": menu,
                 "ramGbPerVcpu": ram_gb_per_vcpu,
             }
         )
@@ -67,6 +67,8 @@ class GetSpacesSpaceIdPoolMenuResponse200:
         )
 
         d = dict(src_dict)
+        bounds = GetSpacesSpaceIdPoolMenuResponse200Bounds.from_dict(d.pop("bounds"))
+
         menu = []
         _menu = d.pop("menu")
         for menu_item_data in _menu:
@@ -76,13 +78,11 @@ class GetSpacesSpaceIdPoolMenuResponse200:
 
             menu.append(menu_item)
 
-        bounds = GetSpacesSpaceIdPoolMenuResponse200Bounds.from_dict(d.pop("bounds"))
-
         ram_gb_per_vcpu = d.pop("ramGbPerVcpu")
 
         get_spaces_space_id_pool_menu_response_200 = cls(
-            menu=menu,
             bounds=bounds,
+            menu=menu,
             ram_gb_per_vcpu=ram_gb_per_vcpu,
         )
 

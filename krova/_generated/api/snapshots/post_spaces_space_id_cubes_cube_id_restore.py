@@ -118,7 +118,7 @@ def sync_detailed(
     | PostSpacesSpaceIdCubesCubeIdRestoreResponse200
     | PostSpacesSpaceIdCubesCubeIdRestoreResponse422
 ]:
-    """Restore a Cube from a snapshot
+    r"""Restore a Cube from a snapshot
 
      Queues a restore of the Cube's disk from one of its complete snapshots. The Cube must be `running`
     or `stopped`. The response carries `success: true` and the Cube, in the same format as `GET` returns
@@ -126,7 +126,9 @@ def sync_detailed(
     response: a power-off still reads `running` and a start still reads `stopped` until the job begins.
     Poll `GET` or use the Cube webhooks to follow it to the end. A restore moves the Cube to `stopping`
     at once, so a retry without an `Idempotency-Key` is refused with 422 once the first request has been
-    accepted. A suspended Cube is refused with 403.
+    accepted. A suspended Cube is refused with 403. Legacy Cube surface: an app-platform Cube is refused
+    with 404 and `code: \"wrong_product_mode\"` before any work, because app data lives on the Cube's
+    separate data disk, which snapshots, clones, backups, imports and transfers do not copy.
 
     Args:
         space_id (str):
@@ -170,7 +172,7 @@ def sync(
     | PostSpacesSpaceIdCubesCubeIdRestoreResponse422
     | None
 ):
-    """Restore a Cube from a snapshot
+    r"""Restore a Cube from a snapshot
 
      Queues a restore of the Cube's disk from one of its complete snapshots. The Cube must be `running`
     or `stopped`. The response carries `success: true` and the Cube, in the same format as `GET` returns
@@ -178,7 +180,9 @@ def sync(
     response: a power-off still reads `running` and a start still reads `stopped` until the job begins.
     Poll `GET` or use the Cube webhooks to follow it to the end. A restore moves the Cube to `stopping`
     at once, so a retry without an `Idempotency-Key` is refused with 422 once the first request has been
-    accepted. A suspended Cube is refused with 403.
+    accepted. A suspended Cube is refused with 403. Legacy Cube surface: an app-platform Cube is refused
+    with 404 and `code: \"wrong_product_mode\"` before any work, because app data lives on the Cube's
+    separate data disk, which snapshots, clones, backups, imports and transfers do not copy.
 
     Args:
         space_id (str):
@@ -216,7 +220,7 @@ async def asyncio_detailed(
     | PostSpacesSpaceIdCubesCubeIdRestoreResponse200
     | PostSpacesSpaceIdCubesCubeIdRestoreResponse422
 ]:
-    """Restore a Cube from a snapshot
+    r"""Restore a Cube from a snapshot
 
      Queues a restore of the Cube's disk from one of its complete snapshots. The Cube must be `running`
     or `stopped`. The response carries `success: true` and the Cube, in the same format as `GET` returns
@@ -224,7 +228,9 @@ async def asyncio_detailed(
     response: a power-off still reads `running` and a start still reads `stopped` until the job begins.
     Poll `GET` or use the Cube webhooks to follow it to the end. A restore moves the Cube to `stopping`
     at once, so a retry without an `Idempotency-Key` is refused with 422 once the first request has been
-    accepted. A suspended Cube is refused with 403.
+    accepted. A suspended Cube is refused with 403. Legacy Cube surface: an app-platform Cube is refused
+    with 404 and `code: \"wrong_product_mode\"` before any work, because app data lives on the Cube's
+    separate data disk, which snapshots, clones, backups, imports and transfers do not copy.
 
     Args:
         space_id (str):
@@ -266,7 +272,7 @@ async def asyncio(
     | PostSpacesSpaceIdCubesCubeIdRestoreResponse422
     | None
 ):
-    """Restore a Cube from a snapshot
+    r"""Restore a Cube from a snapshot
 
      Queues a restore of the Cube's disk from one of its complete snapshots. The Cube must be `running`
     or `stopped`. The response carries `success: true` and the Cube, in the same format as `GET` returns
@@ -274,7 +280,9 @@ async def asyncio(
     response: a power-off still reads `running` and a start still reads `stopped` until the job begins.
     Poll `GET` or use the Cube webhooks to follow it to the end. A restore moves the Cube to `stopping`
     at once, so a retry without an `Idempotency-Key` is refused with 422 once the first request has been
-    accepted. A suspended Cube is refused with 403.
+    accepted. A suspended Cube is refused with 403. Legacy Cube surface: an app-platform Cube is refused
+    with 404 and `code: \"wrong_product_mode\"` before any work, because app data lives on the Cube's
+    separate data disk, which snapshots, clones, backups, imports and transfers do not copy.
 
     Args:
         space_id (str):

@@ -22,29 +22,29 @@ class BillingError:
     money after the balance check; nothing was created or charged, and priceUsd and shortfallUsd sit beside `code`).
 
         Example:
-            {'error': 'This space has no Sandbox Pool. Buy a pool, or create the Cube with billing monthly.', 'code':
-                'no_pool'}
+            {'code': 'no_pool', 'error': 'This space has no Sandbox Pool. Buy a pool, or create the Cube with billing
+                monthly.'}
 
         Attributes:
-            error (str):
             code (BillingErrorCode):
+            error (str):
     """
 
-    error: str
     code: BillingErrorCode
+    error: str
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        error = self.error
-
         code = self.code.value
+
+        error = self.error
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "error": error,
                 "code": code,
+                "error": error,
             }
         )
 
@@ -53,13 +53,13 @@ class BillingError:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        error = d.pop("error")
-
         code = BillingErrorCode(d.pop("code"))
 
+        error = d.pop("error")
+
         billing_error = cls(
-            error=error,
             code=code,
+            error=error,
         )
 
         billing_error.additional_properties = d

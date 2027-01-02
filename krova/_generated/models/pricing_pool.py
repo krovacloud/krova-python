@@ -23,44 +23,44 @@ class PricingPool:
     rates.ramGbPerMonth + diskGb x rates.diskGbPerMonth. A plan gives credit and features, never a pool.
 
         Attributes:
-            ram_gb_per_vcpu (int):
-            rates (PricingPoolRates):
             bounds (PricingPoolBounds):
+            menu (list[PoolMenuEntry]):
             per_cube_max_cap (PricingPoolPerCubeMaxCap): The largest single Sandbox any pool allows, per dimension. A bigger
                 pool raises a pool's own per-Cube maximum until one of these binds.
-            menu (list[PoolMenuEntry]):
+            ram_gb_per_vcpu (int):
+            rates (PricingPoolRates):
     """
 
+    bounds: PricingPoolBounds
+    menu: list[PoolMenuEntry]
+    per_cube_max_cap: PricingPoolPerCubeMaxCap
     ram_gb_per_vcpu: int
     rates: PricingPoolRates
-    bounds: PricingPoolBounds
-    per_cube_max_cap: PricingPoolPerCubeMaxCap
-    menu: list[PoolMenuEntry]
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        ram_gb_per_vcpu = self.ram_gb_per_vcpu
-
-        rates = self.rates.to_dict()
-
         bounds = self.bounds.to_dict()
-
-        per_cube_max_cap = self.per_cube_max_cap.to_dict()
 
         menu = []
         for menu_item_data in self.menu:
             menu_item = menu_item_data.to_dict()
             menu.append(menu_item)
 
+        per_cube_max_cap = self.per_cube_max_cap.to_dict()
+
+        ram_gb_per_vcpu = self.ram_gb_per_vcpu
+
+        rates = self.rates.to_dict()
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
+                "bounds": bounds,
+                "menu": menu,
+                "perCubeMaxCap": per_cube_max_cap,
                 "ramGbPerVcpu": ram_gb_per_vcpu,
                 "rates": rates,
-                "bounds": bounds,
-                "perCubeMaxCap": per_cube_max_cap,
-                "menu": menu,
             }
         )
 
@@ -74,13 +74,7 @@ class PricingPool:
         from ..models.pricing_pool_rates import PricingPoolRates
 
         d = dict(src_dict)
-        ram_gb_per_vcpu = d.pop("ramGbPerVcpu")
-
-        rates = PricingPoolRates.from_dict(d.pop("rates"))
-
         bounds = PricingPoolBounds.from_dict(d.pop("bounds"))
-
-        per_cube_max_cap = PricingPoolPerCubeMaxCap.from_dict(d.pop("perCubeMaxCap"))
 
         menu = []
         _menu = d.pop("menu")
@@ -89,12 +83,18 @@ class PricingPool:
 
             menu.append(menu_item)
 
+        per_cube_max_cap = PricingPoolPerCubeMaxCap.from_dict(d.pop("perCubeMaxCap"))
+
+        ram_gb_per_vcpu = d.pop("ramGbPerVcpu")
+
+        rates = PricingPoolRates.from_dict(d.pop("rates"))
+
         pricing_pool = cls(
+            bounds=bounds,
+            menu=menu,
+            per_cube_max_cap=per_cube_max_cap,
             ram_gb_per_vcpu=ram_gb_per_vcpu,
             rates=rates,
-            bounds=bounds,
-            per_cube_max_cap=per_cube_max_cap,
-            menu=menu,
         )
 
         pricing_pool.additional_properties = d

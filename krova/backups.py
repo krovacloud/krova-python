@@ -6,9 +6,12 @@ rest), not the Cube ones: a key whose member holds only Cube permissions gets a 
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from math import ceil
+from typing import Any
 
+from ._app_platform import call, space_path
 from ._generated.api.backups import (
     get_spaces_space_id_backup_shares as _list_shares,
 )
@@ -67,7 +70,17 @@ from ._generated.models.post_spaces_space_id_backups_backup_id_shares_response_2
     PostSpacesSpaceIdBackupsBackupIdSharesResponse201,
 )
 from ._generated.types import UNSET
-from ._http import Transport, complete_page
+from ._http import Transport, body_dict, complete_page
+from .app_models import (
+    AppBackup,
+    AppBackupDownload,
+    AppBackupLog,
+    BackupDestination,
+    BackupDestinationTestResult,
+    BackupQueued,
+    BackupRestoreResult,
+    Deleted,
+)
 
 # The most items the API returns per page.
 _MAX_PAGE_SIZE = 100
@@ -172,6 +185,135 @@ class Backups:
         """
         response = self._transport.call(_download_backup, self._space_id, backup_id)
         return GetSpacesSpaceIdBackupsBackupIdDownloadResponse200.from_dict(response.json())
+
+    # ── App-platform backups ─────────────────────────────────────────────
+
+    def list_for_app(self, app_id: str) -> list[AppBackup]:
+        """List the backups of one app."""
+        data = call(
+            self._transport,
+            "GET",
+            space_path(self._space_id, "apps", app_id, "backups"),
+        )
+        return [
+            AppBackup.from_dict(entry)
+            for entry in (data.get("items") or [])
+            if isinstance(entry, Mapping)
+        ]
+
+    list_app = list_for_app
+
+    def create_for_app(
+        self,
+        app_id: str,
+        *,
+        destination_id: str | None = None,
+        target_kind: str | None = None,
+        target: Mapping[str, Any] | None = None,
+        volume_id: str | None = None,
+        db_service: str | None = None,
+        db_engine: str | None = None,
+        idempotency_key: str | None = None,
+    ) -> BackupQueued:
+        """Start a manual backup of an app."""
+        target_data: dict[str, Any] = dict(target) if target is not None else {}
+        if volume_id is not None:
+            target_data["volumeId"] = volume_id
+        if db_service is not None:
+            target_data["dbService"] = db_service
+        if db_engine is not None:
+            target_data["dbEngine"] = db_engine
+        body = body_dict(
+            destination_id=UNSET if destination_id is None else destination_id,
+            target_kind=UNSET if target_kind is None else target_kind,
+            target=target_data or UNSET,
+        )
+        data = call(
+            self._transport,
+            "POST",
+            space_path(self._space_id, "apps", app_id, "backups"),
+            body=body,
+            idempotency_key=idempotency_key,
+        )
+        return BackupQueued.from_dict(data)
+
+    create_app = create_for_app
+
+    def get_for_app(self, app_id: str, backup_id: str) -> AppBackup:
+        """Get one backup of an app."""
+        data = call(
+            self._transport,
+            "GET",
+            space_path(self._space_id, "apps", app_id, "backups", backup_id),
+        )
+        return AppBackup.from_dict(data)
+
+    get_app = get_for_app
+
+    def delete_for_app(
+        self,
+        app_id: str,
+        backup_id: str,
+        *,
+        confirm: bool = False,
+        idempotency_key: str | None = None,
+    ) -> Deleted:
+        """Delete a backup of an app (send ``confirm=True``)."""
+        data = call(
+            self._transport,
+            "DELETE",
+            space_path(self._space_id, "apps", app_id, "backups", backup_id),
+            body={"confirm": confirm},
+            idempotency_key=idempotency_key,
+        )
+        return Deleted.from_dict(data)
+
+    delete_app = delete_for_app
+
+    def restore_for_app(
+        self,
+        app_id: str,
+        backup_id: str,
+        *,
+        confirm: bool | str = False,
+        idempotency_key: str | None = None,
+    ) -> BackupRestoreResult:
+        """Restore an app backup (send ``confirm=True`` or ``confirm="restore"``)."""
+        value: bool | str = (
+            "restore" if confirm is True or confirm == "restore" else confirm
+        )
+        data = call(
+            self._transport,
+            "POST",
+            space_path(self._space_id, "apps", app_id, "backups", backup_id, "restore"),
+            body={"confirm": value},
+            idempotency_key=idempotency_key,
+        )
+        return BackupRestoreResult.from_dict(data)
+
+    restore_app = restore_for_app
+
+    def download_for_app(self, app_id: str, backup_id: str) -> AppBackupDownload:
+        """Get a short-lived download URL for a succeeded app backup."""
+        data = call(
+            self._transport,
+            "GET",
+            space_path(self._space_id, "apps", app_id, "backups", backup_id, "download"),
+        )
+        return AppBackupDownload.from_dict(data)
+
+    download_app = download_for_app
+
+    def log_for_app(self, app_id: str, backup_id: str) -> AppBackupLog:
+        """Read the run log lines of an app backup job."""
+        data = call(
+            self._transport,
+            "GET",
+            space_path(self._space_id, "apps", app_id, "backups", backup_id, "log"),
+        )
+        return AppBackupLog.from_dict(data)
+
+    log_app = log_for_app
 
     def share(
         self,
@@ -292,3 +434,116 @@ class BackupShares:
         return PostSpacesSpaceIdBackupSharesShareIdCancelResponse200.from_dict(
             response.json()
         ).share
+
+
+class BackupDestinations:
+    """``client.backup_destinations``: S3-compatible backup destinations (session/OAuth only)."""
+
+    def __init__(self, transport: Transport, space_id: str) -> None:
+        self._transport = transport
+        self._space_id = space_id
+
+    def _path(self, *parts: object) -> str:
+        return space_path(self._space_id, "backup-destinations", *parts)
+
+    def list(self) -> list[BackupDestination]:
+        """List the Space's backup destinations."""
+        data = call(self._transport, "GET", self._path())
+        return [
+            BackupDestination.from_dict(entry)
+            for entry in (data.get("items") or [])
+            if isinstance(entry, Mapping)
+        ]
+
+    def create(
+        self,
+        *,
+        name: str,
+        provider: str,
+        bucket: str,
+        region: str,
+        access_key_id: str,
+        secret_access_key: str,
+        endpoint: str | None = None,
+        path_prefix: str | None = None,
+        encryption: str | None = None,
+        idempotency_key: str | None = None,
+    ) -> BackupDestination:
+        """Create a backup destination. Its secret is never returned."""
+        body = body_dict(
+            name=name,
+            provider=provider,
+            bucket=bucket,
+            region=region,
+            access_key_id=access_key_id,
+            secret_access_key=secret_access_key,
+            endpoint=UNSET if endpoint is None else endpoint,
+            path_prefix=UNSET if path_prefix is None else path_prefix,
+            encryption=UNSET if encryption is None else encryption,
+        )
+        data = call(
+            self._transport,
+            "POST",
+            self._path(),
+            body=body,
+            idempotency_key=idempotency_key,
+        )
+        raw = data.get("destination") if isinstance(data, Mapping) else None
+        return BackupDestination.from_dict(raw if isinstance(raw, Mapping) else data)
+
+    def update(
+        self,
+        destination_id: str,
+        *,
+        name: str | None | Any = UNSET,
+        bucket: str | None | Any = UNSET,
+        region: str | None | Any = UNSET,
+        endpoint: str | None | Any = UNSET,
+        path_prefix: str | None | Any = UNSET,
+        access_key_id: str | None | Any = UNSET,
+        secret_access_key: str | None | Any = UNSET,
+        idempotency_key: str | None = None,
+    ) -> BackupDestination:
+        """Update a backup destination."""
+        body = body_dict(
+            name=name,
+            bucket=bucket,
+            region=region,
+            endpoint=endpoint,
+            path_prefix=path_prefix,
+            access_key_id=access_key_id,
+            secret_access_key=secret_access_key,
+        )
+        data = call(
+            self._transport,
+            "PATCH",
+            self._path(destination_id),
+            body=body,
+            idempotency_key=idempotency_key,
+        )
+        raw = data.get("destination") if isinstance(data, Mapping) else None
+        return BackupDestination.from_dict(raw if isinstance(raw, Mapping) else data)
+
+    def delete(
+        self, destination_id: str, *, idempotency_key: str | None = None
+    ) -> Deleted:
+        """Delete a backup destination."""
+        data = call(
+            self._transport,
+            "DELETE",
+            self._path(destination_id),
+            idempotency_key=idempotency_key,
+        )
+        return Deleted.from_dict(data)
+
+    def test(
+        self, destination_id: str, *, idempotency_key: str | None = None
+    ) -> BackupDestinationTestResult:
+        """Test a backup destination's connection."""
+        data = call(
+            self._transport,
+            "POST",
+            self._path(destination_id, "test"),
+            idempotency_key=idempotency_key,
+        )
+        return BackupDestinationTestResult.from_dict(data)

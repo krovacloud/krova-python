@@ -21,43 +21,39 @@ T = TypeVar("T", bound="PutSpacesSpaceIdPoolResponse200PoolType0")
 class PutSpacesSpaceIdPoolResponse200PoolType0:
     """
     Attributes:
-        vcpu (int):  Example: 2.
-        ram_gb (int):  Example: 4.
+        current_period_end (None | str):  Example: 2026-02-15T00:00:00Z.
+        current_period_start (None | str):  Example: 2026-01-15T00:00:00Z.
         disk_gb (int):  Example: 40.
         monthly_price_usd (float):  Example: 13.
-        current_period_start (None | str):  Example: 2026-01-15T00:00:00Z.
-        current_period_end (None | str):  Example: 2026-02-15T00:00:00Z.
         pending_change (None | PutSpacesSpaceIdPoolResponse200PoolType0PendingChangeType0):
         per_cube_max (PutSpacesSpaceIdPoolResponse200PoolType0PerCubeMax):
+        ram_gb (int):  Example: 4.
+        vcpu (int):  Example: 2.
     """
 
-    vcpu: int
-    ram_gb: int
+    current_period_end: None | str
+    current_period_start: None | str
     disk_gb: int
     monthly_price_usd: float
-    current_period_start: None | str
-    current_period_end: None | str
     pending_change: None | PutSpacesSpaceIdPoolResponse200PoolType0PendingChangeType0
     per_cube_max: PutSpacesSpaceIdPoolResponse200PoolType0PerCubeMax
+    ram_gb: int
+    vcpu: int
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.put_spaces_space_id_pool_response_200_pool_type_0_pending_change_type_0 import (
             PutSpacesSpaceIdPoolResponse200PoolType0PendingChangeType0,
         )
 
-        vcpu = self.vcpu
-
-        ram_gb = self.ram_gb
-
-        disk_gb = self.disk_gb
-
-        monthly_price_usd = self.monthly_price_usd
+        current_period_end: None | str
+        current_period_end = self.current_period_end
 
         current_period_start: None | str
         current_period_start = self.current_period_start
 
-        current_period_end: None | str
-        current_period_end = self.current_period_end
+        disk_gb = self.disk_gb
+
+        monthly_price_usd = self.monthly_price_usd
 
         pending_change: dict[str, Any] | None
         if isinstance(
@@ -70,18 +66,22 @@ class PutSpacesSpaceIdPoolResponse200PoolType0:
 
         per_cube_max = self.per_cube_max.to_dict()
 
+        ram_gb = self.ram_gb
+
+        vcpu = self.vcpu
+
         field_dict: dict[str, Any] = {}
 
         field_dict.update(
             {
-                "vcpu": vcpu,
-                "ramGb": ram_gb,
+                "currentPeriodEnd": current_period_end,
+                "currentPeriodStart": current_period_start,
                 "diskGb": disk_gb,
                 "monthlyPriceUsd": monthly_price_usd,
-                "currentPeriodStart": current_period_start,
-                "currentPeriodEnd": current_period_end,
                 "pendingChange": pending_change,
                 "perCubeMax": per_cube_max,
+                "ramGb": ram_gb,
+                "vcpu": vcpu,
             }
         )
 
@@ -97,13 +97,13 @@ class PutSpacesSpaceIdPoolResponse200PoolType0:
         )
 
         d = dict(src_dict)
-        vcpu = d.pop("vcpu")
 
-        ram_gb = d.pop("ramGb")
+        def _parse_current_period_end(data: object) -> None | str:
+            if data is None:
+                return data
+            return cast(None | str, data)
 
-        disk_gb = d.pop("diskGb")
-
-        monthly_price_usd = d.pop("monthlyPriceUsd")
+        current_period_end = _parse_current_period_end(d.pop("currentPeriodEnd"))
 
         def _parse_current_period_start(data: object) -> None | str:
             if data is None:
@@ -112,12 +112,9 @@ class PutSpacesSpaceIdPoolResponse200PoolType0:
 
         current_period_start = _parse_current_period_start(d.pop("currentPeriodStart"))
 
-        def _parse_current_period_end(data: object) -> None | str:
-            if data is None:
-                return data
-            return cast(None | str, data)
+        disk_gb = d.pop("diskGb")
 
-        current_period_end = _parse_current_period_end(d.pop("currentPeriodEnd"))
+        monthly_price_usd = d.pop("monthlyPriceUsd")
 
         def _parse_pending_change(
             data: object,
@@ -144,15 +141,19 @@ class PutSpacesSpaceIdPoolResponse200PoolType0:
             d.pop("perCubeMax")
         )
 
+        ram_gb = d.pop("ramGb")
+
+        vcpu = d.pop("vcpu")
+
         put_spaces_space_id_pool_response_200_pool_type_0 = cls(
-            vcpu=vcpu,
-            ram_gb=ram_gb,
+            current_period_end=current_period_end,
+            current_period_start=current_period_start,
             disk_gb=disk_gb,
             monthly_price_usd=monthly_price_usd,
-            current_period_start=current_period_start,
-            current_period_end=current_period_end,
             pending_change=pending_change,
             per_cube_max=per_cube_max,
+            ram_gb=ram_gb,
+            vcpu=vcpu,
         )
 
         return put_spaces_space_id_pool_response_200_pool_type_0

@@ -99,7 +99,11 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     body: PostSpacesSpaceIdCubesImportsImportIdCompleteBody,
 ) -> Response[Any | PostSpacesSpaceIdCubesImportsImportIdCompleteResponse200]:
-    """Finish a .cube import: complete the upload and start creating the Cube
+    r"""Finish a .cube import: complete the upload and start creating the Cube
+
+     Completes the upload and creates the imported legacy Cube. Legacy Cube surface: an app-platform Cube
+    is refused with 404 and `code: \"wrong_product_mode\"` before any work, because app data lives on
+    the Cube's separate data disk, which snapshots, clones, backups, imports and transfers do not copy.
 
     Args:
         space_id (str):
@@ -134,7 +138,11 @@ def sync(
     client: AuthenticatedClient | Client,
     body: PostSpacesSpaceIdCubesImportsImportIdCompleteBody,
 ) -> Any | PostSpacesSpaceIdCubesImportsImportIdCompleteResponse200 | None:
-    """Finish a .cube import: complete the upload and start creating the Cube
+    r"""Finish a .cube import: complete the upload and start creating the Cube
+
+     Completes the upload and creates the imported legacy Cube. Legacy Cube surface: an app-platform Cube
+    is refused with 404 and `code: \"wrong_product_mode\"` before any work, because app data lives on
+    the Cube's separate data disk, which snapshots, clones, backups, imports and transfers do not copy.
 
     Args:
         space_id (str):
@@ -164,7 +172,11 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     body: PostSpacesSpaceIdCubesImportsImportIdCompleteBody,
 ) -> Response[Any | PostSpacesSpaceIdCubesImportsImportIdCompleteResponse200]:
-    """Finish a .cube import: complete the upload and start creating the Cube
+    r"""Finish a .cube import: complete the upload and start creating the Cube
+
+     Completes the upload and creates the imported legacy Cube. Legacy Cube surface: an app-platform Cube
+    is refused with 404 and `code: \"wrong_product_mode\"` before any work, because app data lives on
+    the Cube's separate data disk, which snapshots, clones, backups, imports and transfers do not copy.
 
     Args:
         space_id (str):
@@ -197,7 +209,11 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     body: PostSpacesSpaceIdCubesImportsImportIdCompleteBody,
 ) -> Any | PostSpacesSpaceIdCubesImportsImportIdCompleteResponse200 | None:
-    """Finish a .cube import: complete the upload and start creating the Cube
+    r"""Finish a .cube import: complete the upload and start creating the Cube
+
+     Completes the upload and creates the imported legacy Cube. Legacy Cube surface: an app-platform Cube
+    is refused with 404 and `code: \"wrong_product_mode\"` before any work, because app data lives on
+    the Cube's separate data disk, which snapshots, clones, backups, imports and transfers do not copy.
 
     Args:
         space_id (str):

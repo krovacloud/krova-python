@@ -13,38 +13,38 @@ T = TypeVar("T", bound="CubeSizeClass")
 class CubeSizeClass:
     """
     Example:
-        {'vcpu': 1, 'ramGb': 1, 'diskGb': 20, 'monthlyPriceUsd': 3}
+        {'diskGb': 20, 'monthlyPriceUsd': 3, 'ramGb': 1, 'vcpu': 1}
 
     Attributes:
-        vcpu (int):
-        ram_gb (int):
         disk_gb (int):
         monthly_price_usd (int): The flat monthly price in whole US dollars.
+        ram_gb (int):
+        vcpu (int):
     """
 
-    vcpu: int
-    ram_gb: int
     disk_gb: int
     monthly_price_usd: int
+    ram_gb: int
+    vcpu: int
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        vcpu = self.vcpu
-
-        ram_gb = self.ram_gb
-
         disk_gb = self.disk_gb
 
         monthly_price_usd = self.monthly_price_usd
+
+        ram_gb = self.ram_gb
+
+        vcpu = self.vcpu
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "vcpu": vcpu,
-                "ramGb": ram_gb,
                 "diskGb": disk_gb,
                 "monthlyPriceUsd": monthly_price_usd,
+                "ramGb": ram_gb,
+                "vcpu": vcpu,
             }
         )
 
@@ -53,19 +53,19 @@ class CubeSizeClass:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        vcpu = d.pop("vcpu")
-
-        ram_gb = d.pop("ramGb")
-
         disk_gb = d.pop("diskGb")
 
         monthly_price_usd = d.pop("monthlyPriceUsd")
 
+        ram_gb = d.pop("ramGb")
+
+        vcpu = d.pop("vcpu")
+
         cube_size_class = cls(
-            vcpu=vcpu,
-            ram_gb=ram_gb,
             disk_gb=disk_gb,
             monthly_price_usd=monthly_price_usd,
+            ram_gb=ram_gb,
+            vcpu=vcpu,
         )
 
         cube_size_class.additional_properties = d

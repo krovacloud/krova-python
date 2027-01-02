@@ -107,7 +107,11 @@ def sync_detailed(
     | PostSpacesSpaceIdCubesCubeIdSnapshotsResponse201
     | PostSpacesSpaceIdCubesCubeIdSnapshotsResponse422
 ]:
-    """Create a snapshot
+    r"""Create a snapshot
+
+     Creates a snapshot of a legacy Cube's rootfs. Legacy Cube surface: an app-platform Cube is refused
+    with 404 and `code: \"wrong_product_mode\"` before any work, because app data lives on the Cube's
+    separate data disk, which snapshots, clones, backups, imports and transfers do not copy.
 
     Args:
         space_id (str):
@@ -150,7 +154,11 @@ def sync(
     | PostSpacesSpaceIdCubesCubeIdSnapshotsResponse422
     | None
 ):
-    """Create a snapshot
+    r"""Create a snapshot
+
+     Creates a snapshot of a legacy Cube's rootfs. Legacy Cube surface: an app-platform Cube is refused
+    with 404 and `code: \"wrong_product_mode\"` before any work, because app data lives on the Cube's
+    separate data disk, which snapshots, clones, backups, imports and transfers do not copy.
 
     Args:
         space_id (str):
@@ -187,7 +195,11 @@ async def asyncio_detailed(
     | PostSpacesSpaceIdCubesCubeIdSnapshotsResponse201
     | PostSpacesSpaceIdCubesCubeIdSnapshotsResponse422
 ]:
-    """Create a snapshot
+    r"""Create a snapshot
+
+     Creates a snapshot of a legacy Cube's rootfs. Legacy Cube surface: an app-platform Cube is refused
+    with 404 and `code: \"wrong_product_mode\"` before any work, because app data lives on the Cube's
+    separate data disk, which snapshots, clones, backups, imports and transfers do not copy.
 
     Args:
         space_id (str):
@@ -228,7 +240,11 @@ async def asyncio(
     | PostSpacesSpaceIdCubesCubeIdSnapshotsResponse422
     | None
 ):
-    """Create a snapshot
+    r"""Create a snapshot
+
+     Creates a snapshot of a legacy Cube's rootfs. Legacy Cube surface: an app-platform Cube is refused
+    with 404 and `code: \"wrong_product_mode\"` before any work, because app data lives on the Cube's
+    separate data disk, which snapshots, clones, backups, imports and transfers do not copy.
 
     Args:
         space_id (str):

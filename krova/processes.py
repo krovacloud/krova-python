@@ -403,8 +403,11 @@ class ExitHook:
     """``start(on_exit=...)``: where to send the webhook when the process exits, and how to sign it.
 
     ``url`` must be ``https://``; ``http://`` is accepted only for ``localhost`` and
-    ``127.0.0.1``. With a ``secret`` the request carries Krova's own signature scheme, so
-    ``@krova/webhook`` verifies it. The secret is kept out of ``repr``.
+    ``127.0.0.1``. With a ``secret`` the request carries Krova's own signature scheme over the
+    timestamp and raw body, so ``@krova/webhook`` verifies it. The ``X-Krova-Event`` and
+    ``X-Krova-Delivery`` headers are informational and not covered by the signature: verify the
+    raw body and read ``type`` and ``processId`` from the signed JSON body. The secret is kept out
+    of ``repr``.
     """
 
     url: str
@@ -722,13 +725,15 @@ class CubeProcesses:
         ``{"type": "process.exited", "processId", "name", "exitCode", "signal", "startedAt",
         "exitedAt", "cubeHostname"}``, after ``exit`` is written. A ``kill`` still sends it, with
         the signal. With a ``secret`` the request is signed the way Krova's own webhooks are
-        (``X-Krova-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>." + body>``, plus
-        ``X-Krova-Event: process.exited`` and ``X-Krova-Delivery: <process id>``), so the
-        ``@krova/webhook`` verifier accepts it. The secret goes over stdin into a mode 600 file
-        and is never in a command line. The Cube sends with ``curl``, else ``wget``, else
-        ``python3``, never follows a redirect, tries 3 times (1 s, then 5 s apart, 10 s each) and
-        logs every try to ``hook.log``; read the outcome from ``get(id).hook``. ``https://`` only,
-        or ``http://`` for ``localhost`` and ``127.0.0.1``.
+        (``X-Krova-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>." + body>``), so the
+        ``@krova/webhook`` verifier accepts it. It also sends ``X-Krova-Event: process.exited``
+        and ``X-Krova-Delivery: <process id>`` headers, which are informational: the signature
+        covers only the timestamp and raw body, so verify the body with ``verify_webhook`` and
+        read ``type`` and ``processId`` from the signed JSON. The secret goes over stdin into a
+        mode 600 file and is never in a command line. The Cube sends with ``curl``, else ``wget``,
+        else ``python3``, never follows a redirect, tries 3 times (1 s, then 5 s apart, 10 s each)
+        and logs every try to ``hook.log``; read the outcome from ``get(id).hook``. ``https://``
+        only, or ``http://`` for ``localhost`` and ``127.0.0.1``.
 
         ``wait_for_port=PortWait(port, host="127.0.0.1", timeout=60.0)`` (or a mapping, or just
         the port number) returns only once something listens on that port inside the Cube. If the

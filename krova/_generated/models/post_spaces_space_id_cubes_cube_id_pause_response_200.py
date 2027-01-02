@@ -17,19 +17,17 @@ T = TypeVar("T", bound="PostSpacesSpaceIdCubesCubeIdPauseResponse200")
 class PostSpacesSpaceIdCubesCubeIdPauseResponse200:
     """
     Attributes:
-        success (bool):
         cube (Cube | None): The Cube as `GET` returns it. `null` only when the change was queued but the Cube could not
             be read back a moment later; the change is not undone, so read it with `GET`.
+        success (bool):
     """
 
-    success: bool
     cube: Cube | None
+    success: bool
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.cube import Cube
-
-        success = self.success
 
         cube: dict[str, Any] | None
         if isinstance(self.cube, Cube):
@@ -37,12 +35,14 @@ class PostSpacesSpaceIdCubesCubeIdPauseResponse200:
         else:
             cube = self.cube
 
+        success = self.success
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "success": success,
                 "cube": cube,
+                "success": success,
             }
         )
 
@@ -53,7 +53,6 @@ class PostSpacesSpaceIdCubesCubeIdPauseResponse200:
         from ..models.cube import Cube
 
         d = dict(src_dict)
-        success = d.pop("success")
 
         def _parse_cube(data: object) -> Cube | None:
             if data is None:
@@ -70,9 +69,11 @@ class PostSpacesSpaceIdCubesCubeIdPauseResponse200:
 
         cube = _parse_cube(d.pop("cube"))
 
+        success = d.pop("success")
+
         post_spaces_space_id_cubes_cube_id_pause_response_200 = cls(
-            success=success,
             cube=cube,
+            success=success,
         )
 
         post_spaces_space_id_cubes_cube_id_pause_response_200.additional_properties = d

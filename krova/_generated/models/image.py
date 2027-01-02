@@ -13,44 +13,44 @@ T = TypeVar("T", bound="Image")
 class Image:
     """
     Example:
-        {'id': 'ubuntu-24.04', 'name': 'Ubuntu', 'version': '24.04', 'description': 'Ubuntu 24.04 LTS', 'defaultUser':
-            'ubuntu'}
+        {'defaultUser': 'ubuntu', 'description': 'Ubuntu 24.04 LTS', 'id': 'ubuntu-24.04', 'name': 'Ubuntu', 'version':
+            '24.04'}
 
     Attributes:
+        default_user (str):
+        description (str):
         id (str):
         name (str):
         version (str):
-        description (str):
-        default_user (str):
     """
 
+    default_user: str
+    description: str
     id: str
     name: str
     version: str
-    description: str
-    default_user: str
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        default_user = self.default_user
+
+        description = self.description
+
         id = self.id
 
         name = self.name
 
         version = self.version
 
-        description = self.description
-
-        default_user = self.default_user
-
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
+                "defaultUser": default_user,
+                "description": description,
                 "id": id,
                 "name": name,
                 "version": version,
-                "description": description,
-                "defaultUser": default_user,
             }
         )
 
@@ -59,22 +59,22 @@ class Image:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
+        default_user = d.pop("defaultUser")
+
+        description = d.pop("description")
+
         id = d.pop("id")
 
         name = d.pop("name")
 
         version = d.pop("version")
 
-        description = d.pop("description")
-
-        default_user = d.pop("defaultUser")
-
         image = cls(
+            default_user=default_user,
+            description=description,
             id=id,
             name=name,
             version=version,
-            description=description,
-            default_user=default_user,
         )
 
         image.additional_properties = d

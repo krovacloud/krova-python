@@ -17,61 +17,59 @@ T = TypeVar("T", bound="DnsRecordStatus")
 class DnsRecordStatus:
     """
     Example:
-        {'id': 'routing', 'type': 'CNAME', 'host': 'app.example.com', 'value': 'dns.krova.cloud', 'purpose': 'routing',
-            'note': None, 'mustBeGrey': False, 'proxyOk': True, 'state': 'found', 'detail': 'Found — this name points at
-            Krova.'}
+        {'detail': 'Found — this name points at Krova.', 'host': 'app.example.com', 'id': 'routing', 'mustBeGrey':
+            False, 'note': None, 'proxyOk': True, 'purpose': 'routing', 'state': 'found', 'type': 'CNAME', 'value':
+            'dns.krova.cloud'}
 
     Attributes:
-        id (str):
-        type_ (DnsRecordStatusType):
+        detail (str):
         host (str):
-        value (str):
+        id (str):
         purpose (str):
         state (DnsRecordStatusState):
-        detail (str):
-        note (None | str | Unset):
+        type_ (DnsRecordStatusType):
+        value (str):
         must_be_grey (bool | Unset):
-        proxy_ok (bool | Unset):
+        note (None | str | Unset):
         observed (list[str] | None | Unset):
+        proxy_ok (bool | Unset):
     """
 
-    id: str
-    type_: DnsRecordStatusType
+    detail: str
     host: str
-    value: str
+    id: str
     purpose: str
     state: DnsRecordStatusState
-    detail: str
-    note: None | str | Unset = UNSET
+    type_: DnsRecordStatusType
+    value: str
     must_be_grey: bool | Unset = UNSET
-    proxy_ok: bool | Unset = UNSET
+    note: None | str | Unset = UNSET
     observed: list[str] | None | Unset = UNSET
+    proxy_ok: bool | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        id = self.id
-
-        type_ = self.type_.value
+        detail = self.detail
 
         host = self.host
 
-        value = self.value
+        id = self.id
 
         purpose = self.purpose
 
         state = self.state.value
 
-        detail = self.detail
+        type_ = self.type_.value
+
+        value = self.value
+
+        must_be_grey = self.must_be_grey
 
         note: None | str | Unset
         if isinstance(self.note, Unset):
             note = UNSET
         else:
             note = self.note
-
-        must_be_grey = self.must_be_grey
-
-        proxy_ok = self.proxy_ok
 
         observed: list[str] | None | Unset
         if isinstance(self.observed, Unset):
@@ -82,46 +80,50 @@ class DnsRecordStatus:
         else:
             observed = self.observed
 
+        proxy_ok = self.proxy_ok
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "id": id,
-                "type": type_,
+                "detail": detail,
                 "host": host,
-                "value": value,
+                "id": id,
                 "purpose": purpose,
                 "state": state,
-                "detail": detail,
+                "type": type_,
+                "value": value,
             }
         )
-        if note is not UNSET:
-            field_dict["note"] = note
         if must_be_grey is not UNSET:
             field_dict["mustBeGrey"] = must_be_grey
-        if proxy_ok is not UNSET:
-            field_dict["proxyOk"] = proxy_ok
+        if note is not UNSET:
+            field_dict["note"] = note
         if observed is not UNSET:
             field_dict["observed"] = observed
+        if proxy_ok is not UNSET:
+            field_dict["proxyOk"] = proxy_ok
 
         return field_dict
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        id = d.pop("id")
-
-        type_ = DnsRecordStatusType(d.pop("type"))
+        detail = d.pop("detail")
 
         host = d.pop("host")
 
-        value = d.pop("value")
+        id = d.pop("id")
 
         purpose = d.pop("purpose")
 
         state = DnsRecordStatusState(d.pop("state"))
 
-        detail = d.pop("detail")
+        type_ = DnsRecordStatusType(d.pop("type"))
+
+        value = d.pop("value")
+
+        must_be_grey = d.pop("mustBeGrey", UNSET)
 
         def _parse_note(data: object) -> None | str | Unset:
             if data is None:
@@ -131,10 +133,6 @@ class DnsRecordStatus:
             return cast(None | str | Unset, data)
 
         note = _parse_note(d.pop("note", UNSET))
-
-        must_be_grey = d.pop("mustBeGrey", UNSET)
-
-        proxy_ok = d.pop("proxyOk", UNSET)
 
         def _parse_observed(data: object) -> list[str] | None | Unset:
             if data is None:
@@ -153,18 +151,20 @@ class DnsRecordStatus:
 
         observed = _parse_observed(d.pop("observed", UNSET))
 
+        proxy_ok = d.pop("proxyOk", UNSET)
+
         dns_record_status = cls(
-            id=id,
-            type_=type_,
+            detail=detail,
             host=host,
-            value=value,
+            id=id,
             purpose=purpose,
             state=state,
-            detail=detail,
-            note=note,
+            type_=type_,
+            value=value,
             must_be_grey=must_be_grey,
-            proxy_ok=proxy_ok,
+            note=note,
             observed=observed,
+            proxy_ok=proxy_ok,
         )
 
         dns_record_status.additional_properties = d

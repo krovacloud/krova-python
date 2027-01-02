@@ -28,37 +28,44 @@ T = TypeVar("T", bound="PostSpacesSpaceIdPoolPreviewResponse200")
 class PostSpacesSpaceIdPoolPreviewResponse200:
     """
     Attributes:
-        kind (PostSpacesSpaceIdPoolPreviewResponse200Kind):
-        target (PostSpacesSpaceIdPoolPreviewResponse200Target):
-        effective (PostSpacesSpaceIdPoolPreviewResponse200Effective):
-        pending_change (None | PostSpacesSpaceIdPoolPreviewResponse200PendingChangeType0):
         charge_now_usd (float):  Example: 13.
-        full_difference_usd (float):  Example: 13.
-        next_renewal_usd (float):  Example: 13.
         days_left (int | None):  Example: 12.
+        effective (PostSpacesSpaceIdPoolPreviewResponse200Effective):
+        full_difference_usd (float):  Example: 13.
+        kind (PostSpacesSpaceIdPoolPreviewResponse200Kind):
+        next_renewal_usd (float):  Example: 13.
+        pending_change (None | PostSpacesSpaceIdPoolPreviewResponse200PendingChangeType0):
         period_end (None | str):  Example: 2026-02-15T00:00:00Z.
+        target (PostSpacesSpaceIdPoolPreviewResponse200Target):
     """
 
-    kind: PostSpacesSpaceIdPoolPreviewResponse200Kind
-    target: PostSpacesSpaceIdPoolPreviewResponse200Target
-    effective: PostSpacesSpaceIdPoolPreviewResponse200Effective
-    pending_change: None | PostSpacesSpaceIdPoolPreviewResponse200PendingChangeType0
     charge_now_usd: float
-    full_difference_usd: float
-    next_renewal_usd: float
     days_left: int | None
+    effective: PostSpacesSpaceIdPoolPreviewResponse200Effective
+    full_difference_usd: float
+    kind: PostSpacesSpaceIdPoolPreviewResponse200Kind
+    next_renewal_usd: float
+    pending_change: None | PostSpacesSpaceIdPoolPreviewResponse200PendingChangeType0
     period_end: None | str
+    target: PostSpacesSpaceIdPoolPreviewResponse200Target
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.post_spaces_space_id_pool_preview_response_200_pending_change_type_0 import (
             PostSpacesSpaceIdPoolPreviewResponse200PendingChangeType0,
         )
 
-        kind = self.kind.value
+        charge_now_usd = self.charge_now_usd
 
-        target = self.target.to_dict()
+        days_left: int | None
+        days_left = self.days_left
 
         effective = self.effective.to_dict()
+
+        full_difference_usd = self.full_difference_usd
+
+        kind = self.kind.value
+
+        next_renewal_usd = self.next_renewal_usd
 
         pending_change: dict[str, Any] | None
         if isinstance(
@@ -69,31 +76,24 @@ class PostSpacesSpaceIdPoolPreviewResponse200:
         else:
             pending_change = self.pending_change
 
-        charge_now_usd = self.charge_now_usd
-
-        full_difference_usd = self.full_difference_usd
-
-        next_renewal_usd = self.next_renewal_usd
-
-        days_left: int | None
-        days_left = self.days_left
-
         period_end: None | str
         period_end = self.period_end
+
+        target = self.target.to_dict()
 
         field_dict: dict[str, Any] = {}
 
         field_dict.update(
             {
-                "kind": kind,
-                "target": target,
-                "effective": effective,
-                "pendingChange": pending_change,
                 "chargeNowUsd": charge_now_usd,
-                "fullDifferenceUsd": full_difference_usd,
-                "nextRenewalUsd": next_renewal_usd,
                 "daysLeft": days_left,
+                "effective": effective,
+                "fullDifferenceUsd": full_difference_usd,
+                "kind": kind,
+                "nextRenewalUsd": next_renewal_usd,
+                "pendingChange": pending_change,
                 "periodEnd": period_end,
+                "target": target,
             }
         )
 
@@ -112,15 +112,24 @@ class PostSpacesSpaceIdPoolPreviewResponse200:
         )
 
         d = dict(src_dict)
-        kind = PostSpacesSpaceIdPoolPreviewResponse200Kind(d.pop("kind"))
+        charge_now_usd = d.pop("chargeNowUsd")
 
-        target = PostSpacesSpaceIdPoolPreviewResponse200Target.from_dict(
-            d.pop("target")
-        )
+        def _parse_days_left(data: object) -> int | None:
+            if data is None:
+                return data
+            return cast(int | None, data)
+
+        days_left = _parse_days_left(d.pop("daysLeft"))
 
         effective = PostSpacesSpaceIdPoolPreviewResponse200Effective.from_dict(
             d.pop("effective")
         )
+
+        full_difference_usd = d.pop("fullDifferenceUsd")
+
+        kind = PostSpacesSpaceIdPoolPreviewResponse200Kind(d.pop("kind"))
+
+        next_renewal_usd = d.pop("nextRenewalUsd")
 
         def _parse_pending_change(
             data: object,
@@ -145,19 +154,6 @@ class PostSpacesSpaceIdPoolPreviewResponse200:
 
         pending_change = _parse_pending_change(d.pop("pendingChange"))
 
-        charge_now_usd = d.pop("chargeNowUsd")
-
-        full_difference_usd = d.pop("fullDifferenceUsd")
-
-        next_renewal_usd = d.pop("nextRenewalUsd")
-
-        def _parse_days_left(data: object) -> int | None:
-            if data is None:
-                return data
-            return cast(int | None, data)
-
-        days_left = _parse_days_left(d.pop("daysLeft"))
-
         def _parse_period_end(data: object) -> None | str:
             if data is None:
                 return data
@@ -165,16 +161,20 @@ class PostSpacesSpaceIdPoolPreviewResponse200:
 
         period_end = _parse_period_end(d.pop("periodEnd"))
 
+        target = PostSpacesSpaceIdPoolPreviewResponse200Target.from_dict(
+            d.pop("target")
+        )
+
         post_spaces_space_id_pool_preview_response_200 = cls(
-            kind=kind,
-            target=target,
-            effective=effective,
-            pending_change=pending_change,
             charge_now_usd=charge_now_usd,
-            full_difference_usd=full_difference_usd,
-            next_renewal_usd=next_renewal_usd,
             days_left=days_left,
+            effective=effective,
+            full_difference_usd=full_difference_usd,
+            kind=kind,
+            next_renewal_usd=next_renewal_usd,
+            pending_change=pending_change,
             period_end=period_end,
+            target=target,
         )
 
         return post_spaces_space_id_pool_preview_response_200

@@ -21,24 +21,24 @@ T = TypeVar("T", bound="GetSpacesSpaceIdPoolMenuResponse200Bounds")
 class GetSpacesSpaceIdPoolMenuResponse200Bounds:
     """
     Attributes:
-        vcpu (GetSpacesSpaceIdPoolMenuResponse200BoundsVcpu):
         disk_gb (GetSpacesSpaceIdPoolMenuResponse200BoundsDiskGb):
+        vcpu (GetSpacesSpaceIdPoolMenuResponse200BoundsVcpu):
     """
 
-    vcpu: GetSpacesSpaceIdPoolMenuResponse200BoundsVcpu
     disk_gb: GetSpacesSpaceIdPoolMenuResponse200BoundsDiskGb
+    vcpu: GetSpacesSpaceIdPoolMenuResponse200BoundsVcpu
 
     def to_dict(self) -> dict[str, Any]:
-        vcpu = self.vcpu.to_dict()
-
         disk_gb = self.disk_gb.to_dict()
+
+        vcpu = self.vcpu.to_dict()
 
         field_dict: dict[str, Any] = {}
 
         field_dict.update(
             {
-                "vcpu": vcpu,
                 "diskGb": disk_gb,
+                "vcpu": vcpu,
             }
         )
 
@@ -54,15 +54,15 @@ class GetSpacesSpaceIdPoolMenuResponse200Bounds:
         )
 
         d = dict(src_dict)
-        vcpu = GetSpacesSpaceIdPoolMenuResponse200BoundsVcpu.from_dict(d.pop("vcpu"))
-
         disk_gb = GetSpacesSpaceIdPoolMenuResponse200BoundsDiskGb.from_dict(
             d.pop("diskGb")
         )
 
+        vcpu = GetSpacesSpaceIdPoolMenuResponse200BoundsVcpu.from_dict(d.pop("vcpu"))
+
         get_spaces_space_id_pool_menu_response_200_bounds = cls(
-            vcpu=vcpu,
             disk_gb=disk_gb,
+            vcpu=vcpu,
         )
 
         return get_spaces_space_id_pool_menu_response_200_bounds

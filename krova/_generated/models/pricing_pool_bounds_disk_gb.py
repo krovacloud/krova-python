@@ -13,25 +13,25 @@ T = TypeVar("T", bound="PricingPoolBoundsDiskGb")
 class PricingPoolBoundsDiskGb:
     """
     Attributes:
-        min_ (int):
         max_ (int):
+        min_ (int):
     """
 
-    min_: int
     max_: int
+    min_: int
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        min_ = self.min_
-
         max_ = self.max_
+
+        min_ = self.min_
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "min": min_,
                 "max": max_,
+                "min": min_,
             }
         )
 
@@ -40,13 +40,13 @@ class PricingPoolBoundsDiskGb:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        min_ = d.pop("min")
-
         max_ = d.pop("max")
 
+        min_ = d.pop("min")
+
         pricing_pool_bounds_disk_gb = cls(
-            min_=min_,
             max_=max_,
+            min_=min_,
         )
 
         pricing_pool_bounds_disk_gb.additional_properties = d

@@ -15,33 +15,33 @@ T = TypeVar(
 class GetSpacesSpaceIdCubesCubeIdDomainsMappingIdRecordsResponse200Summary:
     """
     Example:
-        {'found': 1, 'total': 1, 'complete': True}
+        {'complete': True, 'found': 1, 'total': 1}
 
     Attributes:
+        complete (bool):
         found (int):
         total (int):
-        complete (bool):
     """
 
+    complete: bool
     found: int
     total: int
-    complete: bool
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        complete = self.complete
+
         found = self.found
 
         total = self.total
-
-        complete = self.complete
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
+                "complete": complete,
                 "found": found,
                 "total": total,
-                "complete": complete,
             }
         )
 
@@ -50,16 +50,16 @@ class GetSpacesSpaceIdCubesCubeIdDomainsMappingIdRecordsResponse200Summary:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
+        complete = d.pop("complete")
+
         found = d.pop("found")
 
         total = d.pop("total")
 
-        complete = d.pop("complete")
-
         get_spaces_space_id_cubes_cube_id_domains_mapping_id_records_response_200_summary = cls(
+            complete=complete,
             found=found,
             total=total,
-            complete=complete,
         )
 
         get_spaces_space_id_cubes_cube_id_domains_mapping_id_records_response_200_summary.additional_properties = d

@@ -111,10 +111,41 @@ def test_a_pointer_the_live_api_already_serves_is_stale_and_fails(tmp_path, caps
 
 
 @pytest.mark.parametrize(
-    "pointer", ["", "paths", "/paths", "/components/schemas/Cube", "/paths/~1regions"]
+    "pointer",
+    [
+        "",
+        "paths",
+        "/paths",
+        "/components/schemas",
+        "/components/schemas/Cube/properties",
+        "/components/schemas/Cube/type",
+        "/paths/~1regions",
+    ],
 )
 def test_a_pointer_that_is_not_narrow_is_exit_2(tmp_path, pointer):
     assert run(tmp_path, spec(), spec(), {"ignore": [pointer]}) == 2
+
+
+def test_a_new_schema_can_be_pending_as_a_whole(tmp_path):
+    snapshot = spec()
+    snapshot["components"]["schemas"]["NewThing"] = {"type": "object"}
+    pointer = "/components/schemas/NewThing"
+
+    assert run(tmp_path, spec(), snapshot, {"ignore": [pointer]}) == 0
+    elsewhere = tmp_path / "no-pending"
+    elsewhere.mkdir()
+    assert run(elsewhere, spec(), snapshot) == 1
+
+
+def test_a_schema_example_can_be_pending_without_hiding_its_shape(tmp_path):
+    snapshot = spec()
+    snapshot["components"]["schemas"]["Cube"]["example"] = {"id": "cube_1"}
+    pointer = "/components/schemas/Cube/example"
+
+    assert run(tmp_path, spec(), snapshot, {"ignore": [pointer]}) == 0
+    elsewhere = tmp_path / "no-pending"
+    elsewhere.mkdir()
+    assert run(elsewhere, spec(), snapshot) == 1
 
 
 def test_a_pending_pointer_may_name_the_required_list_of_one_schema(tmp_path):

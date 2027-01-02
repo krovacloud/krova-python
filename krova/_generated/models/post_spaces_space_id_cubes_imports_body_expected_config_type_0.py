@@ -15,48 +15,48 @@ T = TypeVar("T", bound="PostSpacesSpaceIdCubesImportsBodyExpectedConfigType0")
 class PostSpacesSpaceIdCubesImportsBodyExpectedConfigType0:
     """
     Attributes:
-        vcpus (int | Unset):
-        ram_mb (int | Unset):
         disk_limit_gb (int | Unset):
+        ram_mb (int | Unset):
+        vcpus (int | Unset):
     """
 
-    vcpus: int | Unset = UNSET
-    ram_mb: int | Unset = UNSET
     disk_limit_gb: int | Unset = UNSET
+    ram_mb: int | Unset = UNSET
+    vcpus: int | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        vcpus = self.vcpus
+        disk_limit_gb = self.disk_limit_gb
 
         ram_mb = self.ram_mb
 
-        disk_limit_gb = self.disk_limit_gb
+        vcpus = self.vcpus
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
-        if vcpus is not UNSET:
-            field_dict["vcpus"] = vcpus
-        if ram_mb is not UNSET:
-            field_dict["ramMb"] = ram_mb
         if disk_limit_gb is not UNSET:
             field_dict["diskLimitGb"] = disk_limit_gb
+        if ram_mb is not UNSET:
+            field_dict["ramMb"] = ram_mb
+        if vcpus is not UNSET:
+            field_dict["vcpus"] = vcpus
 
         return field_dict
 
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        vcpus = d.pop("vcpus", UNSET)
+        disk_limit_gb = d.pop("diskLimitGb", UNSET)
 
         ram_mb = d.pop("ramMb", UNSET)
 
-        disk_limit_gb = d.pop("diskLimitGb", UNSET)
+        vcpus = d.pop("vcpus", UNSET)
 
         post_spaces_space_id_cubes_imports_body_expected_config_type_0 = cls(
-            vcpus=vcpus,
-            ram_mb=ram_mb,
             disk_limit_gb=disk_limit_gb,
+            ram_mb=ram_mb,
+            vcpus=vcpus,
         )
 
         post_spaces_space_id_cubes_imports_body_expected_config_type_0.additional_properties = d

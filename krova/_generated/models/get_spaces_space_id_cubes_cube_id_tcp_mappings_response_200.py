@@ -18,28 +18,28 @@ T = TypeVar("T", bound="GetSpacesSpaceIdCubesCubeIdTcpMappingsResponse200")
 class GetSpacesSpaceIdCubesCubeIdTcpMappingsResponse200:
     """
     Attributes:
+        pagination (Pagination):  Example: {'limit': 10, 'page': 1, 'total': 1, 'totalPages': 1}.
         tcp_mappings (list[TcpMapping]):
-        pagination (Pagination):  Example: {'page': 1, 'limit': 10, 'total': 1, 'totalPages': 1}.
     """
 
-    tcp_mappings: list[TcpMapping]
     pagination: Pagination
+    tcp_mappings: list[TcpMapping]
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        pagination = self.pagination.to_dict()
+
         tcp_mappings = []
         for tcp_mappings_item_data in self.tcp_mappings:
             tcp_mappings_item = tcp_mappings_item_data.to_dict()
             tcp_mappings.append(tcp_mappings_item)
 
-        pagination = self.pagination.to_dict()
-
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "tcpMappings": tcp_mappings,
                 "pagination": pagination,
+                "tcpMappings": tcp_mappings,
             }
         )
 
@@ -51,6 +51,8 @@ class GetSpacesSpaceIdCubesCubeIdTcpMappingsResponse200:
         from ..models.tcp_mapping import TcpMapping
 
         d = dict(src_dict)
+        pagination = Pagination.from_dict(d.pop("pagination"))
+
         tcp_mappings = []
         _tcp_mappings = d.pop("tcpMappings")
         for tcp_mappings_item_data in _tcp_mappings:
@@ -58,11 +60,9 @@ class GetSpacesSpaceIdCubesCubeIdTcpMappingsResponse200:
 
             tcp_mappings.append(tcp_mappings_item)
 
-        pagination = Pagination.from_dict(d.pop("pagination"))
-
         get_spaces_space_id_cubes_cube_id_tcp_mappings_response_200 = cls(
-            tcp_mappings=tcp_mappings,
             pagination=pagination,
+            tcp_mappings=tcp_mappings,
         )
 
         get_spaces_space_id_cubes_cube_id_tcp_mappings_response_200.additional_properties = d

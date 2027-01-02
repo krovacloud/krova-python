@@ -1,0 +1,97 @@
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any, Self, TypeVar
+
+from attrs import define as _attrs_define
+from attrs import field as _attrs_field
+
+from ..types import UNSET, Unset
+
+if TYPE_CHECKING:
+    from ..models.get_spaces_space_id_databases_response_404_details import (
+        GetSpacesSpaceIdDatabasesResponse404Details,
+    )
+
+
+T = TypeVar("T", bound="GetSpacesSpaceIdDatabasesResponse404")
+
+
+@_attrs_define
+class GetSpacesSpaceIdDatabasesResponse404:
+    """
+    Attributes:
+        code (str):  Example: app_not_found.
+        error (str):  Example: That app was not found..
+        details (GetSpacesSpaceIdDatabasesResponse404Details | Unset):  Example: {'field': 'name'}.
+    """
+
+    code: str
+    error: str
+    details: GetSpacesSpaceIdDatabasesResponse404Details | Unset = UNSET
+    additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        code = self.code
+
+        error = self.error
+
+        details: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.details, Unset):
+            details = self.details.to_dict()
+
+        field_dict: dict[str, Any] = {}
+        field_dict.update(self.additional_properties)
+        field_dict.update(
+            {
+                "code": code,
+                "error": error,
+            }
+        )
+        if details is not UNSET:
+            field_dict["details"] = details
+
+        return field_dict
+
+    @classmethod
+    def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
+        from ..models.get_spaces_space_id_databases_response_404_details import (
+            GetSpacesSpaceIdDatabasesResponse404Details,
+        )
+
+        d = dict(src_dict)
+        code = d.pop("code")
+
+        error = d.pop("error")
+
+        _details = d.pop("details", UNSET)
+        details: GetSpacesSpaceIdDatabasesResponse404Details | Unset
+        if isinstance(_details, Unset):
+            details = UNSET
+        else:
+            details = GetSpacesSpaceIdDatabasesResponse404Details.from_dict(_details)
+
+        get_spaces_space_id_databases_response_404 = cls(
+            code=code,
+            error=error,
+            details=details,
+        )
+
+        get_spaces_space_id_databases_response_404.additional_properties = d
+        return get_spaces_space_id_databases_response_404
+
+    @property
+    def additional_keys(self) -> list[str]:
+        return list(self.additional_properties.keys())
+
+    def __getitem__(self, key: str) -> Any:
+        return self.additional_properties[key]
+
+    def __setitem__(self, key: str, value: Any) -> None:
+        self.additional_properties[key] = value
+
+    def __delitem__(self, key: str) -> None:
+        del self.additional_properties[key]
+
+    def __contains__(self, key: str) -> bool:
+        return key in self.additional_properties

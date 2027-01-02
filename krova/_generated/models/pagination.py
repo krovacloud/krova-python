@@ -13,25 +13,25 @@ T = TypeVar("T", bound="Pagination")
 class Pagination:
     """
     Example:
-        {'page': 1, 'limit': 10, 'total': 1, 'totalPages': 1}
+        {'limit': 10, 'page': 1, 'total': 1, 'totalPages': 1}
 
     Attributes:
-        page (int):
         limit (int):
+        page (int):
         total (int):
         total_pages (int):
     """
 
-    page: int
     limit: int
+    page: int
     total: int
     total_pages: int
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        page = self.page
-
         limit = self.limit
+
+        page = self.page
 
         total = self.total
 
@@ -41,8 +41,8 @@ class Pagination:
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "page": page,
                 "limit": limit,
+                "page": page,
                 "total": total,
                 "totalPages": total_pages,
             }
@@ -53,17 +53,17 @@ class Pagination:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        page = d.pop("page")
-
         limit = d.pop("limit")
+
+        page = d.pop("page")
 
         total = d.pop("total")
 
         total_pages = d.pop("totalPages")
 
         pagination = cls(
-            page=page,
             limit=limit,
+            page=page,
             total=total,
             total_pages=total_pages,
         )

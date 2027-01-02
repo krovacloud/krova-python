@@ -18,22 +18,22 @@ T = TypeVar("T", bound="PostSpacesSpaceIdCubesImportsImportIdCompleteResponse200
 class PostSpacesSpaceIdCubesImportsImportIdCompleteResponse200:
     """
     Attributes:
-        import_id (str | Unset):
         cube_id (str | Unset):
+        import_id (str | Unset):
         status (PostSpacesSpaceIdCubesImportsImportIdCompleteResponse200Status | Unset):
     """
 
-    import_id: str | Unset = UNSET
     cube_id: str | Unset = UNSET
+    import_id: str | Unset = UNSET
     status: PostSpacesSpaceIdCubesImportsImportIdCompleteResponse200Status | Unset = (
         UNSET
     )
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        import_id = self.import_id
-
         cube_id = self.cube_id
+
+        import_id = self.import_id
 
         status: str | Unset = UNSET
         if not isinstance(self.status, Unset):
@@ -42,10 +42,10 @@ class PostSpacesSpaceIdCubesImportsImportIdCompleteResponse200:
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
-        if import_id is not UNSET:
-            field_dict["importId"] = import_id
         if cube_id is not UNSET:
             field_dict["cubeId"] = cube_id
+        if import_id is not UNSET:
+            field_dict["importId"] = import_id
         if status is not UNSET:
             field_dict["status"] = status
 
@@ -54,9 +54,9 @@ class PostSpacesSpaceIdCubesImportsImportIdCompleteResponse200:
     @classmethod
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         d = dict(src_dict)
-        import_id = d.pop("importId", UNSET)
-
         cube_id = d.pop("cubeId", UNSET)
+
+        import_id = d.pop("importId", UNSET)
 
         _status = d.pop("status", UNSET)
         status: PostSpacesSpaceIdCubesImportsImportIdCompleteResponse200Status | Unset
@@ -68,8 +68,8 @@ class PostSpacesSpaceIdCubesImportsImportIdCompleteResponse200:
             )
 
         post_spaces_space_id_cubes_imports_import_id_complete_response_200 = cls(
-            import_id=import_id,
             cube_id=cube_id,
+            import_id=import_id,
             status=status,
         )
 

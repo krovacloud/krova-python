@@ -19,14 +19,14 @@ T = TypeVar("T", bound="PostSpacesSpaceIdCubesResponse201")
 class PostSpacesSpaceIdCubesResponse201:
     """
     Attributes:
-        cube (Cube | Unset):  Example: {'id': 'tz4a98xxat96iws9zmbrgj3a', 'name': 'my-cube', 'state': 'running',
-            'operation': None, 'lastError': None, 'publicIpv4': None, 'resources': {'vcpu': 1, 'ramGb': 1, 'diskGb': 5},
-            'image': 'ubuntu-24.04', 'sshUser': 'ubuntu', 'billing': 'pool', 'monthlyPriceUsd': None, 'paidThrough': None,
-            'cancelAtCycleEnd': False, 'terminationProtection': False, 'terminationProtectionChangedAt': None,
-            'terminationProtectionChangedBy': None, 'idleTimeoutMinutes': None, 'lastActiveAt': '2026-01-01T00:05:00Z',
-            'deleteAfter': None, 'deleteAt': None, 'deleteWhenStopped': False, 'idleAction': 'stop', 'autoSnapshots': True,
-            'backupOnDelete': True, 'labels': {}, 'sandbox': False, 'createdAt': '2026-01-01T00:00:00Z', 'updatedAt':
-            '2026-01-01T00:05:00Z'}.
+        cube (Cube | Unset):  Example: {'autoSnapshots': True, 'backupOnDelete': True, 'billing': 'pool',
+            'cancelAtCycleEnd': False, 'createdAt': '2026-01-01T00:00:00Z', 'deleteAfter': None, 'deleteAt': None,
+            'deleteWhenStopped': False, 'id': 'tz4a98xxat96iws9zmbrgj3a', 'idleAction': 'stop', 'idleTimeoutMinutes': None,
+            'image': 'ubuntu-24.04', 'labels': {}, 'lastActiveAt': '2026-01-01T00:05:00Z', 'lastError': None,
+            'monthlyPriceUsd': None, 'name': 'my-cube', 'operation': None, 'paidThrough': None, 'publicIpv4': None,
+            'resources': {'diskGb': 5, 'ramGb': 1, 'vcpu': 1}, 'sandbox': False, 'sshUser': 'ubuntu', 'state': 'running',
+            'terminationProtection': False, 'terminationProtectionChangedAt': None, 'terminationProtectionChangedBy': None,
+            'updatedAt': '2026-01-01T00:05:00Z'}.
     """
 
     cube: Cube | Unset = UNSET

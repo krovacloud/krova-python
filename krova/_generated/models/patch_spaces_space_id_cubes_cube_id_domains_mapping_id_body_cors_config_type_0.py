@@ -23,39 +23,39 @@ class PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyCorsConfigType0:
         Attributes:
             allowed_origins (list[str]): Exact scheme://host[:port] origins (no path, query or trailing slash), or the
                 single-element wildcard ["*"]. "*" and allowCredentials are mutually exclusive.
-            allowed_methods (list[str] | Unset): Allowed methods. Omitted = GET, POST, PUT, PATCH, DELETE, OPTIONS.
-            allowed_headers (list[str] | Unset): Allowed request headers. Omitted/empty = echo the preflight's Access-
-                Control-Request-Headers.
-            exposed_headers (list[str] | Unset): Response headers exposed to JS. Omitted/empty = none.
             allow_credentials (bool | Unset): Send Access-Control-Allow-Credentials: true. Rejected together with the "*"
                 origin.
+            allowed_headers (list[str] | Unset): Allowed request headers. Omitted/empty = echo the preflight's Access-
+                Control-Request-Headers.
+            allowed_methods (list[str] | Unset): Allowed methods. Omitted = GET, POST, PUT, PATCH, DELETE, OPTIONS.
+            exposed_headers (list[str] | Unset): Response headers exposed to JS. Omitted/empty = none.
             max_age_seconds (int | Unset): Preflight cache TTL. Default 600; 86400 is Chromium's hard cap.
     """
 
     allowed_origins: list[str]
-    allowed_methods: list[str] | Unset = UNSET
-    allowed_headers: list[str] | Unset = UNSET
-    exposed_headers: list[str] | Unset = UNSET
     allow_credentials: bool | Unset = UNSET
+    allowed_headers: list[str] | Unset = UNSET
+    allowed_methods: list[str] | Unset = UNSET
+    exposed_headers: list[str] | Unset = UNSET
     max_age_seconds: int | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         allowed_origins = self.allowed_origins
 
-        allowed_methods: list[str] | Unset = UNSET
-        if not isinstance(self.allowed_methods, Unset):
-            allowed_methods = self.allowed_methods
+        allow_credentials = self.allow_credentials
 
         allowed_headers: list[str] | Unset = UNSET
         if not isinstance(self.allowed_headers, Unset):
             allowed_headers = self.allowed_headers
 
+        allowed_methods: list[str] | Unset = UNSET
+        if not isinstance(self.allowed_methods, Unset):
+            allowed_methods = self.allowed_methods
+
         exposed_headers: list[str] | Unset = UNSET
         if not isinstance(self.exposed_headers, Unset):
             exposed_headers = self.exposed_headers
-
-        allow_credentials = self.allow_credentials
 
         max_age_seconds = self.max_age_seconds
 
@@ -66,14 +66,14 @@ class PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyCorsConfigType0:
                 "allowedOrigins": allowed_origins,
             }
         )
-        if allowed_methods is not UNSET:
-            field_dict["allowedMethods"] = allowed_methods
-        if allowed_headers is not UNSET:
-            field_dict["allowedHeaders"] = allowed_headers
-        if exposed_headers is not UNSET:
-            field_dict["exposedHeaders"] = exposed_headers
         if allow_credentials is not UNSET:
             field_dict["allowCredentials"] = allow_credentials
+        if allowed_headers is not UNSET:
+            field_dict["allowedHeaders"] = allowed_headers
+        if allowed_methods is not UNSET:
+            field_dict["allowedMethods"] = allowed_methods
+        if exposed_headers is not UNSET:
+            field_dict["exposedHeaders"] = exposed_headers
         if max_age_seconds is not UNSET:
             field_dict["maxAgeSeconds"] = max_age_seconds
 
@@ -84,22 +84,22 @@ class PatchSpacesSpaceIdCubesCubeIdDomainsMappingIdBodyCorsConfigType0:
         d = dict(src_dict)
         allowed_origins = cast(list[str], d.pop("allowedOrigins"))
 
-        allowed_methods = cast(list[str], d.pop("allowedMethods", UNSET))
+        allow_credentials = d.pop("allowCredentials", UNSET)
 
         allowed_headers = cast(list[str], d.pop("allowedHeaders", UNSET))
 
-        exposed_headers = cast(list[str], d.pop("exposedHeaders", UNSET))
+        allowed_methods = cast(list[str], d.pop("allowedMethods", UNSET))
 
-        allow_credentials = d.pop("allowCredentials", UNSET)
+        exposed_headers = cast(list[str], d.pop("exposedHeaders", UNSET))
 
         max_age_seconds = d.pop("maxAgeSeconds", UNSET)
 
         patch_spaces_space_id_cubes_cube_id_domains_mapping_id_body_cors_config_type_0 = cls(
             allowed_origins=allowed_origins,
-            allowed_methods=allowed_methods,
-            allowed_headers=allowed_headers,
-            exposed_headers=exposed_headers,
             allow_credentials=allow_credentials,
+            allowed_headers=allowed_headers,
+            allowed_methods=allowed_methods,
+            exposed_headers=exposed_headers,
             max_age_seconds=max_age_seconds,
         )
 

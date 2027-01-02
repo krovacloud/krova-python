@@ -8,11 +8,13 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 from dateutil.parser import isoparse
 
+from ..models.space_product_mode import SpaceProductMode
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.pool import Pool
     from ..models.space_api_key_type_0 import SpaceApiKeyType0
+    from ..models.space_cube_type_0 import SpaceCubeType0
     from ..models.space_plan_type_0 import SpacePlanType0
 
 
@@ -23,45 +25,69 @@ T = TypeVar("T", bound="Space")
 class Space:
     """
     Example:
-        {'id': 'ck9w3p0n5h2rj8t4yq6dbxe7', 'name': 'Personal', 'tier': 'cube_lite', 'createdAt': '2026-01-01T00:00:00Z',
-            'plan': None, 'pool': None, 'apiKey': {'name': 'ci', 'expiresAt': None}}
+        {'apiKey': {'expiresAt': None, 'name': 'ci'}, 'createdAt': '2026-01-01T00:00:00Z', 'cube': None, 'id':
+            'ck9w3p0n5h2rj8t4yq6dbxe7', 'name': 'Personal', 'plan': None, 'pool': None, 'productMode': 'legacy', 'tier':
+            'cube_lite'}
 
     Attributes:
+        created_at (datetime.datetime):
+        cube (None | SpaceCubeType0): The workspace's base Cube in app-platform mode, or null when it has none. `sold`
+            is the Cube's currently allocated size.
         id (str):
         name (str):
+        product_mode (SpaceProductMode): The workspace product mode: `legacy` for the original Cube product, or
+            `app_platform` for Krova Apps. `cube` carries the workspace's base Cube in app-platform mode.
         tier (None | str): The plan slug. Null for a space with no plan once the Sandbox Pool has launched.
-        created_at (datetime.datetime):
+        api_key (None | SpaceApiKeyType0 | Unset): The API key this request authenticated with, or null when an OAuth
+            access token did.
         plan (None | SpacePlanType0 | Unset): The space's Cube plan, or null when it is not on one. `tier` is unchanged
             and still the plan slug.
         pool (None | Pool | Unset): The space's Sandbox Pool, or null when it has none. It is separate from `plan`: a
             plan gives credit and features, never a pool and never a disk. Left out for an API key limited to one Cube,
             which sees only the plan's identity.
-        api_key (None | SpaceApiKeyType0 | Unset): The API key this request authenticated with, or null when an OAuth
-            access token did.
     """
 
+    created_at: datetime.datetime
+    cube: None | SpaceCubeType0
     id: str
     name: str
+    product_mode: SpaceProductMode
     tier: None | str
-    created_at: datetime.datetime
+    api_key: None | SpaceApiKeyType0 | Unset = UNSET
     plan: None | SpacePlanType0 | Unset = UNSET
     pool: None | Pool | Unset = UNSET
-    api_key: None | SpaceApiKeyType0 | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.pool import Pool
         from ..models.space_api_key_type_0 import SpaceApiKeyType0
+        from ..models.space_cube_type_0 import SpaceCubeType0
         from ..models.space_plan_type_0 import SpacePlanType0
+
+        created_at = self.created_at.isoformat()
+
+        cube: dict[str, Any] | None
+        if isinstance(self.cube, SpaceCubeType0):
+            cube = self.cube.to_dict()
+        else:
+            cube = self.cube
 
         id = self.id
 
         name = self.name
 
+        product_mode = self.product_mode.value
+
         tier: None | str
         tier = self.tier
 
-        created_at = self.created_at.isoformat()
+        api_key: dict[str, Any] | None | Unset
+        if isinstance(self.api_key, Unset):
+            api_key = UNSET
+        elif isinstance(self.api_key, SpaceApiKeyType0):
+            api_key = self.api_key.to_dict()
+        else:
+            api_key = self.api_key
 
         plan: dict[str, Any] | None | Unset
         if isinstance(self.plan, Unset):
@@ -79,30 +105,24 @@ class Space:
         else:
             pool = self.pool
 
-        api_key: dict[str, Any] | None | Unset
-        if isinstance(self.api_key, Unset):
-            api_key = UNSET
-        elif isinstance(self.api_key, SpaceApiKeyType0):
-            api_key = self.api_key.to_dict()
-        else:
-            api_key = self.api_key
-
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
+                "createdAt": created_at,
+                "cube": cube,
                 "id": id,
                 "name": name,
+                "productMode": product_mode,
                 "tier": tier,
-                "createdAt": created_at,
             }
         )
+        if api_key is not UNSET:
+            field_dict["apiKey"] = api_key
         if plan is not UNSET:
             field_dict["plan"] = plan
         if pool is not UNSET:
             field_dict["pool"] = pool
-        if api_key is not UNSET:
-            field_dict["apiKey"] = api_key
 
         return field_dict
 
@@ -110,12 +130,32 @@ class Space:
     def from_dict(cls, src_dict: Mapping[str, Any]) -> Self:
         from ..models.pool import Pool
         from ..models.space_api_key_type_0 import SpaceApiKeyType0
+        from ..models.space_cube_type_0 import SpaceCubeType0
         from ..models.space_plan_type_0 import SpacePlanType0
 
         d = dict(src_dict)
+        created_at = isoparse(d.pop("createdAt"))
+
+        def _parse_cube(data: object) -> None | SpaceCubeType0:
+            if data is None:
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                cube_type_0 = SpaceCubeType0.from_dict(data)
+
+                return cube_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | SpaceCubeType0, data)
+
+        cube = _parse_cube(d.pop("cube"))
+
         id = d.pop("id")
 
         name = d.pop("name")
+
+        product_mode = SpaceProductMode(d.pop("productMode"))
 
         def _parse_tier(data: object) -> None | str:
             if data is None:
@@ -124,7 +164,22 @@ class Space:
 
         tier = _parse_tier(d.pop("tier"))
 
-        created_at = isoparse(d.pop("createdAt"))
+        def _parse_api_key(data: object) -> None | SpaceApiKeyType0 | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                api_key_type_0 = SpaceApiKeyType0.from_dict(data)
+
+                return api_key_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | SpaceApiKeyType0 | Unset, data)
+
+        api_key = _parse_api_key(d.pop("apiKey", UNSET))
 
         def _parse_plan(data: object) -> None | SpacePlanType0 | Unset:
             if data is None:
@@ -160,31 +215,16 @@ class Space:
 
         pool = _parse_pool(d.pop("pool", UNSET))
 
-        def _parse_api_key(data: object) -> None | SpaceApiKeyType0 | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                api_key_type_0 = SpaceApiKeyType0.from_dict(data)
-
-                return api_key_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            return cast(None | SpaceApiKeyType0 | Unset, data)
-
-        api_key = _parse_api_key(d.pop("apiKey", UNSET))
-
         space = cls(
+            created_at=created_at,
+            cube=cube,
             id=id,
             name=name,
+            product_mode=product_mode,
             tier=tier,
-            created_at=created_at,
+            api_key=api_key,
             plan=plan,
             pool=pool,
-            api_key=api_key,
         )
 
         space.additional_properties = d
