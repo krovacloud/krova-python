@@ -22,7 +22,6 @@ class PostSpacesSpaceIdWebhooksBodyEventsItem(str, Enum):
     BACKUP_SHARE_EXPIRED = "backup.share.expired"
     BACKUP_SHARE_REQUESTED = "backup.share.requested"
     BACKUP_SUCCEEDED = "backup.succeeded"
-    BUILD_PREFLIGHT_FAILED = "build.preflight.failed"
     CUBE_AUTOSCALED = "cube.autoscaled"
     CUBE_AUTOSCALE_DELAYED = "cube.autoscale_delayed"
     CUBE_AUTOSCALE_LIMITED = "cube.autoscale_limited"

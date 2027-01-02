@@ -19,7 +19,7 @@ class PostSpacesSpaceIdWebhooksBody:
     """
     Attributes:
         events (list[PostSpacesSpaceIdWebhooksBodyEventsItem]): Events to subscribe to. A Krova Apps (app_platform)
-            workspace accepts the 41 app-platform events listed at https://krova.cloud/docs/webhooks in eight groups (apps,
+            workspace accepts the 40 app-platform events listed at https://krova.cloud/docs/webhooks in eight groups (apps,
             backups, usage, domains, projects, templates, platform updates, workspace Cube); any other value is refused with
             400. A legacy workspace also accepts its legacy Cube, snapshot, Nest and transfer events.
         url (str):

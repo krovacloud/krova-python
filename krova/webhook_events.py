@@ -30,7 +30,6 @@ WebhookEvent = Literal[
     "backup.share.expired",
     "backup.share.requested",
     "backup.succeeded",
-    "build.preflight.failed",
     "cube.autoscaled",
     "cube.autoscale_delayed",
     "cube.autoscale_limited",
