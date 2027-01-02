@@ -70,8 +70,8 @@ def test_the_server_list_matches_when_the_workspace_has_it():
     assert set(get_args(WebhookEvent)) == found
 
 
-def test_verify_returns_an_event_this_sdk_does_not_list():
-    body = b'{"x": 1}'
+def test_a_signed_body_event_this_sdk_does_not_list_still_verifies_as_text():
+    body = b'{"event": "cube.brand_new_event", "id": "dlv_1", "x": 1}'
     now = 1_700_000_000
     signature = f"t={now},v1={compute_webhook_signature('s3cret', now, body)}"
     result = verify_webhook_request(
@@ -85,4 +85,10 @@ def test_verify_returns_an_event_this_sdk_does_not_list():
         now=now,
     )
     assert result.valid
-    assert result.event == "cube.brand_new_event"
+    assert not hasattr(result, "event")
+    assert not hasattr(result, "delivery")
+    # The signed body, not the unsigned headers, is what a receiver routes and dedupes on.
+    parsed = json.loads(body)
+    assert parsed["event"] == "cube.brand_new_event"
+    assert parsed["event"] not in WEBHOOK_EVENTS
+    assert parsed["id"] == "dlv_1"

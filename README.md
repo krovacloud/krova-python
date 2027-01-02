@@ -395,7 +395,7 @@ for delivery in krova.webhooks.deliveries(created.webhook.id, limit=20):
     print(delivery.event, delivery.status.value, delivery.response_status)
 ```
 
-Event names. `WebhookEvent` is a `Literal` of every event name the API accepts, and `krova.WEBHOOK_EVENTS` is the same names as a tuple, so an editor or type checker can complete `events=[...]` and check `result.event`. Both come from the generated enum that `create` validates against, and a test keeps them equal to `openapi.json`. `create` still takes plain strings and raises `ValueError` for an unknown one. `VerifyResult.event` is typed `WebhookEvent | str` and never raises: a newer server can send a name this version does not list, so compare it, do not assume it.
+Event names. `WebhookEvent` is a `Literal` of every event name the API accepts, and `krova.WEBHOOK_EVENTS` is the same names as a tuple, so an editor or type checker can complete `events=[...]` and check the event name read from the signed JSON body. Both come from the generated enum that `create` validates against, and a test keeps them equal to `openapi.json`. `create` still takes plain strings and raises `ValueError` for an unknown one. The body's `event` is a plain string, so a newer server can send a name this version does not list without raising: compare it, do not assume it.
 
 ```python
 from krova import WEBHOOK_EVENTS, WebhookEvent
@@ -403,27 +403,38 @@ from krova import WEBHOOK_EVENTS, WebhookEvent
 events: list[WebhookEvent] = ["cube.running", "cube.deleted"]
 krova.webhooks.create(url="https://example.com/hooks/krova", events=events)
 
-if result.event in WEBHOOK_EVENTS:  # a name this version knows; anything else is newer
-    handle(result.event)
+# after verify_webhook_request passed and the raw body was parsed
+if body["event"] in WEBHOOK_EVENTS:  # a name this version knows; anything else is newer
+    handle(body["event"])
 ```
 
-Verifying a delivery. Krova signs each delivery: `X-Krova-Signature: t=<unix seconds>,v1=<hex>`, where `v1` is the lowercase hex of `HMAC_SHA256(secret, "<t>." + body)`. `verify_webhook_request` checks it against the raw request body, in constant time, and refuses a `t` more than 300 seconds from now (`tolerance_seconds=` changes the window). It is the same check as `@krovacloud/webhook` in Node and uses only the standard library. Pass the body exactly as it arrived: a body that was parsed and written out again no longer matches.
+Verifying a delivery. Krova signs each delivery: `X-Krova-Signature: t=<unix seconds>,v1=<hex>`, where `v1` is the lowercase hex of `HMAC_SHA256(secret, "<t>." + body)`. The signature covers only the timestamp and the raw request body. `verify_webhook_request` checks it in constant time and refuses a `t` more than 300 seconds from now (`tolerance_seconds=` changes the window). It is the same check as `@krovacloud/webhook` in Node and uses only the standard library. Pass the body exactly as it arrived: a body that was parsed and written out again no longer matches.
+
+`VerifyResult` carries only the signature-bound facts: `valid`, `reason` and `timestamp`. It does not read or return `X-Krova-Event` or `X-Krova-Delivery`; those headers are informational metadata and are not covered by the signature. Parse the raw body only after verification passes and route and deduplicate on its signed fields, `event` and `id`. The timestamp window limits how long a captured delivery can be replayed but does not deduplicate: an exact replay inside the window still verifies, so keep the signed `id` and ignore one already handled.
 
 ```python
+import json
+
 from krova import verify_webhook_request
 
 # in your handler (Flask shown; request.headers, a dict or httpx.Headers all work)
+raw = request.get_data()  # the raw bytes, not request.json
 result = verify_webhook_request(
-    payload=request.get_data(),  # the raw bytes, not request.json
+    payload=raw,
     headers=request.headers,
     secret=signing_secret,  # created.secret from webhooks.create
 )
 if not result.valid:
     abort(401)  # result.reason: "malformed_header", "timestamp_out_of_tolerance" or "invalid_signature"
-print(result.event, result.delivery, result.timestamp)  # from X-Krova-Event, X-Krova-Delivery and t=
+# Trust only what the signature covered: the raw body.
+body = json.loads(raw)
+if body["id"] in seen_delivery_ids:  # deduplicate on the signed id, not X-Krova-Delivery
+    return "ok"
+seen_delivery_ids.add(body["id"])
+handle(body["event"], body["data"], result.timestamp)  # routing uses the signed event field
 ```
 
-`verify_webhook(payload=, signature=, secret=)` takes the header value itself and returns the same `VerifyResult` without the event and delivery. `verify_webhook_or_raise(...)` raises `KrovaWebhookError` (with `.reason`) instead and returns the timestamp. `parse_webhook_signature` and `compute_webhook_signature` are the two steps on their own. The signature is checked after the timestamp, and a delivery whose timestamp is outside the window is refused even when its signature is genuine.
+`verify_webhook(payload=, signature=, secret=)` takes the header value itself and returns the same `VerifyResult`. `verify_webhook_or_raise(...)` raises `KrovaWebhookError` (with `.reason`) instead and returns the timestamp. `parse_webhook_signature` and `compute_webhook_signature` are the two steps on their own. The signature is checked after the timestamp, and a delivery whose timestamp is outside the window is refused even when its signature is genuine.
 
 Importing a `.cube` archive. `check_config` checks the size and image against what the API accepts, before you upload. `upload_parts` sends the file to the upload URLs, four parts at a time and without your API key, and `complete` takes the size and image the archive's manifest holds. The upload URLs expire after an hour, and a failed upload cancels the import so nothing half-uploaded stays behind. `initiate` also takes `ssh_key_mode` (`"replace"`, the default, needs `ssh_public_key`; `"keep"` leaves the image's own keys), `region`, `vcpus_override`, `ram_mb_override`, `disk_gb_override`, `user_data` and `expected_config`, and `upload_parts` takes `timeout` and `cancel_on_failure=False`. A refused `complete` does not cancel: the import stays open for you to fix the cause and call `complete` again, and the server clears stale imports.
 
@@ -663,7 +674,7 @@ except PortWaitTimeout as error:
 shell.processes.wait_for_port(5432, timeout=60)  # for a process started elsewhere
 ```
 
-The webhook body is JSON: `{"type": "process.exited", "processId", "name", "exitCode", "signal", "startedAt", "exitedAt", "cubeHostname"}`, with `startedAt` and `exitedAt` as UTC `YYYY-MM-DDTHH:MM:SSZ`, `name` and `signal` `null` when there are none, and `signal` set to the signal `processes.kill` was asked to send (the one requested, not proof that it ended the process: a command that handles it and exits later by itself gets `null`). It is sent after `exit` is written. The headers are `Content-Type: application/json`, `X-Krova-Event: process.exited` and `X-Krova-Delivery: <process id>`. With a `secret` the request is signed exactly like Krova's own webhooks, so the [`@krovacloud/webhook`](https://www.npmjs.com/package/@krovacloud/webhook) verifier and `krova.verify_webhook_request` accept it: `X-Krova-Signature: t=<unix seconds>,v1=<hex>`, where `v1` is the lowercase hex of `HMAC_SHA256(secret, "<t>." + body)`, and a receiver should reject a `t` more than 300 seconds old. The signature uses the Cube's clock, so keep it within 5 minutes of the receiver's, or the receiver will reject a correct signature as too old.
+The webhook body is JSON: `{"type": "process.exited", "processId", "name", "exitCode", "signal", "startedAt", "exitedAt", "cubeHostname"}`, with `startedAt` and `exitedAt` as UTC `YYYY-MM-DDTHH:MM:SSZ`, `name` and `signal` `null` when there are none, and `signal` set to the signal `processes.kill` was asked to send (the one requested, not proof that it ended the process: a command that handles it and exits later by itself gets `null`). It is sent after `exit` is written. The headers are `Content-Type: application/json`, `X-Krova-Event: process.exited` and `X-Krova-Delivery: <process id>`; the last two are informational metadata and are not covered by the signature. With a `secret` the request is signed exactly like Krova's own webhooks, so the [`@krovacloud/webhook`](https://www.npmjs.com/package/@krovacloud/webhook) verifier and `krova.verify_webhook` accept it: `X-Krova-Signature: t=<unix seconds>,v1=<hex>`, where `v1` is the lowercase hex of `HMAC_SHA256(secret, "<t>." + body)`, covering only the timestamp and raw body, and a receiver should reject a `t` more than 300 seconds old. Verify the raw body and read the signed `type` and `processId` fields from the JSON body for routing and deduplication, not the headers. The signature uses the Cube's clock, so keep it within 5 minutes of the receiver's, or the receiver will reject a correct signature as too old.
 
 The Cube does the sending, from the wrapper that records the exit. It uses `curl` (run with `-q -g`, so no `~/.curlrc` and no URL globbing), else GNU `wget` (a `wget` whose `--version` does not say GNU Wget, such as BusyBox's, is skipped), else `python3`, and it signs with `sha256sum` and `od`, so nothing is installed. It makes up to 3 attempts, waiting 1 s then 5 s, with a 10 s timeout each (`wget` and `python3` also run under `timeout 12` when the Cube has `timeout`), treats anything but a 2xx as a failure, never follows a redirect, then gives up. With a `secret` and no `od`, `sha256sum` or `date` on the Cube it sends nothing and logs `attempt=1 tool=none status=- at=<epoch> reason=missing_<tool>` and then `gave_up`, which `hook` reads as `HookState(delivered=False, status=None, attempts=1)`. Only `https://` URLs are accepted, plus `http://` for `localhost` and `127.0.0.1`. The URL is read the way Node's `new URL` reads it and stored in that form, so `http://127.1/` is accepted as `http://127.0.0.1/`, exactly as in the Node SDK (a host with a percent escape or non-ASCII characters is refused here, where Node would decode it). The secret and the URL go in over stdin into mode 600 files (`hook` and `hook.url` in the process directory) and are never in a command line or in `ps`. When the sender is done, delivered or not, it deletes `hook` (the secret) and `hook.url`; `hook.log` stays. Every attempt is logged to `hook.log` as `attempt=<n> tool=<curl|wget|python3|none> status=<code or -> at=<epoch>` and a final `gave_up at=<epoch>`; `get` and `list` read it into `ProcessInfo.hook`, a `HookState(delivered, status, attempts)`, which is `None` for a process with no webhook. A URL that carries credentials (`https://user:pass@host/...`) raises `ValueError` before anything is sent, because `curl` would show them in `ps`; put a token in the path or query, or use the `secret`. `remove` raises `ProcessError` (the same type as for a running process; there is no separate `ProcessRunning`) while the webhook is still being delivered: the process has exited, `hook.log` shows neither a 2xx nor `gave_up`, and the exit is under two minutes old. After that, a delivery whose sender died no longer blocks it.
 
