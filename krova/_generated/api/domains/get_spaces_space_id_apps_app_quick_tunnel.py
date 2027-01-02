@@ -120,12 +120,12 @@ def sync_detailed(
     | GetSpacesSpaceIdAppsAppQuickTunnelResponse403
     | GetSpacesSpaceIdAppsAppQuickTunnelResponse404
 ]:
-    """Current temporary public link (Cloudflare Quick Tunnel): state, public URL, expiry, target container
-    port, and the app's tcp port options.
+    """Current temporary public link on 2sc.dev: state, public URL, expiry, target container port, and the
+    app's tcp port options.
 
-     Current temporary public link (Cloudflare Quick Tunnel): state, public URL, expiry, target container
-    port, and the app's tcp port options. Requires the `Domains` permissions and an API key scope per
-    api-design/01 §2.4.
+     Current temporary public link on 2sc.dev: state, public URL, expiry, target container port, and the
+    app's tcp port options. Requires the `Domains` permissions and an API key scope per api-design/01
+    §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -164,12 +164,12 @@ def sync(
     | GetSpacesSpaceIdAppsAppQuickTunnelResponse404
     | None
 ):
-    """Current temporary public link (Cloudflare Quick Tunnel): state, public URL, expiry, target container
-    port, and the app's tcp port options.
+    """Current temporary public link on 2sc.dev: state, public URL, expiry, target container port, and the
+    app's tcp port options.
 
-     Current temporary public link (Cloudflare Quick Tunnel): state, public URL, expiry, target container
-    port, and the app's tcp port options. Requires the `Domains` permissions and an API key scope per
-    api-design/01 §2.4.
+     Current temporary public link on 2sc.dev: state, public URL, expiry, target container port, and the
+    app's tcp port options. Requires the `Domains` permissions and an API key scope per api-design/01
+    §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -202,12 +202,12 @@ async def asyncio_detailed(
     | GetSpacesSpaceIdAppsAppQuickTunnelResponse403
     | GetSpacesSpaceIdAppsAppQuickTunnelResponse404
 ]:
-    """Current temporary public link (Cloudflare Quick Tunnel): state, public URL, expiry, target container
-    port, and the app's tcp port options.
+    """Current temporary public link on 2sc.dev: state, public URL, expiry, target container port, and the
+    app's tcp port options.
 
-     Current temporary public link (Cloudflare Quick Tunnel): state, public URL, expiry, target container
-    port, and the app's tcp port options. Requires the `Domains` permissions and an API key scope per
-    api-design/01 §2.4.
+     Current temporary public link on 2sc.dev: state, public URL, expiry, target container port, and the
+    app's tcp port options. Requires the `Domains` permissions and an API key scope per api-design/01
+    §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -244,12 +244,12 @@ async def asyncio(
     | GetSpacesSpaceIdAppsAppQuickTunnelResponse404
     | None
 ):
-    """Current temporary public link (Cloudflare Quick Tunnel): state, public URL, expiry, target container
-    port, and the app's tcp port options.
+    """Current temporary public link on 2sc.dev: state, public URL, expiry, target container port, and the
+    app's tcp port options.
 
-     Current temporary public link (Cloudflare Quick Tunnel): state, public URL, expiry, target container
-    port, and the app's tcp port options. Requires the `Domains` permissions and an API key scope per
-    api-design/01 §2.4.
+     Current temporary public link on 2sc.dev: state, public URL, expiry, target container port, and the
+    app's tcp port options. Requires the `Domains` permissions and an API key scope per api-design/01
+    §2.4.
 
     Args:
         space_id (str):  Example: space_1.

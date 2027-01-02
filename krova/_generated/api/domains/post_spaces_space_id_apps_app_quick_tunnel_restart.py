@@ -153,11 +153,12 @@ def sync_detailed(
     | PostSpacesSpaceIdAppsAppQuickTunnelRestartResponse409
     | PostSpacesSpaceIdAppsAppQuickTunnelRestartResponse422
 ]:
-    """Replace the temporary public link with a new one and URL (same optional ttlSeconds/port/appPortId
-    body).
+    """Replace the temporary public link with a new 2sc.dev URL and route (same optional
+    ttlSeconds/port/appPortId body).
 
-     Replace the temporary public link with a new one and URL (same optional ttlSeconds/port/appPortId
-    body). Requires the `Domains` permissions and an API key scope per api-design/01 §2.4.
+     Replace the temporary public link with a new 2sc.dev URL and route (same optional
+    ttlSeconds/port/appPortId body). Requires the `Domains` permissions and an API key scope per api-
+    design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -201,11 +202,12 @@ def sync(
     | PostSpacesSpaceIdAppsAppQuickTunnelRestartResponse422
     | None
 ):
-    """Replace the temporary public link with a new one and URL (same optional ttlSeconds/port/appPortId
-    body).
+    """Replace the temporary public link with a new 2sc.dev URL and route (same optional
+    ttlSeconds/port/appPortId body).
 
-     Replace the temporary public link with a new one and URL (same optional ttlSeconds/port/appPortId
-    body). Requires the `Domains` permissions and an API key scope per api-design/01 §2.4.
+     Replace the temporary public link with a new 2sc.dev URL and route (same optional
+    ttlSeconds/port/appPortId body). Requires the `Domains` permissions and an API key scope per api-
+    design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -243,11 +245,12 @@ async def asyncio_detailed(
     | PostSpacesSpaceIdAppsAppQuickTunnelRestartResponse409
     | PostSpacesSpaceIdAppsAppQuickTunnelRestartResponse422
 ]:
-    """Replace the temporary public link with a new one and URL (same optional ttlSeconds/port/appPortId
-    body).
+    """Replace the temporary public link with a new 2sc.dev URL and route (same optional
+    ttlSeconds/port/appPortId body).
 
-     Replace the temporary public link with a new one and URL (same optional ttlSeconds/port/appPortId
-    body). Requires the `Domains` permissions and an API key scope per api-design/01 §2.4.
+     Replace the temporary public link with a new 2sc.dev URL and route (same optional
+    ttlSeconds/port/appPortId body). Requires the `Domains` permissions and an API key scope per api-
+    design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -289,11 +292,12 @@ async def asyncio(
     | PostSpacesSpaceIdAppsAppQuickTunnelRestartResponse422
     | None
 ):
-    """Replace the temporary public link with a new one and URL (same optional ttlSeconds/port/appPortId
-    body).
+    """Replace the temporary public link with a new 2sc.dev URL and route (same optional
+    ttlSeconds/port/appPortId body).
 
-     Replace the temporary public link with a new one and URL (same optional ttlSeconds/port/appPortId
-    body). Requires the `Domains` permissions and an API key scope per api-design/01 §2.4.
+     Replace the temporary public link with a new 2sc.dev URL and route (same optional
+    ttlSeconds/port/appPortId body). Requires the `Domains` permissions and an API key scope per api-
+    design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.

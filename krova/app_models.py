@@ -644,7 +644,7 @@ class SpendCap(_Model):
 
 @dataclass(frozen=True)
 class QuickTunnel(_Model):
-    """An app's temporary Cloudflare Quick Tunnel."""
+    """An app's temporary public link on 2sc.dev."""
 
     id: str | None = None
     app_id: str | None = None

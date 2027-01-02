@@ -650,7 +650,7 @@ class Apps:
         app_port_id: str | None = None,
         idempotency_key: str | None = None,
     ) -> QuickTunnelResult:
-        """Start a temporary public link for testing (Cloudflare Quick Tunnel)."""
+        """Start a temporary public link on 2sc.dev for testing via the platform wildcard host."""
         body = body_dict(
             ttlSeconds=UNSET if ttl_seconds is None else ttl_seconds,
             port=UNSET if port is None else port,

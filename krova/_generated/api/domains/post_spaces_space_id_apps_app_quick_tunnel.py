@@ -153,12 +153,12 @@ def sync_detailed(
     | PostSpacesSpaceIdAppsAppQuickTunnelResponse409
     | PostSpacesSpaceIdAppsAppQuickTunnelResponse422
 ]:
-    """Start a temporary public link for testing (cloudflared quick tunnel; optional ttlSeconds default 1 h
-    max 24 h; optional port or appPortId, default the primary tcp port).
+    """Start a temporary public link on 2sc.dev for testing via the platform wildcard host (optional
+    ttlSeconds default 1 h max 24 h; optional port or appPortId, default the primary tcp port).
 
-     Start a temporary public link for testing (cloudflared quick tunnel; optional ttlSeconds default 1 h
-    max 24 h; optional port or appPortId, default the primary tcp port). Requires the `Domains`
-    permissions and an API key scope per api-design/01 §2.4.
+     Start a temporary public link on 2sc.dev for testing via the platform wildcard host (optional
+    ttlSeconds default 1 h max 24 h; optional port or appPortId, default the primary tcp port). Requires
+    the `Domains` permissions and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -202,12 +202,12 @@ def sync(
     | PostSpacesSpaceIdAppsAppQuickTunnelResponse422
     | None
 ):
-    """Start a temporary public link for testing (cloudflared quick tunnel; optional ttlSeconds default 1 h
-    max 24 h; optional port or appPortId, default the primary tcp port).
+    """Start a temporary public link on 2sc.dev for testing via the platform wildcard host (optional
+    ttlSeconds default 1 h max 24 h; optional port or appPortId, default the primary tcp port).
 
-     Start a temporary public link for testing (cloudflared quick tunnel; optional ttlSeconds default 1 h
-    max 24 h; optional port or appPortId, default the primary tcp port). Requires the `Domains`
-    permissions and an API key scope per api-design/01 §2.4.
+     Start a temporary public link on 2sc.dev for testing via the platform wildcard host (optional
+    ttlSeconds default 1 h max 24 h; optional port or appPortId, default the primary tcp port). Requires
+    the `Domains` permissions and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -245,12 +245,12 @@ async def asyncio_detailed(
     | PostSpacesSpaceIdAppsAppQuickTunnelResponse409
     | PostSpacesSpaceIdAppsAppQuickTunnelResponse422
 ]:
-    """Start a temporary public link for testing (cloudflared quick tunnel; optional ttlSeconds default 1 h
-    max 24 h; optional port or appPortId, default the primary tcp port).
+    """Start a temporary public link on 2sc.dev for testing via the platform wildcard host (optional
+    ttlSeconds default 1 h max 24 h; optional port or appPortId, default the primary tcp port).
 
-     Start a temporary public link for testing (cloudflared quick tunnel; optional ttlSeconds default 1 h
-    max 24 h; optional port or appPortId, default the primary tcp port). Requires the `Domains`
-    permissions and an API key scope per api-design/01 §2.4.
+     Start a temporary public link on 2sc.dev for testing via the platform wildcard host (optional
+    ttlSeconds default 1 h max 24 h; optional port or appPortId, default the primary tcp port). Requires
+    the `Domains` permissions and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -292,12 +292,12 @@ async def asyncio(
     | PostSpacesSpaceIdAppsAppQuickTunnelResponse422
     | None
 ):
-    """Start a temporary public link for testing (cloudflared quick tunnel; optional ttlSeconds default 1 h
-    max 24 h; optional port or appPortId, default the primary tcp port).
+    """Start a temporary public link on 2sc.dev for testing via the platform wildcard host (optional
+    ttlSeconds default 1 h max 24 h; optional port or appPortId, default the primary tcp port).
 
-     Start a temporary public link for testing (cloudflared quick tunnel; optional ttlSeconds default 1 h
-    max 24 h; optional port or appPortId, default the primary tcp port). Requires the `Domains`
-    permissions and an API key scope per api-design/01 §2.4.
+     Start a temporary public link on 2sc.dev for testing via the platform wildcard host (optional
+    ttlSeconds default 1 h max 24 h; optional port or appPortId, default the primary tcp port). Requires
+    the `Domains` permissions and an API key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.

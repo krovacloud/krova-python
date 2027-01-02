@@ -153,10 +153,10 @@ def sync_detailed(
     | DeleteSpacesSpaceIdAppsAppQuickTunnelResponse409
     | DeleteSpacesSpaceIdAppsAppQuickTunnelResponse422
 ]:
-    """Stop the temporary public link and remove it from the Cube.
+    """Stop the temporary public link and remove its route.
 
-     Stop the temporary public link and remove it from the Cube. Requires the `Domains` permissions and
-    an API key scope per api-design/01 §2.4.
+     Stop the temporary public link and remove its route. Requires the `Domains` permissions and an API
+    key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -200,10 +200,10 @@ def sync(
     | DeleteSpacesSpaceIdAppsAppQuickTunnelResponse422
     | None
 ):
-    """Stop the temporary public link and remove it from the Cube.
+    """Stop the temporary public link and remove its route.
 
-     Stop the temporary public link and remove it from the Cube. Requires the `Domains` permissions and
-    an API key scope per api-design/01 §2.4.
+     Stop the temporary public link and remove its route. Requires the `Domains` permissions and an API
+    key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -241,10 +241,10 @@ async def asyncio_detailed(
     | DeleteSpacesSpaceIdAppsAppQuickTunnelResponse409
     | DeleteSpacesSpaceIdAppsAppQuickTunnelResponse422
 ]:
-    """Stop the temporary public link and remove it from the Cube.
+    """Stop the temporary public link and remove its route.
 
-     Stop the temporary public link and remove it from the Cube. Requires the `Domains` permissions and
-    an API key scope per api-design/01 §2.4.
+     Stop the temporary public link and remove its route. Requires the `Domains` permissions and an API
+    key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.
@@ -286,10 +286,10 @@ async def asyncio(
     | DeleteSpacesSpaceIdAppsAppQuickTunnelResponse422
     | None
 ):
-    """Stop the temporary public link and remove it from the Cube.
+    """Stop the temporary public link and remove its route.
 
-     Stop the temporary public link and remove it from the Cube. Requires the `Domains` permissions and
-    an API key scope per api-design/01 §2.4.
+     Stop the temporary public link and remove its route. Requires the `Domains` permissions and an API
+    key scope per api-design/01 §2.4.
 
     Args:
         space_id (str):  Example: space_1.

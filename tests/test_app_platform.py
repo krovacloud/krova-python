@@ -941,7 +941,7 @@ def test_apps_quick_tunnel_lifecycle():
         "state": "running",
         "port": 8080,
         "appPortId": "port_1",
-        "url": "https://example.trycloudflare.com",
+        "url": "https://t-demo.a00.2sc.dev",
         "startedAt": "2026-12-29T09:00:00.000Z",
         "expiresAt": "2026-12-29T10:00:00.000Z",
         "stoppedAt": None,
@@ -974,7 +974,7 @@ def test_apps_quick_tunnel_lifecycle():
     restarted = client.apps.restart_quick_tunnel("app_1", app_port_id="port_1")
 
     assert current.quick_tunnel.id == "qt_1"
-    assert current.quick_tunnel.url == "https://example.trycloudflare.com"
+    assert current.quick_tunnel.url == "https://t-demo.a00.2sc.dev"
     assert current.ports[0].port == 8080 and current.ports[0].is_primary is True
     assert started.quick_tunnel.state == "running"
     assert stopped.stopped is True and stopped.quick_tunnel.state == "stopped"
